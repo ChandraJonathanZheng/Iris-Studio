@@ -22,9 +22,9 @@ public static class EmailPreviewEndpoints
         {
             var html = new StringBuilder("""
                 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>IRIS email previews</title>
-                <style>body{font-family:system-ui,sans-serif;background:#ece6dc;margin:0;padding:24px;color:#203129}h2{margin:40px 0 4px}
-                .row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}iframe{border:1px solid #d8cfc1;background:#fff;border-radius:8px}
-                a{color:#203129}</style></head><body><h1>IRIS Studio · Email previews</h1>
+                <style>body{font-family:system-ui,sans-serif;background:#E5E9ED;margin:0;padding:24px;color:#273447}h2{margin:40px 0 4px}
+                .row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}iframe{border:1px solid #D6DCE2;background:#fff;border-radius:8px}
+                a{color:#273447}</style></head><body><h1>IRIS Studio · Email previews</h1>
                 """);
             foreach (var group in EmailTemplates.All.GroupBy(t => t.Group))
             {

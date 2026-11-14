@@ -1,0 +1,258 @@
+/* ════════════════════════════════════════════════════════════════════════════════════════
+   TAMAN PAGI — typography, 9 button motions, Save V2, Elastic Pull navbar, page blur swap.
+   Source of truth: docs/ButtonAndMotionDesignSystem.md. Colour tokens live in styles.css :root.
+   Imported after styles.css on purpose: this is the last layer and refines everything above.
+   Only transform / opacity / clip-path / SVG stroke and scoped colours are animated (no `transition: all`).
+   ════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ---------- 2. typography ---------- */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.85 var(--font);
+}
+a { color: var(--text); }
+h1, h2, .h1, .h2 { font-family: var(--font); font-weight: 900; line-height: 1.3; letter-spacing: -.01em; }
+.h1 { font-size: var(--fs-h1); }
+.h2 { font-size: var(--fs-h2); }
+h3, h4, .h3 { font-weight: 700; line-height: 1.45; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+/* the count pattern: big number + small 堂 on the baseline */
+.qc-remaining, .sd-big { font-variant-numeric: tabular-nums; }
+.qc-remaining b, .sd-big { font-weight: 900; }
+.qc-remaining { align-items: baseline; }
+
+/* ---------- shared button base ---------- */
+.btn, .au-btn, .rq-btn {
+  font-family: var(--font);
+  font-weight: 700;
+  line-height: 1.3;
+  border-radius: var(--radius-button);
+  transition: transform var(--duration-button) var(--ease-button), background-color var(--duration-button) var(--ease-button),
+    box-shadow var(--duration-button) var(--ease-button), color var(--duration-button) var(--ease-button), border-color var(--duration-button) var(--ease-button);
+}
+.btn .ic, .au-btn .ic, .rq-btn .ic, .rq-link .ic, .lp-textlink .ic, .sd-ls-link .ic { transition: transform var(--duration-button) var(--ease-button); }
+.btn[disabled], .btn[aria-disabled=true], .rq-btn:disabled, .au-btn:disabled {
+  opacity: 1;
+  background: var(--disabled-bg) !important;
+  color: color-mix(in srgb, var(--color-primary) 50%, var(--color-base)) !important;
+  border: 1px dashed color-mix(in srgb, var(--color-primary) 35%, var(--color-base)) !important; /* not hue alone */
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: not-allowed;
+}
+
+/* 01 Primary — Arrow Glide (hover) + Micro Press (pressed) */
+.btn.primary, .au-btn.primary, .rq-btn.rq-approve {
+  background: var(--color-primary);
+  color: var(--color-base);
+  border: 1px solid var(--color-primary);
+  box-shadow: 0 1px 2px rgba(36, 69, 47, .12);
+}
+.btn.primary:hover, .au-btn.primary:hover, .rq-btn.rq-approve:hover:not(:disabled) { background: var(--color-primary); }
+.btn.primary:hover .ic-arrow, .au-btn.primary:hover .ic-arrow, .btn.primary:hover .ic-chev { transform: translateX(4px); }
+.btn.primary:active:not(:disabled), .au-btn.primary:active:not(:disabled), .rq-btn.rq-approve:active:not(:disabled) {
+  transform: translateY(1px) scale(.97);
+  box-shadow: none;
+}
+
+/* 02 Secondary — Soft Fill (hover) + Inset Press (pressed) */
+.btn.secondary, .rq-btn.rq-decline, .au-btn:not(.primary) {
+  background: transparent;
+  color: var(--color-primary);
+  border: 1.5px solid var(--color-primary);
+  box-shadow: none;
+}
+.btn.secondary:hover:not(:disabled), .rq-btn.rq-decline:hover:not(:disabled), .au-btn:not(.primary):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+}
+.btn.secondary:active:not(:disabled), .rq-btn.rq-decline:active:not(:disabled), .au-btn:not(.primary):active:not(:disabled) {
+  transform: scale(.99);
+  box-shadow: inset 0 2px 5px rgba(36, 69, 47, .18);
+}
+
+/* 03 Ghost — Soft Wash + Underline Reveal together */
+.btn.ghost { position: relative; background: transparent; color: var(--color-primary); border: 0; box-shadow: none; }
+.btn.ghost:after {
+  content: "";
+  position: absolute;
+  left: var(--s5); right: var(--s5); bottom: 9px;
+  height: 2px; border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms var(--ease-button);
+}
+.btn.ghost.sm:after { left: var(--s4); right: var(--s4); bottom: 6px; }
+.btn.ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
+.btn.ghost:hover:not(:disabled):after { transform: scaleX(1); }
+.btn.ghost:active:not(:disabled) { transform: scale(.98); }
+
+/* 04 Warning / Return (退回, 要求補件) — gold tint + forest text; Return Nudge on a back arrow if one exists */
+.btn.warn {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-base));
+  color: var(--color-primary);
+  border: 1.5px solid var(--color-accent);
+  box-shadow: none;
+}
+.btn.warn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-accent) 42%, var(--color-base)); }
+.btn.warn:hover:not(:disabled) .ic-back { transform: translateX(-4px); }
+.btn.warn:active:not(:disabled) { transform: scale(.98); }
+
+/* 05 Destructive — Icon Nudge (hover) + Firm Press (pressed). Red is the functional exception only. */
+.btn.danger {
+  background: transparent;
+  color: var(--color-danger);
+  border: 1.5px solid var(--color-danger);
+  box-shadow: none;
+}
+.btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger) 8%, transparent); }
+.btn.danger:hover:not(:disabled) .ic-trash, .btn.danger:hover:not(:disabled) .ic-x { transform: translateX(2px); }
+.btn.danger:active:not(:disabled) { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
+.btn.danger.solid { background: var(--color-danger); color: var(--color-base); }
+.bn-pop .danger { color: var(--color-danger); }
+
+/* 06 Quick Action (+ 新增) — Pill Expand (hover, transform only) + Plus Rotate (pressed) */
+.btn.quick {
+  background: var(--color-primary);
+  color: var(--color-base);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 1px 2px rgba(36, 69, 47, .12);
+}
+.btn.quick:hover:not([aria-disabled=true]) { transform: scaleX(1.04); }
+.btn.quick .ic-plus { transition: transform 200ms var(--ease-spring); }
+.btn.quick:active:not([aria-disabled=true]) .ic-plus { transform: rotate(90deg); }
+
+/* 07 Icon Action — Icon Tilt (hover) + Spring Back/Compression (pressed); container never moves */
+.icon-btn, .iconbtn, .rl-x, .rcpt-x, .rl-arrow {
+  border-radius: var(--radius-icon);
+  color: var(--color-primary);
+}
+.icon-btn:not(.small), .iconbtn { min-width: 44px; min-height: 44px; }
+.icon-btn:not(.flat) { background: var(--color-base); box-shadow: inset 0 0 0 1px var(--line); }
+.icon-btn.flat:hover:not(:disabled), .iconbtn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
+.icon-btn:active, .iconbtn:active, .rl-x:active, .rcpt-x:active, .rl-arrow:active { transform: none; }
+.icon-btn svg, .iconbtn svg, .rl-x svg, .rcpt-x svg, .rl-arrow svg { transition: transform 260ms var(--ease-spring); }
+.icon-btn:hover:not(:disabled) svg, .iconbtn:hover:not(:disabled) svg, .rl-x:hover svg, .rcpt-x:hover svg, .rl-arrow:hover svg { transform: rotate(8deg); }
+.icon-btn:active:not(:disabled) svg, .iconbtn:active:not(:disabled) svg, .rl-x:active svg, .rcpt-x:active svg, .rl-arrow:active svg {
+  transform: translateY(2px) scale(.85);
+  transition-duration: 90ms;
+}
+.iconbtn.danger { color: var(--color-danger); }
+
+/* 08 Text Link — Underline Wipe (hover) + Arrow Slide (pressed) */
+.rq-link, .lp-textlink, .sd-ls-link, .au-link, .tlink {
+  color: var(--color-primary);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  transition: background-size 220ms var(--ease-button);
+}
+.rq-link:hover, .lp-textlink:hover, .sd-ls-link:hover, .au-link:hover, .tlink:hover { background-size: 100% 2px; }
+.rq-link:active .ic-arrow, .rq-link:active .ic-chev, .lp-textlink:active .ic-chev,
+.sd-ls-link:active .ic-chev, .tlink:active .ic-arrow, .tlink:active .ic-chev { transform: translateX(4px); }
+
+/* 09 Segmented Tabs — track + moving forest pill (Stretch Pill, 260 ms, see MovingPill) */
+.seg, .av-tabs {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-base));
+  box-shadow: none;
+  overflow: visible;
+}
+.seg button, .av-tabs button {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 12px;
+  color: var(--color-primary);
+  font-weight: 700;
+  line-height: 1.3;
+  transition: color var(--duration-tabs) var(--ease-button);
+}
+.seg button:hover:not([aria-selected=true]), .av-tabs button:hover:not([aria-selected=true]) { background: color-mix(in srgb, var(--color-primary) 6%, transparent) !important; }
+.seg button[aria-selected=true], .av-tabs button[aria-selected=true] { color: var(--color-base); }
+.av-tabs button[aria-selected=true]:after { display: none; }
+.mpill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--color-primary);
+  opacity: 0;
+}
+
+/* ---------- main navigation: Elastic Pull capsule (Sunlight Gold, forest text) ---------- */
+.side nav { position: relative; isolation: isolate; }
+.bnav { isolation: isolate; } /* stays position: fixed — already the pill's containing block */
+.side nav a, .bnav a, .bn-more { position: relative; z-index: 1; }
+.side nav a[aria-current=page], .bnav a[aria-current=page], .bn-more-btn.active { background: transparent !important; color: var(--color-primary) !important; font-weight: 700; }
+.side nav a:hover:not([aria-current=page]) { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
+.mpill.elastic { background: var(--color-accent); }
+.bnav { background: var(--color-base); box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgba(36, 69, 47, .28); }
+.side { background: var(--color-base); box-shadow: 0 0 0 1px var(--line); }
+.side nav a .badge, .bnav .badge.count { background: var(--color-primary); color: var(--color-base); }
+.bnav .badge:not(.count) { background: var(--color-primary); }
+
+/* page swap: only the content region blurs/fades; the navigation layers are live and stay sharp.
+   React Router's `viewTransition` drives this, so routing/data is never delayed by the animation. */
+.side { view-transition-name: side; }
+::view-transition-old(side), ::view-transition-old(bnav) { display: none; }
+::view-transition-new(side), ::view-transition-new(bnav), ::view-transition-group(side), ::view-transition-group(bnav) { animation: none; }
+::view-transition-old(root) { animation: tp-page-out 200ms var(--ease-button) both; }
+::view-transition-new(root) { animation: tp-page-in 400ms var(--ease-button) 60ms both; }
+@keyframes tp-page-out { to { opacity: 0; filter: blur(6px); } }
+@keyframes tp-page-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+
+/* ---------- Save Motion V2: 儲存 → dots → Saved → ✓ drawn ---------- */
+.btn.save { display: inline-grid; place-items: center; overflow: hidden; }
+.btn.save > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; }
+.btn.save[disabled]:not([data-phase=idle]) {
+  background: var(--color-primary) !important; color: var(--color-base) !important;
+  border: 1px solid var(--color-primary) !important; cursor: progress;
+}
+.btn.save .sv-label { transition: opacity 140ms var(--ease-button); }
+.btn.save:not([data-phase=idle]) .sv-label { opacity: 0; }
+.btn.save[data-phase=loading] { animation: tp-save-press 260ms var(--ease-button); }
+@keyframes tp-save-press { 0% { transform: scale(1); } 55% { transform: scale(.92); } 100% { transform: scale(1); } }
+.sv-dots { gap: 6px; opacity: 0; }
+.sv-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-accent); }
+.btn.save[data-phase=loading] .sv-dots, .btn.save[data-phase=completing] .sv-dots { opacity: 1; }
+.btn.save[data-phase=loading] .sv-dots i { animation: tp-dot 650ms var(--ease-button) infinite; }
+.btn.save[data-phase=loading] .sv-dots i:nth-child(2) { animation-delay: 110ms; }
+.btn.save[data-phase=loading] .sv-dots i:nth-child(3) { animation-delay: 220ms; }
+@keyframes tp-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+.btn.save[data-phase=completing] .sv-dots i { animation: tp-dot-out 200ms var(--ease-button) both; }
+.btn.save[data-phase=completing] .sv-dots i:nth-child(2) { animation-delay: 75ms; }
+.btn.save[data-phase=completing] .sv-dots i:nth-child(3) { animation-delay: 150ms; }
+@keyframes tp-dot-out { to { transform: translateY(7px); opacity: 0; } }
+.sv-done { gap: 6px; visibility: hidden; }
+.btn.save[data-phase=revealing] .sv-done, .btn.save[data-phase=checked] .sv-done { visibility: visible; }
+.sv-word { display: inline-flex; letter-spacing: .02em; }
+.sv-word b { font-weight: 700; opacity: 0; transform: translateY(4px); }
+/* reverse spatial reveal: D, E, V, A, S each drop into its own fixed slot; the word still reads "Saved" */
+.btn.save[data-phase=revealing] .sv-word b { animation: tp-letter 220ms var(--ease-button) calc(var(--i) * 70ms) both; }
+.btn.save[data-phase=checked] .sv-word b { opacity: 1; transform: none; }
+@keyframes tp-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* check: space reserved from the start; stroke draws left tip → bend → right tip only after the whole word is visible */
+.sv-done svg { flex: none; overflow: visible; }
+.sv-done path { fill: none; stroke: var(--color-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.btn.save[data-phase=checked] .sv-done path { animation: tp-draw 360ms cubic-bezier(.65, 0, .35, 1) forwards; }
+@keyframes tp-draw { to { stroke-dashoffset: 0; } }
+.save-err { margin: 0; color: var(--color-danger); font-weight: 700; font-size: 14px; line-height: 1.5; }
+.save-err:before { content: "✕ "; }
+
+/* ---------- reduced motion: no stretch, bounce, blur or transforms; state still swaps visibly ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .btn:active, .btn:hover, .btn .ic, .icon-btn svg, .iconbtn svg, .btn.quick:hover { transform: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; filter: none; }
+  .btn.save[data-phase=checked] .sv-done path { stroke-dashoffset: 0; }
+  .btn.save[data-phase=revealing] .sv-word b { opacity: 1; transform: none; }
+}

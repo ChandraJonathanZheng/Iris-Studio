@@ -39,7 +39,7 @@ export function fmtDate(iso: string): string {
 /** 11-03(二) 19:00 — a space keeps the time from gluing onto the ")" */
 export function fmtSlot(iso: string, time: string): string { return `${fmtDate(iso)} ${time}`; }
 
-export function fmtMoney(n: number): string { return `NT$ ${n.toLocaleString('en-US')}`; }
+export function fmtMoney(n: number): string { return `NTD ${n.toLocaleString('en-US')}`; }
 
 export function fmtRelative(isoDateTime: string, now = new Date()): string {
   const t = new Date(isoDateTime);

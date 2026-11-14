@@ -231,8 +231,8 @@ public sealed record RenderedEmail(string Subject, string Html, string Text);
 /// <summary>One responsive layout for every template: logo → heading → greeting → message → detail card → button → footer.</summary>
 public sealed partial class EmailRenderer(IOptions<NotificationOptions> options, StudioClock clock)
 {
-    // Brand palette. The button uses dark forest: white text on sage (#667D6B) is below WCAG AA contrast.
-    private const string Ivory = "#F3EDE4", Paper = "#FFFDF9", Sage = "#667D6B", Forest = "#203129", Muted = "#55665B", Line = "#E4DCCF";
+    // Brand palette — mirrors the client tokens (client/src/styles.css :root). Button: white-ish text on primary navy, 12:1 contrast.
+    private const string Ivory = "#F7F6F2", Paper = "#FFFFFF", Sage = "#273447", Forest = "#273447", Muted = "#66717E", Line = "#D6DCE2";
     private const string Sans = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Noto Sans TC','Microsoft JhengHei',Arial,sans-serif";
     private const string Serif = "Georgia,'Times New Roman','Noto Serif TC',serif";
 

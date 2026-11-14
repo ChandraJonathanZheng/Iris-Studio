@@ -8,6 +8,7 @@ import { PASSWORD_RULES, passwordOk } from '../lib/password';
 import type { ConsentInput, Me } from '../lib/types';
 import { Icon } from '../components/Icon';
 import { IrisLogo } from '../components/IrisLogo';
+import './Register.css';
 
 /** Demo accounts and the fake LINE login exist only in the mock / prototype builds. */
 const DEMO = import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'proto';
@@ -29,9 +30,9 @@ function useSettled(value: string): [boolean, (v: boolean) => void] {
 }
 
 /** Card shell shared by every account page: 首頁 link, logo, then the page. */
-export function AuthCard({ children }: { children: ReactNode }) {
+export function AuthCard({ children, className = '', labelledBy }: { children: ReactNode; className?: string; labelledBy?: string }) {
   return (
-    <div className="auth au">
+    <main className={`auth au ${className}`} aria-labelledby={labelledBy}>
       <div className="au-card">
         <Link to="/" className="au-home" viewTransition><Icon name="back" size={16} />首頁</Link>
         <Link to="/" className="au-brand" aria-label="回到 Iris 聲樂工作室 首頁" viewTransition>
@@ -39,7 +40,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
         </Link>
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -47,37 +48,42 @@ const Req = () => <span className="au-req" aria-hidden="true">*</span>;
 const Err = ({ id, children }: { id: string; children: ReactNode }) => <p className="au-err" id={id} role="alert">{children}</p>;
 
 /** Live password checklist (○ → ✓). `history` adds the reset-only rule about the last 3 passwords. */
-function PasswordChecklist({ id, value, history }: { id: string; value: string; history?: boolean }) {
+function PasswordChecklist({ id, value, history, live }: { id: string; value: string; history?: boolean; live?: boolean }) {
   return (
-    <ul className="au-rules" id={id} aria-label="密碼條件">
-      {PASSWORD_RULES.map((r) => {
-        const ok = r.test(value);
-        return (
-          <li key={r.label} className={ok ? 'ok' : undefined}>
-            <span aria-hidden="true">{ok ? '✓' : '○'}</span>{r.label}
-            <span className="sr-only">{ok ? '（已符合）' : '（未符合）'}</span>
-          </li>
-        );
-      })}
-      {history && <li className="info"><span aria-hidden="true">i</span>不能和最近 3 次的密碼相同</li>}
-    </ul>
+    <>
+      <ul className="au-rules" id={id} aria-label="密碼條件">
+        {PASSWORD_RULES.map((r) => {
+          const ok = r.test(value);
+          return (
+            <li key={r.label} className={ok ? 'ok' : undefined}>
+              <span aria-hidden="true">{ok ? '✓' : '○'}</span>{r.label}
+              <span className="sr-only">{ok ? '（已符合）' : '（未符合）'}</span>
+            </li>
+          );
+        })}
+        {history && <li className="info"><span aria-hidden="true">i</span>不能和最近 3 次的密碼相同</li>}
+      </ul>
+      {live && <p className="sr-only" role="status">已符合 {PASSWORD_RULES.filter((r) => r.test(value)).length} / {PASSWORD_RULES.length} 項密碼條件</p>}
+    </>
   );
 }
 
 /** Password box with the eye toggle inside. */
-function PasswordBox({ id, label, value, onChange, onBlur, error, placeholder, autoComplete, describedBy }: {
+function PasswordBox({ id, label, value, onChange, onBlur, error, placeholder, autoComplete, describedBy, decorated, disabled, enterKeyHint }: {
   id: string; label: string; value: string; onChange: (v: string) => void; onBlur?: () => void; error: string;
   placeholder: string; autoComplete: 'new-password' | 'current-password'; describedBy?: string;
+  decorated?: boolean; disabled?: boolean; enterKeyHint?: 'next' | 'done';
 }) {
   const [shown, setShown] = useState(false);
   const described = [error && `${id}-err`, describedBy].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label}<Req /><span className="sr-only">（必填）</span></label>
-      <div className="au-pw">
+      <div className={`au-pw${decorated ? ' au-control' : ''}`}>
+        {decorated && <Icon name="lock" size={20} />}
         <input id={id} className={`input${error ? ' is-error' : ''}`} type={shown ? 'text' : 'password'} autoComplete={autoComplete} placeholder={placeholder}
-          required value={value} aria-invalid={!!error} aria-describedby={described} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
-        <button type="button" className="au-eye" aria-label={shown ? `隱藏${label}` : `顯示${label}`} aria-pressed={shown} onClick={() => setShown(!shown)}>
+          required disabled={disabled} enterKeyHint={enterKeyHint} value={value} aria-invalid={!!error} aria-describedby={described} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
+        <button type="button" className="au-eye" aria-label={shown ? `隱藏${label}` : `顯示${label}`} aria-pressed={shown} disabled={disabled} onClick={() => setShown(!shown)}>
           <Icon name={shown ? 'eyeOff' : 'eye'} size={20} />
         </button>
       </div>
@@ -108,6 +114,9 @@ export function Login() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [teacher, setTeacher] = useState(false);
+  const [passwordShown, setPasswordShown] = useState(false);
+  const [activeMethod, setActiveMethod] = useState<'email' | 'line'>('email');
+  const [lineError, setLineError] = useState<string | null>(null);
   const lineFailed = new URLSearchParams(location.search).get('error');
   const state = location.state as { reset?: boolean } | null;
 
@@ -118,65 +127,85 @@ export function Login() {
   const passwordError = tried && !password ? '請輸入密碼' : serverError;
 
   const signIn = async () => {
-    setBusy(true); setServerError(null);
+    if (busy) return;
+    setActiveMethod('email'); setBusy(true); setServerError(null); setLineError(null);
     try { await api.post('/api/auth/login', { email: email.trim(), password }); await afterSignIn(); }
     catch (e) { setServerError(errText(e)); }
     finally { setBusy(false); }
   };
   const lineLogin = async (as = 's1') => {
+    if (busy) return;
+    setActiveMethod('line'); setBusy(true); setLineError(null);
     if (!DEMO) { window.location.href = '/api/auth/line?returnUrl=%2Fapp'; return; }
-    setBusy(true);
     try { await api.post('/api/auth/line/mock', { as }); await afterSignIn(); }
+    catch (e) { setLineError(errText(e)); }
     finally { setBusy(false); }
   };
   const submit = (e: FormEvent) => {
     e.preventDefault(); setTried(true);
-    if (emailProblem || !password) return;
+    if (busy) return;
+    if (emailProblem || !password) {
+      requestAnimationFrame(() => document.getElementById(emailProblem ? 'em' : 'pw')?.focus());
+      return;
+    }
     void signIn();
   };
 
   return (
-    <div className="auth au">
+    <main className="auth au au-login" aria-labelledby="login-heading">
       <div className="au-card">
         <Link to="/" className="au-home" viewTransition><Icon name="back" size={16} />首頁</Link>
         <Link to="/" className="au-brand" aria-label="回到 Iris 聲樂工作室 首頁" viewTransition><IrisLogo variant="full" /><span>聲樂工作室</span></Link>
         <div className="au-head">
-          <h1 className="au-h1">{teacher ? '老師登入' : '歡迎回來'}</h1>
+          <h1 className="au-h1" id="login-heading">{teacher ? '老師登入' : '歡迎回來'}</h1>
           <p className="au-sub">{teacher ? '用工作室的 Email 和密碼登入。' : '登入後就可以預約下一堂課'}</p>
         </div>
         {lineFailed && <div className="notice error" role="alert"><Icon name="info" /><span>LINE 登入沒有完成，請再試一次。</span></div>}
+        {lineError && <div className="notice error" role="alert"><Icon name="info" /><span>{lineError}</span></div>}
         {state?.reset && <div className="notice ok" role="status"><Icon name="check" /><span>密碼已更新，請用新密碼登入。</span></div>}
-        <form className="au-form" onSubmit={submit} noValidate>
+        <form className="au-form" onSubmit={submit} aria-busy={busy} noValidate>
           <div className="field">
             <label htmlFor="em">Email</label>
-            <input id="em" placeholder="name@example.com" className={`input${emailError ? ' is-error' : ''}`} type="email" inputMode="email" autoComplete="username"
+            <div className="au-control">
+              <Icon name="mail" size={20} />
+              <input id="em" placeholder="name@example.com" className={`input${emailError ? ' is-error' : ''}`} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={busy} enterKeyHint="next"
               value={email} aria-invalid={!!emailError} aria-describedby={emailError ? 'em-err' : undefined}
               onChange={(e) => { setEmail(e.target.value); setEmailSettled(false); }} onBlur={() => email && setEmailSettled(true)} />
+            </div>
             {emailError && <Err id="em-err">{emailProblem}</Err>}
           </div>
           <div className="field">
-            <label htmlFor="pw">密碼</label>
-            <input id="pw" placeholder="輸入你的密碼" className={`input${passwordError ? ' is-error' : ''}`} type="password" autoComplete="current-password"
-              value={password} aria-invalid={!!passwordError} aria-describedby={passwordError ? 'pw-err' : undefined}
-              onChange={(e) => { setPassword(e.target.value); setServerError(null); }} />
-            <div className="au-pw-row">
-              {passwordError ? <Err id="pw-err">{passwordError}</Err> : <span />}
+            <div className="au-label-row">
+              <label htmlFor="pw">密碼</label>
               <Link to="/forgot-password" className="au-forgot" viewTransition>忘記密碼？</Link>
             </div>
+            <div className="au-control au-pw">
+              <Icon name="lock" size={20} />
+              <input id="pw" placeholder="輸入你的密碼" className={`input${passwordError ? ' is-error' : ''}`} type={passwordShown ? 'text' : 'password'} autoComplete="current-password" required disabled={busy} enterKeyHint="go"
+              value={password} aria-invalid={!!passwordError} aria-describedby={passwordError ? 'pw-err' : undefined}
+              onChange={(e) => { setPassword(e.target.value); setServerError(null); }} />
+              <button type="button" className="au-eye" aria-label={passwordShown ? '隱藏密碼' : '顯示密碼'} aria-pressed={passwordShown} disabled={busy} onClick={() => setPasswordShown(!passwordShown)}>
+                <Icon name={passwordShown ? 'eyeOff' : 'eye'} size={20} />
+              </button>
+            </div>
+            {passwordError && <Err id="pw-err">{passwordError}</Err>}
           </div>
-          <button className="au-btn primary au-glow" disabled={busy}>{busy ? '登入中…' : '登入'}</button>
+          <button type="submit" className="au-btn primary" disabled={busy}>
+            {busy && activeMethod === 'email' ? '登入中…' : '登入'}<Icon name="arrow" size={20} />
+          </button>
+          <span className="sr-only" role="status">{busy ? (activeMethod === 'line' ? '正在連接 LINE，請稍候。' : '正在登入，請稍候。') : ''}</span>
         </form>
-        <div className="au-divider"><span>其他</span></div>
+        <div className="au-divider"><span>其他登入方式</span></div>
         <div className="au-alt">
           <button type="button" className="au-btn" disabled={busy} onClick={() => void lineLogin()}>
-            <span className="li-mark" aria-hidden="true"><Icon name="msg" size={14} /></span>LINE 登入
+            <span className="li-mark" aria-hidden="true"><Icon name="msg" size={16} weight="fill" /></span>{busy && activeMethod === 'line' ? '連接中…' : 'LINE 登入'}
           </button>
-          <button type="button" className={`au-btn${teacher ? ' is-on' : ''}`} aria-pressed={teacher}
+          <button type="button" className={`au-btn${teacher ? ' is-on' : ''}`} aria-pressed={teacher} disabled={busy}
             onClick={() => { setTeacher(!teacher); setServerError(null); document.getElementById('em')?.focus(); }}>
-            <span className="t-mark" aria-hidden="true">師</span>老師登入
+            <Icon name="user" size={20} />老師登入
           </button>
         </div>
-        <p className="au-foot">第一次來 IRIS？<Link to="/register" viewTransition>建立帳號 <span aria-hidden="true">→</span></Link></p>
+        <p className="au-foot">第一次來 IRIS？<Link to="/register" viewTransition>建立帳號 <Icon name="arrow" size={16} /></Link></p>
       </div>
       {DEMO && (
         <section className="au-demo" aria-labelledby="au-demo-h">
@@ -188,7 +217,7 @@ export function Login() {
           </div>
         </section>
       )}
-    </div>
+    </main>
   );
 }
 
@@ -244,7 +273,7 @@ export function Register() {
   const set = (f: RegField) => (v: string) => { setForm({ ...form, [f]: v }); setBlurred((b) => ({ ...b, [f]: false })); };
   const blur = (f: RegField) => () => { if (form[f]) setBlurred((b) => ({ ...b, [f]: true })); };
   const input = (f: RegField) => ({
-    className: `input${shown(f) ? ' is-error' : ''}`, value: form[f], onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(f)(e.target.value),
+    className: `input${shown(f) ? ' is-error' : blurred[f] && !problems[f] ? ' is-valid' : ''}`, value: form[f], disabled: busy, onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(f)(e.target.value),
     onBlur: blur(f), 'aria-invalid': !!shown(f), 'aria-describedby': shown(f) ? `${f}-err` : undefined,
   });
   const consents = (): ConsentInput => ({
@@ -254,7 +283,9 @@ export function Register() {
   const gErr = (k: keyof typeof guardianErr) => (tried && guardianErr[k] ? <Err id={`g-${k}-err`}>{guardianErr[k]}</Err> : null);
 
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setTried(true); setServerError(null);
+    e.preventDefault();
+    if (busy) return;
+    setTried(true); setServerError(null);
     if (Object.values(problems).some(Boolean) || consentErr) {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.au-form [aria-invalid="true"]')?.focus());
       return;
@@ -269,37 +300,50 @@ export function Register() {
   };
 
   return (
-    <AuthCard>
+    <AuthCard className="au-register" labelledBy="register-heading">
       <Journey step={0} />
       <div className="au-head">
-        <h1 className="au-h1">建立你的帳號</h1>
+        <h1 className="au-h1" id="register-heading">建立你的帳號</h1>
         <p className="au-sub">用 Email 註冊，Iris 確認後就可以開始預約。</p>
         <p className="au-req-note"><Req /> 為必填欄位</p>
       </div>
-      <form className="au-form" onSubmit={submit} noValidate>
+      <form className="au-form" onSubmit={submit} aria-busy={busy} noValidate>
         <div className="field">
           <label htmlFor="re">Email<Req /></label>
-          <input id="re" required type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" {...input('email')} />
+          <div className="au-control">
+            <Icon name="mail" size={20} />
+            <input id="re" required type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder="name@example.com" {...input('email')} />
+            {blurred.email && !problems.email && <span className="au-valid"><Icon name="check" size={14} weight="bold" /><span className="sr-only">Email 格式正確</span></span>}
+          </div>
           {shown('email') && <Err id="email-err">{shown('email')}</Err>}
         </div>
         <div className="field">
           <label htmlFor="rn">姓名<Req /></label>
-          <input id="rn" required autoComplete="name" placeholder="例如：王小明" {...input('name')} />
+          <div className="au-control">
+            <Icon name="user" size={20} />
+            <input id="rn" required autoComplete="name" enterKeyHint="next" placeholder="例如：王小明" {...input('name')} />
+          </div>
           {shown('name') && <Err id="name-err">{shown('name')}</Err>}
         </div>
-        <PasswordBox id="rw" label="密碼" value={form.password} onChange={set('password')} onBlur={blur('password')} error={shown('password')}
-          placeholder="例如：Sing2026" autoComplete="new-password" describedBy="pw-rules" />
-        <PasswordChecklist id="pw-rules" value={form.password} />
+        <div className="au-password-field">
+          <PasswordBox id="rw" label="密碼" value={form.password} onChange={set('password')} onBlur={blur('password')} error={shown('password')}
+            placeholder="例如：Sing2026" autoComplete="new-password" describedBy="pw-rules" decorated disabled={busy} enterKeyHint="next" />
+          <div className="au-password-guide">
+            <p className="au-rules-title">密碼須符合：</p>
+            <PasswordChecklist id="pw-rules" value={form.password} live />
+          </div>
+        </div>
         <PasswordBox id="rw2" label="確認密碼" value={form.confirm} onChange={set('confirm')} onBlur={blur('confirm')} error={shown('confirm')}
-          placeholder="再輸入一次密碼" autoComplete="new-password" />
+          placeholder="再輸入一次密碼" autoComplete="new-password" decorated disabled={busy} enterKeyHint="done" />
 
-        <fieldset className="au-consent" aria-describedby={tried && consentErr ? 'consent-err' : undefined}>
+        <fieldset className="au-consent" disabled={busy} aria-describedby={tried && consentErr ? 'consent-err' : undefined}>
           <legend>開始之前</legend>
+          <p className="au-consent-tag">必須同意</p>
           <label className="au-ck req">
-            <input type="checkbox" checked={c.terms} onChange={(e) => setC({ ...c, terms: e.target.checked })} aria-invalid={tried && !c.terms} />
+            <input type="checkbox" required checked={c.terms} onChange={(e) => setC({ ...c, terms: e.target.checked })} aria-invalid={tried && !c.terms} aria-describedby={tried && !c.terms ? 'consent-err' : undefined} />
             <span>我已閱讀並同意<Link to="/legal/terms" target="_blank">《服務條款》</Link>，並已閱讀<Link to="/legal/privacy" target="_blank">《隱私權政策》</Link>中的個人資料告知事項。<em>（必填）</em></span>
           </label>
-          <p className="au-c-group">以下為選擇性同意，不勾選也能正常上課</p>
+          <p className="au-c-group au-optional-heading"><span className="au-consent-tag">選擇性同意</span><span>以下為選擇性同意，不勾選也能正常上課</span></p>
           <label className="au-ck">
             <input type="checkbox" checked={c.media} onChange={(e) => setC({ ...c, media: e.target.checked })} />
             <span>{CONSENT_TEXT.media.replace('（詳見《肖像與影音授權》）', '')}<Link to="/legal/media" target="_blank">了解授權範圍</Link></span>
@@ -317,13 +361,13 @@ export function Register() {
               <p className="au-c-group">法定代理人（父母或監護人）</p>
               <div className="field">
                 <label htmlFor="g-name">法定代理人姓名<Req /></label>
-                <input id="g-name" required className={`input${tried && guardianErr.name ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.name}
+                <input id="g-name" required className={`input${tried && guardianErr.name ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.name} aria-describedby={tried && guardianErr.name ? 'g-name-err' : undefined}
                   autoComplete="off" placeholder="例如：王大明" value={c.gName} onChange={(e) => setC({ ...c, gName: e.target.value })} />
                 {gErr('name')}
               </div>
               <div className="field">
                 <label htmlFor="g-rel">關係<Req /></label>
-                <select id="g-rel" required className={`input${tried && guardianErr.rel ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.rel}
+                <select id="g-rel" required className={`input${tried && guardianErr.rel ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.rel} aria-describedby={tried && guardianErr.rel ? 'g-rel-err' : undefined}
                   value={c.gRel} onChange={(e) => setC({ ...c, gRel: e.target.value })}>
                   <option value="">請選擇</option><option>父親</option><option>母親</option><option>監護人</option>
                 </select>
@@ -331,12 +375,12 @@ export function Register() {
               </div>
               <div className="field">
                 <label htmlFor="g-contact">法定代理人聯絡方式（電話或 Email）<Req /></label>
-                <input id="g-contact" required className={`input${tried && guardianErr.contact ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.contact}
+                <input id="g-contact" required className={`input${tried && guardianErr.contact ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.contact} aria-describedby={tried && guardianErr.contact ? 'g-contact-err' : undefined}
                   autoComplete="off" placeholder="例如：0912-345-678" value={c.gContact} onChange={(e) => setC({ ...c, gContact: e.target.value })} />
                 {gErr('contact')}
               </div>
               <label className="au-ck req">
-                <input type="checkbox" checked={c.gAgree} onChange={(e) => setC({ ...c, gAgree: e.target.checked })} />
+                <input type="checkbox" required checked={c.gAgree} onChange={(e) => setC({ ...c, gAgree: e.target.checked })} aria-invalid={tried && !c.gAgree} aria-describedby={tried && !c.gAgree ? 'consent-err' : undefined} />
                 <span>{CONSENT_TEXT.guardian}<em>（請由法定代理人勾選）</em></span>
               </label>
             </div>
@@ -344,7 +388,8 @@ export function Register() {
           {tried && consentErr && <Err id="consent-err">{consentErr}</Err>}
         </fieldset>
         {serverError && <div className="notice error" role="alert"><Icon name="info" /><span>{serverError}</span></div>}
-        <button className="au-btn primary au-glow" disabled={busy}>{busy ? '建立中…' : '建立帳號'}</button>
+        <button type="submit" className="au-btn primary" disabled={busy}>{busy ? '建立中…' : '建立帳號'}<Icon name="arrow" size={20} /></button>
+        <span className="sr-only" role="status">{busy ? '正在建立帳號，請稍候。' : ''}</span>
       </form>
       <p className="au-foot">已經有帳號？<Link to="/login" viewTransition>登入</Link></p>
     </AuthCard>

@@ -23,7 +23,7 @@ export const qk = {
   studio: ['studio'] as const,
   teacherProfile: ['teacher-profile'] as const,
   lessons: (scope: 'student' | 'teacher', from: string, to: string) => ['lessons', scope, from, to] as const,
-  days: (from: string) => ['days', from] as const,
+  days: (from: string, count = 15) => ['days', from, count] as const,
   slots: (date: string) => ['slots', date] as const,
   alerts: ['alerts'] as const,
   myPayments: ['payments', 'mine'] as const,
@@ -43,8 +43,8 @@ export const useStudio = () => useQuery({ queryKey: qk.studio, queryFn: () => ap
 export const useLessons = (scope: 'student' | 'teacher', from: string, to: string) =>
   useQuery({ queryKey: qk.lessons(scope, from, to), queryFn: ({ signal }) => api.get<Lesson[]>(`/api/${scope}/lessons?from=${from}&to=${to}`, signal) });
 /** A free slot can be taken at any second, so slot data is always re-checked (staleTime 0). */
-export const useDays = (from: string) =>
-  useQuery({ queryKey: qk.days(from), queryFn: ({ signal }) => api.get<Day[]>(`/api/slots/days?from=${from}&count=15`, signal), staleTime: 0 });
+export const useDays = (from: string, count = 15) =>
+  useQuery({ queryKey: qk.days(from, count), queryFn: ({ signal }) => api.get<Day[]>(`/api/slots/days?from=${from}&count=${count}`, signal), staleTime: 0 });
 export const useSlots = (date: string | null) =>
   useQuery({ queryKey: qk.slots(date ?? ''), queryFn: ({ signal }) => api.get<Slot[]>(`/api/slots?date=${date}`, signal), enabled: !!date, staleTime: 0 });
 export const useAlerts = () => useQuery({ queryKey: qk.alerts, queryFn: ({ signal }) => api.get<AlertItem[]>('/api/student/alerts', signal) });

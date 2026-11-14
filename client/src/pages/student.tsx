@@ -14,6 +14,7 @@ import {
 } from '../lib/queries';
 import type { AlertKind, ConsentKind, Lesson, Me } from '../lib/types';
 import { EmailSettings } from '../components/EmailSettings';
+import { MovingPill, SaveButton } from '../components/motion';
 import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useCurrentUser } from '../components/Shell';
@@ -347,7 +348,7 @@ export function BookConfirm() {
     return (
       <RouteSheet title="預約成功" parent="/app/book" onClose={() => navigate('/app', { replace: true })}>
         <div className="stack g3" style={{ alignItems: 'center', textAlign: 'center' }}>
-          <span className="ico" style={{ width: 56, height: 56, background: 'var(--sage-700)', color: '#fff' }}><Icon name="check" size={28} /></span>
+          <span className="ico" style={{ width: 56, height: 56, background: 'var(--sage-700)', color: 'var(--surface)' }}><Icon name="check" size={28} /></span>
           <div className="stack g1">
             <p className="t" style={{ fontSize: 17, lineHeight: '24px' }}>{fmtSlot(lesson.date, lesson.time)}</p>
             <p style={{ margin: 0 }}>{fmtDuration(lesson.minutes)} · {LESSON_TYPE_LABEL[lesson.type]}</p>
@@ -510,6 +511,7 @@ export function StudentCalendar() {
       <div className="seg" role="tablist" aria-label="檢視方式">
         <button role="tab" aria-selected={view === 'month'} onClick={() => setView('month')}>月</button>
         <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>列表</button>
+        <MovingPill selector='[aria-selected="true"]' inset={4} />
       </div>
       {lessons.isPending ? <PageSkeleton blocks={[320]} /> : view === 'month' ? (
         <div className="split">
@@ -805,7 +807,7 @@ export function Profile() {
           </select>
         </div>
         <div className="field"><label htmlFor="p-goal">學習目標</label><textarea id="p-goal" placeholder="例如：想把高音唱穩、準備婚禮獻唱" className="input" value={f.goal} onChange={set('goal')} maxLength={300} /></div>
-        <button className="btn primary block" disabled={save.isPending}>{save.isPending ? '儲存中…' : '儲存'}</button>
+        <SaveButton className="block" status={save.status} />
       </form>
       <EmailSettings />
       <ConsentSettings />

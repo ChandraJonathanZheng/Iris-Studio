@@ -9,6 +9,7 @@ import { CommandMenu, SHORTCUT_KEY } from './CommandMenu';
 import { Icon, type IconName } from './Icon';
 import { IrisLogo } from './IrisLogo';
 import { PageSkeleton } from './ui';
+import { MovingPill } from './motion';
 
 interface Item {
   to: string; label: string; short: string; icon: IconName; end?: boolean;
@@ -108,6 +109,7 @@ function Frame({ role, name, unread, children }: { role: Role; name: string; unr
               )}
             </NavItem>
           ))}
+          <MovingPill selector='a[aria-current="page"]' elastic radius={16} />
         </nav>
         <div className="stack g2" style={{ marginTop: 'auto' }}>
           <hr className="line" />
@@ -137,6 +139,7 @@ function Frame({ role, name, unread, children }: { role: Role; name: string; unr
           </NavItem>
         ))}
         {role === 'Student' && <StudentMore onLogout={signOut} />}
+        <MovingPill selector='a[aria-current="page"], .bn-more-btn.active' elastic radius={16} />
       </nav>
       <CommandMenu role={role} open={searchOpen} setOpen={setSearchOpen} />
     </div>

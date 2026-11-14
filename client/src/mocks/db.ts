@@ -119,9 +119,9 @@ function seed() {
   ];
   const privacyRequests: MPrivacyRequest[] = [];
   // demo 精彩片段: plain sage covers (an SVG), so the mock needs no image files
-  const cover = (n: number, c: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="${c}"/><text x="45" y="86" font-family="sans-serif" font-size="14" fill="#2F4536" text-anchor="middle">示意 ${n}</text></svg>`)}`;
+  const cover = (n: number, c: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="${c}"/><text x="45" y="86" font-family="sans-serif" font-size="14" fill="#273447" text-anchor="middle">示意 ${n}</text></svg>`)}`;
   const reels: MReel[] = (['C9demoAAA01', 'C9demoBBB02', 'C9demoCCC03'] as const).map((code, i) => ({
-    id: `reel-${i + 1}`, shortcode: code, url: `https://www.instagram.com/reel/${code}/`, thumbnailUrl: cover(i + 1, ['#DDE4DC', '#E5DFD2', '#D9E1DE'][i]),
+    id: `reel-${i + 1}`, shortcode: code, url: `https://www.instagram.com/reel/${code}/`, thumbnailUrl: cover(i + 1, ['#E5E9ED', '#EDF0F2', '#D6DCE2'][i]),
     lqip: null, sortOrder: i + 1, updatedAt: ago(10 - i), createdAt: Date.now() - (10 - i) * 864e5,
   }));
   // demo 回報: 林佳穎 reported yesterday's lesson, so Iris has one to review; 王小明 can still report l1 (2 days ago)

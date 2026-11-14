@@ -4,6 +4,7 @@ import { rangeProblems, startsInRange, TIME_OPTIONS, toMin, WEEK_ORDER, WEEKDAY_
 import { fmtDate, studioToday } from '../lib/date';
 import { useAvailability, useDeleteOverride, useLessons, useSaveBookingSettings, useSaveOverride, useSaveWeekly } from '../lib/queries';
 import type { Availability, BookingSettings, DateOverride, TimeRange, WeeklyDay } from '../lib/types';
+import { MovingPill } from '../components/motion';
 import { Icon } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -31,6 +32,7 @@ export function AvailabilityPage() {
           // only the selected tab's panel exists, so only it points at one
           <button key={t.id} role="tab" id={`av-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={tab === t.id ? `av-panel-${t.id}` : undefined} onClick={() => go(t.id)}>{t.label}</button>
         ))}
+        <MovingPill selector='[aria-selected="true"]' inset={4} />
       </div>
       <div className="av" role="tabpanel" id={`av-panel-${tab}`} aria-labelledby={`av-tab-${tab}`}>
         {av.isPending ? <PageSkeleton blocks={[420]} /> : av.isError ? <ErrorCard error={av.error} retry={av.refetch} /> : (
@@ -170,7 +172,7 @@ export function RangeSheet() {
       {problems.length > 0 ? <p className="av-warn" role="alert">{problems[0]}</p>
         : <p className="av-preview" aria-live="polite">這段可以排 {slots.length} 堂：{slots.join('、')}</p>}
       <button className="btn primary block" disabled={problems.length > 0} onClick={submit}>{index === null ? '新增' : '儲存'}</button>
-      <button className="btn secondary block" onClick={() => close()}>取消</button>
+      <button className="btn ghost block" onClick={() => close()}>取消</button>
     </RouteSheet>
   );
 }
@@ -190,7 +192,7 @@ function Dates({ av }: { av: Availability }) {
     <section className="av-card" aria-labelledby="av-dates-h">
       <h2 className="av-h" id="av-dates-h">特殊日期</h2>
       <p className="av-sub">某一天休息或想改時間，就在這裡設定。這天會取代每週時段。</p>
-      <Link to="date/new" className="btn primary av-add-date"><Icon name="plus" size={18} />新增特殊日期</Link>
+      <Link to="date/new" className="btn quick av-add-date"><Icon name="plus" size={18} />新增特殊日期</Link>
       {upcoming.length === 0 ? <p className="av-empty">還沒有特殊日期。</p> : (
         <ul className="av-overrides">
           {upcoming.map((o) => (
@@ -278,7 +280,7 @@ export function OverrideSheet() {
         </p>
       )}
       <button className="btn primary block" disabled={!ok} onClick={submit}>儲存</button>
-      <button className="btn secondary block" onClick={() => close()}>取消</button>
+      <button className="btn ghost block" onClick={() => close()}>取消</button>
     </RouteSheet>
   );
 }

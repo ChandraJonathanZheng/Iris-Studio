@@ -3,27 +3,26 @@
 
 export interface SitePhoto { caption: string; src: string; lqip?: string }
 
-const img = (name: string) => `/images/${name}.webp`;
+const img = (name: string) => `${import.meta.env.BASE_URL}images/${name}.webp`;
 const STUDIO_LQIP = 'data:image/webp;base64,UklGRvgAAABXRUJQVlA4IOwAAACwBQCdASoYABIAPu1ur1IppiQiqAgBMB2JQBWHKCpoHyNFySUQTH4NDTcPJucZBSCDcHs24ZAA+7T+RU6ofZnerRD7yq/O8Ndt6ND6vHd7dR0EzKPKQFsAsMVJGN7yKYAPxwX3kSC0pgfLv7eWlE+iU5nzJhWBUetMhiTCsOAf6DfrGRqRubJQAbNv357FQNwu9TWN069waAg4LmbHsEPeiglE9/zif0saKxH6jaKg3Rpr2ENqzQYNSNyqBCeGwRfd0+Jx+bjzyCtn361UG7jOhEtOxRl4ZI4EdiJWBFAndOLLM2WntFKKCpIwAA==';
 const PORTRAIT_LQIP = 'data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAADQBACdASoSABgAPu1ur1IppiQiqAgBMB2JZQC/7A8wKOFNX1IY2wFsqnbgaNdSoAD+5zm+GAqjL5nMC8rHttD9mzNBzGAQNwD2C96bUfE5r9VYEREdIq08gSmwM0vHinwwkp9bpURb4PkR8Jtpm7tEoJ5ICDAQMocyvsT3tn6jjYfGAIEasbcETvKUi2LxgcKtg8lt2DcA6qDnDdIgAA==';
 
-export const HERO: SitePhoto = { caption: 'Iris 在工作室帶學生練唱', src: img('studio-teaching'), lqip: STUDIO_LQIP };
+export const HERO: SitePhoto = { caption: 'Iris 在工作室帶學生練唱', src: img('hero-iris'), lqip: STUDIO_LQIP };
 
 /** 工作室照片 (also used by the events' photo strips). */
 export const GALLERY: SitePhoto[] = [
-  { caption: '老師和學生聊歌曲的感覺', src: img('gallery-talk') },
-  { caption: '腹式呼吸團體練習', src: img('gallery-breathing') },
-  { caption: '學生上台演唱，老師現場指導', src: img('gallery-stage') },
-  { caption: '合唱練習', src: img('gallery-choir') },
-  { caption: '鋼琴伴奏一起練唱', src: img('gallery-piano') },
-  { caption: '站姿與暖聲練習', src: img('gallery-warmup') },
-  { caption: '共鳴位置講解', src: img('gallery-resonance') },
+  { caption: '老師和學生聊歌曲的感覺', src: img('iris-1') },
+  { caption: '腹式呼吸團體練習', src: img('iris-2') },
+  { caption: '學生上台演唱，老師現場指導', src: img('iris-3') },
+  { caption: '合唱練習', src: img('iris-4') },
+  { caption: '鋼琴伴奏一起練唱', src: img('iris-5') },
+  { caption: '站姿與暖聲練習', src: img('iris-6') },
+  { caption: '共鳴位置講解', src: img('iris-7') },
 ];
 
 /** 關於 Iris carousel. */
 export const ABOUT_PHOTOS: SitePhoto[] = [
-  { caption: 'Iris 老師個人照', src: img('iris-portrait'), lqip: PORTRAIT_LQIP },
-  HERO,
+  { caption: 'Iris 老師個人照', src: img('iris-1'), lqip: PORTRAIT_LQIP },
   ...[1, 2, 4, 6].map((i) => GALLERY[i]),
 ].slice(0, 6);
 

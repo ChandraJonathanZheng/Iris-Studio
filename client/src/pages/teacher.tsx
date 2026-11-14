@@ -1,21 +1,22 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import {
-  CLASS_TYPE_LABEL, compareSlot, dayNum, fmtDate, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, monthGrid, monthNum,
+  CLASS_TYPE_LABEL, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, monthGrid, monthNum,
   studioNowTime, studioToday, wd,
 } from '../lib/date';
 import { monthRange } from '../lib/prefetch';
 import {
-  useLessons, useLogout, useMarkPrivacyDone, useOverview, usePrivacyRequests, useSaveTeacherProfile, useStudio, useTeacherAccount, useTeacherAvatar,
+  useDays, useLessons, useLogout, useMarkPrivacyDone, useOverview, usePrivacyRequests, useSaveTeacherProfile, useStudio, useTeacherAccount, useTeacherAvatar,
   useTeacherCancel, useTeacherProfile,
 } from '../lib/queries';
 import type { Lesson, PrivacyRequestType, StudentSummary, TeacherProfile, TeacherStatus } from '../lib/types';
+import { SaveButton } from '../components/motion';
 import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { inboxCount, useCurrentUser } from '../components/Shell';
 import { statusText, TEACHER_STATUS_LABEL, TeacherStatusCard } from '../components/TeacherStatus';
 import { useToast } from '../components/Toast';
-import { Empty, ErrorCard, ListSkeleton, PageHead, PageSkeleton, Sk } from '../components/ui';
+import { ErrorCard, ListSkeleton, PageHead, PageSkeleton, Sk } from '../components/ui';
 
 export * from './teacher-students';
 export * from './teacher-inbox';
@@ -139,28 +140,45 @@ function OutOfQuotaRow({ s }: { s: StudentSummary }) {
 
 /* ---------- 行事曆 ---------- */
 
+/** 11 月 13 日（五） */
+const fmtLongDay = (d: string) => `${monthNum(d)} 月 ${dayNum(d)} 日（${wd(d)}）`;
+/** 一對一課 · 團體課 · 單堂課 */
+const lessonTitle = (l: Lesson) => { const t = LESSON_TYPE_LABEL[l.type]; return t.endsWith('課') ? t : `${t}課`; };
+
 export function TeacherCalendar() {
-  const [from, to] = monthRange();
-  const lessons = useLessons('teacher', from, to);
   const today = studioToday();
-  const [[year, month], setMonth] = useState<[number, number]>(() => [Number(today.slice(0, 4)), Number(today.slice(5, 7))]);
+  const thisMonth: [number, number] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
+  const [[year, month], setMonth] = useState<[number, number]>(thisMonth);
   const [picked, setPicked] = useState(today);
+  const grid = useMemo(() => monthGrid(year, month), [year, month]);
+  // The prefetched range covers this month; other months widen it so their days are not silently empty.
+  const [baseFrom, baseTo] = monthRange();
+  const from = grid[0] < baseFrom ? grid[0] : baseFrom;
+  const to = grid[grid.length - 1] > baseTo ? grid[grid.length - 1] : baseTo;
+  const lessons = useLessons('teacher', from, to);
+  const days = useDays(grid[0], grid.length);
+  const openDays = useMemo(() => new Set((days.data ?? []).filter((d) => d.state === 'open').map((d) => d.date)), [days.data]);
   const byDate = useMemo(() => {
     const m = new Map<string, Lesson[]>();
     (lessons.data ?? []).filter((l) => l.status !== 'Cancelled').forEach((l) => m.set(l.date, [...(m.get(l.date) ?? []), l]));
     return m;
   }, [lessons.data]);
   const shiftMonth = (d: number) => setMonth(([y, m]) => { const n = m + d; return n < 1 ? [y - 1, 12] : n > 12 ? [y + 1, 1] : [y, n]; });
-  const day = [...(byDate.get(picked) ?? [])].sort(compareSlot);
   const now = studioNowTime();
   const finished = (l: Lesson) => l.status === 'Attended' || l.date < today || (l.date === today && l.time <= now);
+  const day = [...(byDate.get(picked) ?? [])].sort(compareSlot);
+  const upcoming = (lessons.data ?? [])
+    .filter((l) => l.status === 'Booked' && l.date > picked && !finished(l))
+    .sort(compareSlot).slice(0, 3);
+  const mm = String(month).padStart(2, '0');
+  const firstLoad = lessons.isPending && year === thisMonth[0] && month === thisMonth[1];
 
   return (
-    <>
-      <PageHead title="行事曆" right={<Link to="/teacher/availability" className="tc-avail" viewTransition><Icon name="clock" size={18} />可預約時段</Link>} />
-      {lessons.isPending ? <PageSkeleton blocks={[300]} /> : (
-        <div className="split">
-          <section className="card tc-cal" aria-label="月曆">
+    <div className="tc-page">
+      <PageHead title="行事曆" right={<Link to="/teacher/availability" className="tc-avail is-primary" viewTransition><Icon name="calendar" size={18} />可預約時段</Link>} />
+      {firstLoad ? <PageSkeleton blocks={[300]} /> : lessons.isError ? <ErrorCard error={lessons.error} retry={lessons.refetch} /> : (
+        <div className="split tc-split">
+          <section className="card tc-cal" aria-label="月曆" aria-busy={lessons.isFetching || days.isFetching}>
             <div className="tc-nav">
               <button className="icon-btn flat" aria-label="上個月" onClick={() => shiftMonth(-1)}><Icon name="back" /></button>
               <p className="tc-month" aria-live="polite">{year} 年 {month} 月</p>
@@ -168,47 +186,108 @@ export function TeacherCalendar() {
             </div>
             <div className="cal tc-grid">
               {['一', '二', '三', '四', '五', '六', '日'].map((d) => <span className="wd" key={d}>{d}</span>)}
-              {monthGrid(year, month).map((d) => {
-                const n = byDate.get(d)?.length ?? 0;
+              {grid.map((d) => {
+                const ls = byDate.get(d) ?? [];
+                const moving = ls.some((l) => l.change);
+                const open = openDays.has(d);
                 return (
-                  <button key={d} className={`${d.slice(5, 7) !== String(month).padStart(2, '0') ? 'out' : ''}${d === today ? ' today' : ''}`} aria-pressed={picked === d}
-                    aria-label={`${monthNum(d)}月${dayNum(d)}日 星期${wd(d)}${n ? `，${n} 堂課` : ''}`} onClick={() => setPicked(d)}>
-                    <span>{dayNum(d)}</span><i className={n ? (d < today ? 'past' : 'up') : ''} />
+                  <button key={d} className={`${d.slice(5, 7) !== mm ? 'out' : ''}${d === today ? ' today' : ''}`} aria-pressed={picked === d}
+                    aria-label={`${monthNum(d)}月${dayNum(d)}日 星期${wd(d)}${ls.length ? `，${ls.length} 堂課` : ''}${moving ? '，有改時間' : ''}${open ? '，可預約' : ''}`}
+                    onClick={() => setPicked(d)}>
+                    <span>{dayNum(d)}</span>
+                    <i className="tc-dots" aria-hidden="true">
+                      {ls.length > 0 && <i className="tc-dot booked" />}{moving && <i className="tc-dot other" />}{open && <i className="tc-dot open" />}
+                    </i>
                   </button>
                 );
               })}
             </div>
+            <ul className="tc-legend" aria-label="圖例">
+              <li><i className="tc-dot booked" />已有課程</li>
+              <li><i className="tc-dot open" />可預約</li>
+              <li><i className="tc-dot other" />改時間中</li>
+            </ul>
           </section>
           <section className="card tc-day" aria-labelledby="tc-day-h">
-            <h2 className="overline" id="tc-day-h">{picked === today ? '今天 · ' : ''}{fmtDate(picked)}{day.length ? ` · ${day.length} 堂` : ''}</h2>
-            {day.length ? (
+            <h2 className="tc-day-h" id="tc-day-h"><Icon name="calendar" size={20} />{picked === today ? '今天 · ' : ''}{fmtLongDay(picked)}</h2>
+            <p className="tc-count">{day.length ? `共有 ${day.length} 堂課` : '這天沒有課。'}</p>
+            {day.length > 0 && (
               <ul className="tc-list">
                 {day.map((l) => {
                   const isDone = finished(l);
-                  const actionable = l.status === 'Booked' && !isDone;
                   return (
-                    <li key={l.id} className={`tc-row${isDone ? ' is-done' : ''}`}>
-                      <span className="tc-time">{l.time}</span>
+                    <li key={l.id} className={`tc-card${isDone ? ' is-done' : l.change ? ' is-moving' : ''}`}>
                       <div className="tc-body">
-                        <p className="tc-name">{l.studentName}</p>
-                        <p className={`tc-state${isDone ? ' done' : l.change ? ' warn' : ''}`}>
-                          {isDone ? '● 已上課' : l.change ? (l.change.by === 'teacher' ? '◆ 等學生回覆' : '◆ 學生申請改時間') : '● 已預約'}
+                        <p className="tc-time">{l.time} – {endTime(l.time, l.minutes)}</p>
+                        <p className="tc-what">{lessonTitle(l)} · {fmtDuration(l.minutes)}</p>
+                        <p className="tc-who">
+                          <Icon name="user" size={16} />{l.studentName}
+                          {(isDone || l.change) && (
+                            <span className={`tc-state${isDone ? ' done' : ' warn'}`}>
+                              {isDone ? '已上課' : l.change!.by === 'teacher' ? '等學生回覆' : '學生申請改時間'}
+                            </span>
+                          )}
                         </p>
                       </div>
-                      {actionable && !l.change && (
-                        <Link to={`/teacher/students/${l.studentId}/propose/${l.id}`} className="tc-cancel tc-move" aria-label={`提議改時間：${l.studentName} ${fmtSlot(l.date, l.time)}`}>改時間</Link>
-                      )}
-                      {actionable && <Link to={`lessons/${l.id}/cancel`} className="tc-cancel" aria-label={`取消 ${l.studentName} ${fmtSlot(l.date, l.time)} 的課`}>取消</Link>}
+                      <LessonMenu l={l} actionable={l.status === 'Booked' && !isDone} />
                     </li>
                   );
                 })}
               </ul>
-            ) : <Empty text="這天沒有課。" />}
+            )}
+            {upcoming.length > 0 && (
+              <div className="tc-next">
+                <h3 className="tc-next-h" id="tc-next-h"><Icon name="clock" size={20} />接下來</h3>
+                <ul className="tc-next-list" aria-labelledby="tc-next-h">
+                  {upcoming.map((l) => (
+                    <li key={l.id}>
+                      <button type="button" className="tc-next-row" onClick={() => setPicked(l.date)}
+                        aria-label={`${fmtLongDay(l.date)} ${l.time}，${lessonTitle(l)}，${l.studentName}，查看這天`}>
+                        <span className="tc-next-date">{monthNum(l.date)}/{dayNum(l.date)}<small>（{wd(l.date)}）</small></span>
+                        <span className="tc-next-body"><b>{l.time} – {endTime(l.time, l.minutes)}</b><span>{lessonTitle(l)} · {l.studentName}</span></span>
+                        <Icon name="chev" size={18} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         </div>
       )}
       <Outlet />
-    </>
+    </div>
+  );
+}
+
+/** ⋯ on a lesson card: 改時間 · 學生資料 · 取消 (改時間/取消 only while the lesson can still change). */
+function LessonMenu({ l, actionable }: { l: Lesson; actionable: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const id = `tc-menu-${l.id}`;
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const close = () => setOpen(false);
+  return (
+    <div className="tc-menu" ref={ref}>
+      <button type="button" className="icon-btn flat" aria-haspopup="menu" aria-expanded={open} aria-controls={id}
+        aria-label={`${l.studentName} ${fmtSlot(l.date, l.time)} 的課：更多動作`} onClick={() => setOpen((o) => !o)}>
+        <Icon name="more" size={22} weight="bold" />
+      </button>
+      {open && (
+        <div className="tc-pop" id={id} role="menu" aria-label="課程動作">
+          {actionable && !l.change && <Link role="menuitem" to={`/teacher/students/${l.studentId}/propose/${l.id}`} onClick={close}>改時間</Link>}
+          <Link role="menuitem" to={`/teacher/students/${l.studentId}`} viewTransition onClick={close}>學生資料</Link>
+          {actionable && <Link role="menuitem" className="bad" to={`lessons/${l.id}/cancel`} onClick={close}>取消這堂課</Link>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -399,8 +478,7 @@ function ProfileForm({ p }: { p: TeacherProfile }) {
   const file = useRef<HTMLInputElement>(null);
   const initial = { name: p.name, lineId: p.lineId ?? '', lineIdPublic: p.lineIdPublic, status: p.status, statusLabel: p.statusLabel ?? '', statusMessage: p.statusMessage ?? '' };
   const [f, setF] = useState(initial);
-  const [saved, setSaved] = useState(false);
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => { setF((x) => ({ ...x, [k]: v })); setSaved(false); };
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => { setF((x) => ({ ...x, [k]: v })); };
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
   const labelMissing = f.status === 'custom' && !f.statusLabel.trim();
   const preview = {
@@ -413,7 +491,6 @@ function ProfileForm({ p }: { p: TeacherProfile }) {
     save.mutateAsync({ name: f.name, lineId: f.lineId || null, lineIdPublic: f.lineIdPublic, status: f.status, statusLabel: f.statusLabel || null, statusMessage: f.statusMessage || null })
       .then((r) => {
         setF({ name: r.name, lineId: r.lineId ?? '', lineIdPublic: r.lineIdPublic, status: r.status, statusLabel: r.statusLabel ?? '', statusMessage: r.statusMessage ?? '' });
-        setSaved(true);
         toast({ text: '已儲存，學生現在看到的是新的資料' });
       })
       .catch((er: Error) => toast({ text: er.message, kind: 'error' }));
@@ -493,7 +570,7 @@ function ProfileForm({ p }: { p: TeacherProfile }) {
             {STATUS_IDEAS[f.status].map((m) => <button key={m} type="button" className="tp-idea" onClick={() => set('statusMessage', m)}>{m}</button>)}
           </div>
         </section>
-        <button className="btn primary block" disabled={!dirty || labelMissing || save.isPending}>{save.isPending ? '儲存中…' : saved && !dirty ? '✓ 已儲存' : '儲存'}</button>
+        <SaveButton className="block" status={save.status} disabled={!dirty || labelMissing} />
       </form>
       <SignInMethods p={p} />
     </>
@@ -536,7 +613,7 @@ function SignInMethods({ p }: { p: TeacherProfile }) {
             <p className="tp-hint">為了保護帳號，變更登入 Email 需要輸入密碼。</p>
           </div>
           <div className="tp-email-act">
-            <button type="button" className="btn secondary" onClick={() => { setEditing(false); setPassword(''); }}>取消</button>
+            <button type="button" className="btn ghost" onClick={() => { setEditing(false); setPassword(''); }}>取消</button>
             <button className="btn primary" disabled={changeEmail.isPending || !email || !password}>{changeEmail.isPending ? '更新中…' : '更新 Email'}</button>
           </div>
         </form>

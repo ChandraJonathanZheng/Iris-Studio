@@ -7,6 +7,7 @@ import {
   useRequests, useResendConsultConfirmation, useScheduleConsult, useStudio,
 } from '../lib/queries';
 import type { Consult, Payment, PaymentStatus, Proposal } from '../lib/types';
+import { MovingPill, SaveButton } from '../components/motion';
 import { Icon } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -109,6 +110,7 @@ export function RequestsPage() {
             <button role="tab" aria-selected={tab === 'reports'} onClick={() => setTab('reports')}>回報{reports.length > 0 && <span className="ibx-n">{reports.length}</span>}</button>
             <button role="tab" aria-selected={tab === 'apps'} onClick={() => setTab('apps')}>新學生{apps.length > 0 && <span className="ibx-n">{apps.length}</span>}</button>
             <button role="tab" aria-selected={tab === 'waiting'} onClick={() => setTab('waiting')}>等學生回覆{openProposals.length > 0 && <span className="rq-shn">{openProposals.length}</span>}</button>
+            <MovingPill selector='[aria-selected="true"]' inset={4} />
           </div>
           <section className="rq-sec" role="tabpanel" aria-label={TAB_LABEL[tab]}>
             {tab === 'changes' && (changes.length ? (
@@ -313,6 +315,7 @@ export function PaymentsPage() {
         {(['Pending', 'Confirmed', 'Rejected'] as const).map((s) => (
           <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)}>{{ Pending: '待確認', Confirmed: '已確認', Rejected: '已退回' }[s]}</button>
         ))}
+        <MovingPill selector='[aria-selected="true"]' inset={4} />
       </div>
       {status === 'Pending' && payments.data && <p className="caption rq-summary">待確認 {payments.data.length} 筆 · 共 {fmtMoney(total)}。確認後堂數會自動加到學生帳號。</p>}
       {payments.isPending ? <ListSkeleton rows={2} /> : payments.isError ? <ErrorCard error={payments.error} retry={payments.refetch} />
@@ -432,7 +435,7 @@ export function RejectSheet() {
         <label htmlFor="rr">退回原因（學生會看到）</label>
         <textarea id="rr" className="input" required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例如：金額不符，請確認轉帳金額。" />
       </div>
-      <button className="btn danger block" disabled={!reason.trim()} onClick={() => {
+      <button className="btn warn block" disabled={!reason.trim()} onClick={() => {
         mutation.mutate({ id: p.id, confirm: false, reason, key });
         navigate('/teacher/payments', { replace: true });
         toast({ text: '已退回，10 秒後通知學生', undo: () => undo(p.id) });
@@ -532,8 +535,8 @@ function ScheduleConsultForm({ c, close }: { c: Consult; close: () => void }) {
         {c.contactType === 'email' ? `新增或更改時間、備註後，會寄出「諮詢時間確認」到 ${c.contact}。填入 Google Meet 連結後，確認信會附上加入視訊按鈕。` : '對方留的是 LINE，系統不會自動通知，請自行傳訊息。'}
       </p>
       <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
-        <button type="button" className="btn secondary sm" onClick={close}>取消</button>
-        <button className="btn primary sm" disabled={!ok || schedule.isPending}>{schedule.isPending ? '儲存中…' : '儲存'}</button>
+        <button type="button" className="btn ghost sm" onClick={close}>取消</button>
+        <SaveButton className="sm" status={schedule.status} disabled={!ok} />
       </div>
     </form>
   );

@@ -415,7 +415,7 @@ function AboutCarousel({ photos }: { photos: SitePhoto[] }) {
 
 /** Line drawings for the 課程內容 cards. */
 function LessonIllustration({ kind }: { kind: LessonIcon }) {
-  const svg = { viewBox: '0 0 64 64', fill: '#FFFFFF', stroke: '#1F2A24', strokeWidth: 1.8, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const, className: 'lp-licon', 'aria-hidden': true };
+  const svg = { viewBox: '0 0 64 64', fill: '#FBF6EA', stroke: '#24452F', strokeWidth: 1.8, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const, className: 'lp-licon', 'aria-hidden': true };
   if (kind === 'mic') return (
     <svg {...svg}>
       <g transform="rotate(32 30 30)">
@@ -459,7 +459,7 @@ function SocialGlyph({ kind }: { kind: SocialIcon }) {
   );
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="currentColor" /><path d="M10 9.2v5.6l4.8-2.8z" fill="#203129" />
+      <rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="currentColor" /><path d="M10 9.2v5.6l4.8-2.8z" fill="#24452F" />
     </svg>
   );
 }

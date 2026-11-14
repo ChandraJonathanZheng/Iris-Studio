@@ -12,7 +12,8 @@ import { SlotPicker } from '../components/SlotPicker';
 import { useToast } from '../components/Toast';
 import { ErrorCard, ListSkeleton, PageHead, PageSkeleton } from '../components/ui';
 
-const TONES = ['#DDE4DC', '#E5DFD2', '#D9E1DE', '#E4DDD8'];
+// avatar tints derived from the Taman Pagi hues (no extra palette colours)
+const TONES = ['color-mix(in srgb, #24452F 10%, #FBF6EA)', 'color-mix(in srgb, #E9B44C 22%, #FBF6EA)', 'color-mix(in srgb, #24452F 18%, #FBF6EA)', 'color-mix(in srgb, #E9B44C 36%, #FBF6EA)'];
 /** Avatar tone is deterministic from the id, so a student keeps the same colour everywhere. */
 export function avatarTone(id: string) {
   let h = 0;
@@ -362,7 +363,7 @@ export function RemindSheet() {
         <p className="av-hint">{message.length} / 500 · 學生的 IRIS 通知也會收到這則訊息。</p>
       </div>
       <button className="btn primary block" disabled={!message.trim() || mutation.isPending} onClick={send}><Icon name="bell" size={18} />傳送提醒</button>
-      <button className="btn secondary block" onClick={() => close()}>取消</button>
+      <button className="btn ghost block" onClick={() => close()}>取消</button>
     </RouteSheet>
   );
 }
@@ -458,10 +459,10 @@ export function EditStudentSheet() {
       </fieldset>
       <label className="au-ck">
         <input type="checkbox" checked={c} onChange={(e) => setConsulted(e.target.checked)} />
-        <span>已完成諮詢／面談（可購買一次單堂課 NT$1,500）</span>
+        <span>已完成諮詢／面談（可購買一次單堂課 NTD 1,500）</span>
       </label>
       <button className="btn primary block" disabled={unchanged || setClassType.isPending || setConsultation.isPending} onClick={save}>儲存</button>
-      <button className="btn secondary block" onClick={() => close()}>取消</button>
+      <button className="btn ghost block" onClick={() => close()}>取消</button>
     </RouteSheet>
   );
 }

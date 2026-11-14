@@ -27,8 +27,8 @@ export function ReelsPage() {
     <>
       <PageHead title="網站精彩片段" back
         right={full
-          ? <span className="btn primary sm" aria-disabled="true" title="最多 8 支，請先刪除一支"><Icon name="plus" size={18} />新增</span>
-          : <Link className="btn primary sm" to="new" viewTransition><Icon name="plus" size={18} />新增</Link>} />
+          ? <span className="btn quick sm" aria-disabled="true" title="最多 8 支，請先刪除一支"><Icon name="plus" size={18} />新增</span>
+          : <Link className="btn quick sm" to="new" viewTransition><Icon name="plus" size={18} />新增</Link>} />
       <p className="rla-intro">官網「精彩片段」會照這個順序顯示。拖曳 <Icon name="drag" size={16} label="拖曳把手" /> 可以調整順序，最多 {MAX_REELS} 支。</p>
 
       {q.isPending ? <ListSkeleton rows={3} /> : q.isError ? <ErrorCard error={q.error} retry={q.refetch} /> : (
@@ -242,7 +242,7 @@ function ReelForm({ reel, others }: { reel?: Reel; others: Reel[] }) {
   return (
     <RouteSheet title={reel ? '編輯 Reels' : '新增 Reels'} parent="/teacher/reels"
       footer={<div className="row rla-foot">
-        <button type="button" className="btn secondary" onClick={() => nav(-1)}>取消</button>
+        <button type="button" className="btn ghost" onClick={() => nav(-1)}>取消</button>
         <button type="submit" form="rla-form" className="btn primary wide" disabled={save.isPending || !dirty}>
           {save.isPending ? '處理中…' : reel ? '儲存' : '新增'}</button>
       </div>}>

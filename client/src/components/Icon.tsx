@@ -33,7 +33,7 @@ export type IconName = keyof typeof ICONS | 'reschedule';
 
 /** Decorative unless `label` is given. weight: regular by default, fill = active tab, bold = tiny ✓ marks. */
 export function Icon({ name, size = 20, label, weight = 'regular' }: { name: IconName; size?: number; label?: string; weight?: IconWeight }) {
-  const a11y = { 'aria-hidden': label ? undefined : true, 'aria-label': label, role: label ? 'img' : undefined } as const;
+  const a11y = { 'aria-hidden': label ? undefined : true, 'aria-label': label, role: label ? 'img' : undefined, className: `ic ic-${name}` } as const;
   if (name === 'reschedule') return <Reschedule size={size} weight={weight} {...a11y} />;
   const G = ICONS[name];
   return <G size={size} weight={weight} {...a11y} />;

@@ -12,7 +12,7 @@
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "test:e2e": "node e2e/smoke.mjs",
-    "build:proto": "tsc -b && vite build --mode proto"
+    "build:proto": "tsc -b && vite build --mode proto && node scripts/demo-entry.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
