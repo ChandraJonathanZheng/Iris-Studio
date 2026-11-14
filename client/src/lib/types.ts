@@ -70,6 +70,16 @@ export interface Lesson {
   cancelledByReport: boolean;
   /** the student's 回報 for this past lesson (the live one — withdrawn reports are left out) */
   report: LessonReportInfo | null;
+  /** teacher views only: the lesson has a 課堂筆記 of this kind */
+  noteKind?: LessonNoteKind | null;
+}
+
+export type LessonNoteKind = 'text' | 'image';
+/** 課堂筆記 (teacher-only): rich text OR one screenshot, stored as WebP named yyyyMMdd_學生_Class_Notes.webp */
+export interface LessonNote {
+  lessonId: string; studentId: string; kind: LessonNoteKind;
+  html: string | null; imageUrl: string | null; fileName: string | null; lqip: string | null;
+  width: number | null; height: number | null; updatedAt: string;
 }
 
 /** 回報 = the student asks Iris to cancel a lesson that was counted as attended. */

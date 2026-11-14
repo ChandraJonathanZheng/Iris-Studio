@@ -8,6 +8,8 @@ public enum LessonType { Private, Group, Trial }
 public enum ChangeStatus { Open, Approved, Declined, Withdrawn }
 public enum PaymentStatus { Pending, Confirmed, Rejected }
 /// <summary>Stored as text (see AppDbContext.ConfigureConventions). Reminder = Iris's manual 通知學生繳學費.</summary>
+/// <summary>課堂筆記: rich text or one screenshot — one or the other, never both.</summary>
+public enum LessonNoteKind { Text, Image }
 public enum AlertKind { Moved, Approved, Declined, Payment, Added, Welcome, Cancelled, Reminder, Proposal, Report }
 /// <summary>Who asked for the time change: the student (Iris approves) or Iris (the student accepts).</summary>
 public enum ChangeBy { Student, Teacher }
@@ -329,4 +331,27 @@ public class InstagramReel
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
+}
+
+/// <summary>
+/// 課堂筆記 — one per lesson (unique LessonId), teacher-only. Iris adds it once the class has started and can replace it
+/// any time; the old screenshot file is deleted when a new note is saved. StudentId is copied from the lesson so the
+/// note stays bound to the student.
+/// </summary>
+public class LessonNote
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid LessonId { get; set; }
+    public Lesson Lesson { get; set; } = null!;
+    public Guid StudentId { get; set; }
+    public LessonNoteKind Kind { get; set; }
+    /// <summary>Kind = Text: sanitised HTML (b/i/u/ul/ol/li/p/br/div only), ≤ 5000 characters.</summary>
+    public string? Html { get; set; }
+    /// <summary>Kind = Image: stored WebP file name, e.g. 20261114_王小明_Class_Notes.webp.</summary>
+    public string? FileName { get; set; }
+    public string? Lqip { get; set; }
+    public int? Width { get; set; }
+    public int? Height { get; set; }
+    public Guid ByUserId { get; set; }
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

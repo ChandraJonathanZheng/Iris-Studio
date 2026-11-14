@@ -194,8 +194,25 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
   await login(p, '老師 Iris', '**/teacher');
   await check('teacher home: 今日待辦 tiles and today list', async () => {
     await p.getByRole('heading', { name: '今天的課' }).waitFor();
-    for (const t of ['學生申請', '待確認收據', '新學生', '諮詢']) await p.locator('.kpi .kt', { hasText: t }).first().waitFor();
-    assert((await p.locator('.kpi .kd').first().innerText()).includes('回報 1'), '學生申請 tile counts 回報');
+    for (const t of ['學生申請', '待確認收據', '新學生', '諮詢']) await p.locator('.kpi2 .kpi2-t', { hasText: t }).first().waitFor();
+    assert((await p.locator('.kpi2 .kpi2-d').first().innerText()).includes('回報 1'), '學生申請 card counts 回報');
+    assert(await p.locator('.kpi2 a').count() === 4, 'the → is the only link on each card');
+    assert(/^(\d+ 項待處理|都處理好了)$/.test(await p.locator('.th-todo2-count').innerText()), 'plain-text summary');
+    await p.getByRole('heading', { name: '最近付款記錄' }).waitFor();
+  });
+  await check('課堂筆記: a past lesson in 行事曆 → text note → saved, icon filled; empty text is refused', async () => {
+    await spaGo(p, '/teacher/calendar');
+    const y = await p.evaluate(() => { const d = new Date(Date.now() - 864e5); const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(d); return [Number(s.slice(5, 7)), Number(s.slice(8, 10))]; });
+    await p.locator(`.tc-grid button[aria-label^="${y[0]}月${y[1]}日"]`).first().click();
+    const btn = p.getByRole('button', { name: /的課堂筆記$/ }).first(); await btn.click();
+    const d = p.locator('dialog.ln-dlg[open]'); await d.waitFor();
+    await d.getByRole('button', { name: '儲存筆記' }).click();
+    await d.getByText('請輸入筆記內容。').waitFor();
+    await d.getByRole('textbox', { name: '筆記內容' }).fill('今天練了換聲區');
+    await d.getByRole('button', { name: '儲存筆記' }).click();
+    await p.locator('.toast', { hasText: '的課堂筆記' }).waitFor();
+    await d.waitFor({ state: 'detached' });
+    await p.getByRole('button', { name: /的課堂筆記（已有筆記）$/ }).first().waitFor();
   });
   await check('teacher: sidebar visible, bottom bar hidden at 1280px', async () => {
     assert(await p.locator('.side').isVisible() && !(await p.locator('.bnav').isVisible()), 'nav mode');

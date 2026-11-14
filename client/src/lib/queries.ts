@@ -1,8 +1,8 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, newIdempotencyKey } from './api';
+import { api, ApiError, newIdempotencyKey } from './api';
 import type {
   AlertItem, Availability, BookingSettings, BookResult, DateOverride, CancelResult, ClassType, Consult, ConsultContactType, ConsultTime, Day, Lesson, Me, NotificationPrefs, Overview, Payment, PaymentStatus,
-  Requests, Slot, StudentDetail, StudentSummary, StudioInfo, TeacherProfile, ConsentInput, MyConsents, PrivacyRequest, PrivacyRequestType, PublicReel, Reel, CancellationFee,
+  Requests, Slot, StudentDetail, StudentSummary, StudioInfo, TeacherProfile, ConsentInput, MyConsents, PrivacyRequest, PrivacyRequestType, PublicReel, Reel, CancellationFee, LessonNote,
 } from './types';
 
 /**
@@ -583,5 +583,37 @@ export function useReorderReels() {
     onError: (_e, _ids, ctx) => restore(qc, ctx?.snap),
     onSuccess: (list) => qc.setQueryData(reelsKey, list),
     onSettled: () => qc.invalidateQueries({ queryKey: ['public-reels'] }),
+  });
+}
+
+/* ---------- 課堂筆記 (teacher) ---------- */
+export const lessonNoteKey = (lessonId: string) => ['lesson-note', lessonId] as const;
+/** 404 no_note = "no note yet" → null, not an error */
+export function useLessonNote(lessonId: string) {
+  return useQuery({
+    queryKey: lessonNoteKey(lessonId),
+    queryFn: async ({ signal }) => {
+      try { return await api.get<LessonNote>(`/api/teacher/lessons/${lessonId}/note`, signal); }
+      catch (e) { if (e instanceof ApiError && e.code === 'no_note') return null; throw e; }
+    },
+  });
+}
+/** Replaces the lesson's note (text or image). The server converts the image to WebP and deletes the old file. */
+export function useSaveLessonNote(lessonId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { kind: 'text'; html: string } | { kind: 'image'; file: File }) => {
+      const fd = new FormData();
+      fd.append('kind', v.kind);
+      if (v.kind === 'text') fd.append('html', v.html); else fd.append('file', v.file);
+      return api.put<LessonNote>(`/api/teacher/lessons/${lessonId}/note`, fd);
+    },
+    onSuccess: (n) => {
+      qc.setQueryData(lessonNoteKey(lessonId), n);
+      // the notebook icon fills in right away: 今天的課, 行事曆 and the student's lessons
+      const mark = (l: Lesson) => (l.id === lessonId ? { ...l, noteKind: n.kind } : l);
+      qc.setQueryData<Overview>(qk.overview, (o) => (o ? { ...o, today: o.today.map(mark) } : o));
+      qc.setQueriesData<Lesson[]>({ queryKey: ['lessons'] }, (ls) => (Array.isArray(ls) ? ls.map(mark) : ls));
+    },
   });
 }

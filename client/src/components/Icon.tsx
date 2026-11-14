@@ -2,7 +2,7 @@
 import {
   ArrowRight, ArrowSquareOut, Bell, CalendarBlank, CalendarPlus, CaretDown, CaretLeft, CaretRight, ChatCircleDots, Check, Clock, DotsSixVertical, DotsThree, EnvelopeSimple,
   Eye, EyeSlash, GearSix, House, Image, Info, InstagramLogo, LockSimple, MagnifyingGlass, Microphone, Minus, MusicNotes, Package, Pause, PencilSimple, Play,
-  Plus, Receipt, Repeat, SignOut, Sparkle, Star, Trash, Tray, UploadSimple, User, Users, Warning, X,
+  ListBullets, Notebook, NotePencil, Plus, Receipt, Repeat, SignOut, Sparkle, Star, Trash, Tray, UploadSimple, User, Users, Warning, X,
   type Icon as PhosphorIcon, type IconWeight,
 } from '@phosphor-icons/react';
 
@@ -13,6 +13,7 @@ const ICONS = {
   minus: Minus, plus: Plus, trash: Trash, gear: GearSix, mail: EnvelopeSimple, clock: Clock, mic: Microphone, music: MusicNotes,
   star: Star, eye: Eye, eyeOff: EyeSlash, logout: SignOut, play: Play, pause: Pause, sparkle: Sparkle, pkg: Package, lock: LockSimple,
   edit: PencilSimple, drag: DotsSixVertical, ig: InstagramLogo, external: ArrowSquareOut,
+  notebook: Notebook, note: NotePencil, list: ListBullets,
 } satisfies Record<string, PhosphorIcon>;
 
 /** 改時間 glyph: two arrows around a clock hand (Phosphor has no such icon). Drawn on the same 256 grid. */
@@ -29,12 +30,25 @@ function Reschedule({ size = 20, weight = 'regular', ...rest }: { size?: number;
   );
 }
 
-export type IconName = keyof typeof ICONS | 'reschedule';
+/** → with a longer tail (UI-SYNC §3.6 KPI link): Phosphor's ArrowRight geometry, shaft drawn from x=14.4 instead of 40. */
+function ArrowLong({ size = 20, weight = 'regular', ...rest }: { size?: number; weight?: IconWeight } & React.SVGProps<SVGSVGElement>) {
+  const sw = weight === 'bold' ? 24 : weight === 'light' ? 12 : 16;
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 256 256" fill="none" stroke="currentColor"
+      strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      <line x1="14.4" y1="128" x2="216" y2="128" />
+      <polyline points="144 56 216 128 144 200" />
+    </svg>
+  );
+}
+
+export type IconName = keyof typeof ICONS | 'reschedule' | 'arrowLong';
 
 /** Decorative unless `label` is given. weight: regular by default, fill = active tab, bold = tiny ✓ marks. */
 export function Icon({ name, size = 20, label, weight = 'regular' }: { name: IconName; size?: number; label?: string; weight?: IconWeight }) {
   const a11y = { 'aria-hidden': label ? undefined : true, 'aria-label': label, role: label ? 'img' : undefined, className: `ic ic-${name}` } as const;
   if (name === 'reschedule') return <Reschedule size={size} weight={weight} {...a11y} />;
+  if (name === 'arrowLong') return <ArrowLong size={size} weight={weight} {...a11y} />;
   const G = ICONS[name];
   return <G size={size} weight={weight} {...a11y} />;
 }

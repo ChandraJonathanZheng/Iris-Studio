@@ -11,7 +11,10 @@ public record MeDto(Guid Id, string Name, string Role, string Status, string? Em
     string ClassType, bool TrialAvailable, bool EmailVerified, bool EmailUpdates, bool EmailReminders);
 
 public record ChangeInfoDto(Guid Id, string ToDate, string ToTime, string Reason, string By);
-public record LessonDto(Guid Id, string Date, string Time, string Status, string Type, int Minutes, string Room, Guid StudentId, string StudentName, ChangeInfoDto? Change, bool CancelledByReport, ReportInfoDto? Report);
+public record LessonDto(Guid Id, string Date, string Time, string Status, string Type, int Minutes, string Room, Guid StudentId, string StudentName, ChangeInfoDto? Change, bool CancelledByReport, ReportInfoDto? Report,
+    string? NoteKind = null);
+/// <summary>課堂筆記 (teacher-only). Text → Html; Image → ImageUrl (+ blurred Lqip while it loads).</summary>
+public record LessonNoteDto(Guid LessonId, Guid StudentId, string Kind, string? Html, string? ImageUrl, string? FileName, string? Lqip, int? Width, int? Height, DateTime UpdatedAt);
 public record DayDto(string Date, string State);
 public record SlotDto(string Time, string State);
 public record AlertDto(Guid Id, string Kind, string Title, string Body, DateTime CreatedAt, bool Read);
@@ -90,10 +93,11 @@ public static class Map
     public static string T(TimeOnly t) => t.ToString("HH:mm");
     public static string Camel(this Enum e) { var s = e.ToString(); return char.ToLowerInvariant(s[0]) + s[1..]; }
 
-    public static LessonDto Lesson(Lesson l, string room, ChangeRequest? open) => new(
+    /// <param name="noteKind">teacher views only: "text" / "image" when the lesson has a 課堂筆記</param>
+    public static LessonDto Lesson(Lesson l, string room, ChangeRequest? open, string? noteKind = null) => new(
         l.Id, D(l.Date), T(l.Time), l.Status.ToString(), l.Type.Camel(), l.DurationMinutes, room, l.StudentId, l.Student?.Name ?? "",
         open is null ? null : new ChangeInfoDto(open.Id, D(open.ToDate), T(open.ToTime), open.Reason, open.ProposedBy.Camel()), l.CancelledByReport,
-        l.Reports.Where(r => r.Status != ReportStatus.Withdrawn).Select(r => new ReportInfoDto(r.Id, r.Status.ToString(), r.Reason, r.DeclineReason, r.FeeWaived, r.Fee?.Amount ?? 0)).FirstOrDefault());
+        l.Reports.Where(r => r.Status != ReportStatus.Withdrawn).Select(r => new ReportInfoDto(r.Id, r.Status.ToString(), r.Reason, r.DeclineReason, r.FeeWaived, r.Fee?.Amount ?? 0)).FirstOrDefault(), noteKind);
 
     public static PaymentDto Payment(Payment p) => new(p.Id, p.StudentId, p.Student?.Name ?? "", p.PackageSize, p.Amount, p.Status.ToString(),
         DateTime.SpecifyKind(p.UploadedAtUtc, DateTimeKind.Utc), p.Note, p.RejectReason, $"/api/receipts/{p.Id}", p.Lqip, p.IsTrial, p.FeeAmount, p.Amount - p.FeeAmount);

@@ -40,6 +40,8 @@ export interface MUser {
 }
 export interface MChange { id: string; lessonId: string; toDate: string; toTime: string; reason: string; status: 'Open' | 'Approved' | 'Declined' | 'Withdrawn'; decidedAt?: number; prev?: { date: string; time: string }; by?: 'student' | 'teacher'; createdAt?: number }
 export interface MLesson { id: string; studentId: string; date: string; time: string; status: 'Booked' | 'Attended' | 'Cancelled'; type?: 'private' | 'group' | 'trial'; minutes?: number; cancelledAt?: number; refunded?: boolean; byTeacher?: boolean; byReport?: boolean }
+/** 課堂筆記 (teacher-only), one per lesson. The mock keeps the picked screenshot as an object URL. */
+export interface MNote { lessonId: string; studentId: string; kind: 'text' | 'image'; html: string | null; imageUrl: string | null; fileName: string | null; width: number | null; height: number | null; updatedAt: string }
 /** 回報: the student asks Iris to cancel a lesson that was counted as attended. */
 export interface MReport { id: string; lessonId: string; studentId: string; reason: string | null; status: 'Open' | 'Approved' | 'Declined' | 'Withdrawn'; message: string | null; waived: boolean; createdAt: string; decidedAt?: number }
 /** 取消費 from an approved 回報: Unpaid → Billed (on the next receipt) → Paid. */
@@ -129,7 +131,8 @@ function seed() {
   const yesterday = lessons.find((l) => l.studentId === 's2' && l.status === 'Attended' && l.date < today);
   if (yesterday) reports.push({ id: 'r1', lessonId: yesterday.id, studentId: 's2', reason: '那天發燒，沒有去上課。', status: 'Open', message: null, waived: false, createdAt: new Date(Date.now() - 3 * 3600_000).toISOString() });
   const fees: MFee[] = [];
-  return { users, lessons, changes, alerts, payments, consults, consents, privacyRequests, reels, reports, fees };
+  const notes: MNote[] = [];
+  return { users, lessons, changes, alerts, payments, consults, consents, privacyRequests, reels, reports, fees, notes };
 }
 
 export const db = seed();
@@ -143,6 +146,11 @@ export function reportOpen(l: MLesson): boolean {
   if (l.status !== 'Attended') return false;
   if (db.reports.some((r) => r.lessonId === l.id && r.status !== 'Withdrawn')) return false;
   return lessonStart(l) + (l.minutes ?? 60) * 60_000 + STUDIO.reportDays * 864e5 > Date.now();
+}
+
+/** Teacher views also get the 課堂筆記 kind (students never see notes). */
+export function teacherLessonDto(l: MLesson): Lesson {
+  return { ...lessonDto(l), noteKind: db.notes.find((n) => n.lessonId === l.id)?.kind ?? null };
 }
 
 export function lessonDto(l: MLesson): Lesson {

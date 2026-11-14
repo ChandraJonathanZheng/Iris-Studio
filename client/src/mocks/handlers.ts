@@ -3,11 +3,12 @@ import { reelShortcode, reelUrl, thumbError, MAX_REELS } from '../lib/reels';
 import { passwordOk } from '../lib/password';
 import { delay, http, HttpResponse } from 'msw';
 import { addDays, compareSlot, fmtSlot, studioToday } from '../lib/date';
+import { cleanNoteHtml, noteHtmlText } from '../lib/noteHtml';
 import { rangeProblems, slotTimesFor, toMin } from '../lib/availability';
 import type { Availability, Consult, Me, Overview, StudentDetail, StudentSummary } from '../lib/types';
 import {
   ALERT_DELAY_MS, STUDIO, UNDO_MS, addAlert, availability, db, dropQueuedAlerts, settleAttendance, idem, isTaken, lessonDto, lessonStart,
-  newId, reportOpen, slotPast, userById, validSlot, type MUser,
+  newId, reportOpen, slotPast, teacherLessonDto, userById, validSlot, type MUser,
 } from './db';
 
 const creditAdjustments = new Map<string, { studentId: string; delta: number; createdAt: number; undone: boolean }>();
@@ -454,7 +455,7 @@ export const handlers = [
     const t = studioToday();
     const pend = db.payments.filter((p) => p.status === 'Pending');
     const o: Overview = {
-      today: db.lessons.filter((l) => l.date === t && l.status !== 'Cancelled').sort(compareSlot).map(lessonDto),
+      today: db.lessons.filter((l) => l.date === t && l.status !== 'Cancelled').sort(compareSlot).map(teacherLessonDto),
       counts: {
         receipts: pend.length, receiptsAmount: pend.reduce((s, p) => s + p.amount, 0),
         changes: db.changes.filter((c) => c.status === 'Open' && (c.by ?? 'student') === 'student').length,
@@ -513,11 +514,47 @@ export const handlers = [
     availability.overrides = availability.overrides.filter((x) => x.date !== params.date);
     return HttpResponse.json(availability);
   }),
+  /* ---------- 課堂筆記 — same rules as Endpoints/LessonNoteEndpoints.cs ---------- */
+  http.get('/api/teacher/lessons/:id/note', async ({ params }) => {
+    await lag();
+    const r = requireUser('Teacher'); if (r.err) return r.err;
+    const n = db.notes.find((x) => x.lessonId === params.id);
+    return n ? HttpResponse.json(n) : problem(404, '這堂課還沒有筆記。', 'no_note');
+  }),
+  http.put('/api/teacher/lessons/:id/note', async ({ params, request }) => {
+    await lag();
+    const r = requireUser('Teacher'); if (r.err) return r.err;
+    const l = db.lessons.find((x) => x.id === params.id); if (!l) return problem(404, '找不到這堂課。', 'not_found');
+    if (l.status === 'Cancelled') return problem(409, '這堂課已取消，不能加筆記。', 'cancelled');
+    if (!slotPast(l.date, l.time)) return problem(409, '課程開始後才能加筆記。', 'not_started');
+    const form = await request.formData();
+    const kind = form.get('kind');
+    const at = new Date().toISOString();
+    let note;
+    if (kind === 'text') {
+      const html = cleanNoteHtml(String(form.get('html') ?? ''));
+      if (!noteHtmlText(html)) return problem(400, '請輸入筆記內容。', 'validation');
+      if (html.length > 5000) return problem(400, '筆記太長了，請精簡一點。', 'too_long');
+      note = { lessonId: l.id, studentId: l.studentId, kind: 'text' as const, html, imageUrl: null, fileName: null, width: null, height: null, updatedAt: at };
+    } else if (kind === 'image') {
+      const f = form.get('file');
+      if (!(f instanceof File) || f.size === 0) return problem(400, '請選擇一張截圖。', 'validation');
+      if (f.size > 5 * 1024 * 1024) return problem(400, '圖片不能超過 5 MB。', 'too_large');
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return problem(400, '只接受 JPG、PNG 或 WEBP 圖片。', 'bad_image');
+      const who = (userById(l.studentId)?.name ?? 'student').replace(/[\\/:*?"<>|\s]/g, '_');
+      const day = l.date.replace(/-/g, '');
+      const taken = db.notes.some((n) => n.lessonId !== l.id && n.fileName === `${day}_${who}_Class_Notes.webp`);
+      const fileName = taken ? `${day}_${who}_Class_Notes_${l.time.replace(':', '')}.webp` : `${day}_${who}_Class_Notes.webp`;
+      note = { lessonId: l.id, studentId: l.studentId, kind: 'image' as const, html: null, imageUrl: URL.createObjectURL(f), fileName, width: null, height: null, updatedAt: at };
+    } else return problem(400, '請選擇筆記類型。', 'validation');
+    db.notes = [...db.notes.filter((n) => n.lessonId !== l.id), note];
+    return HttpResponse.json(note);
+  }),
   http.get('/api/teacher/lessons', async ({ request }) => {
     await lag();
     const r = requireUser('Teacher'); if (r.err) return r.err;
     const url = new URL(request.url); const from = url.searchParams.get('from')!; const to = url.searchParams.get('to')!;
-    return HttpResponse.json(db.lessons.filter((l) => l.date >= from && l.date <= to).sort(compareSlot).map(lessonDto));
+    return HttpResponse.json(db.lessons.filter((l) => l.date >= from && l.date <= to).sort(compareSlot).map(teacherLessonDto));
   }),
   http.post('/api/teacher/lessons/:id/cancel', async ({ params }) => {
     await lag();
@@ -550,8 +587,8 @@ export const handlers = [
     const d: StudentDetail = {
       ...summary(u), consultationCompleted: u.consultationCompleted ?? false, email: u.email, phone: u.phone, grade: u.grade, goal: u.goal, packageSize: u.packageSize,
       attended: mine.filter((l) => l.status === 'Attended').length,
-      upcoming: mine.filter((l) => l.status === 'Booked' && !slotPast(l.date, l.time)).map(lessonDto),
-      past: mine.filter((l) => l.status === 'Attended').reverse().map(lessonDto),
+      upcoming: mine.filter((l) => l.status === 'Booked' && !slotPast(l.date, l.time)).map(teacherLessonDto),
+      past: mine.filter((l) => l.status === 'Attended').reverse().map(teacherLessonDto),
       payments: db.payments.filter((p) => p.studentId === u.id).sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)).map(payDto),
       remindChannel: u.lineLinked ? 'line' : u.email ? 'email' : null,
       lastRemindedAt: db.alerts.filter((a) => a.userId === u.id && a.kind === 'reminder').map((a) => a.createdAt).sort().at(-1) ?? null,

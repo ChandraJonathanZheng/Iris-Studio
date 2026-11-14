@@ -26,8 +26,9 @@ public static class TeacherEndpoints
                 await db.Consults.CountAsync(c => !c.Contacted, ct),
                 await db.LessonReports.CountAsync(r => r.Status == ReportStatus.Open, ct));
             var outIds = await db.Users.Where(u => u.Role == Role.Student && u.Status == UserStatus.Active && u.Credits == 0).Select(u => u.Id).ToListAsync(ct);
+            var notes = await NoteKinds(db, lessons, ct);
             return TypedResults.Ok(new OverviewDto(
-                lessons.Select(l => Map.Lesson(l, o.Value.Room, null)).ToArray(), counts,
+                lessons.Select(l => Map.Lesson(l, o.Value.Room, null, notes.GetValueOrDefault(l.Id))).ToArray(), counts,
                 await Summaries(db, clock, outIds, ct)));
         });
 
@@ -38,7 +39,8 @@ public static class TeacherEndpoints
                 .OrderBy(l => l.Date).ThenBy(l => l.Time).ToListAsync(ct);
             var ids = lessons.Select(l => l.Id).ToList();
             var open = await db.ChangeRequests.AsNoTracking().Where(c => ids.Contains(c.LessonId) && c.Status == ChangeStatus.Open).ToListAsync(ct);
-            return TypedResults.Ok(lessons.Select(l => Map.Lesson(l, o.Value.Room, open.FirstOrDefault(c => c.LessonId == l.Id))).ToArray());
+            var notes = await NoteKinds(db, lessons, ct);
+            return TypedResults.Ok(lessons.Select(l => Map.Lesson(l, o.Value.Room, open.FirstOrDefault(c => c.LessonId == l.Id), notes.GetValueOrDefault(l.Id))).ToArray());
         });
 
         t.MapPost("/lessons", async (BookRequest r, Guid studentId, BookingService booking, CancellationToken ct) =>
@@ -73,7 +75,8 @@ public static class TeacherEndpoints
             var lessons = await db.Lessons.AsNoTracking().Include(l => l.Student).Where(l => l.StudentId == id).OrderBy(l => l.Date).ThenBy(l => l.Time).ToListAsync(ct);
             var open = await db.ChangeRequests.AsNoTracking().Where(c => c.Lesson.StudentId == id && c.Status == ChangeStatus.Open).ToListAsync(ct);
             var pays = await db.Payments.AsNoTracking().Include(p => p.Student).Where(p => p.StudentId == id).OrderByDescending(p => p.UploadedAtUtc).ToListAsync(ct);
-            LessonDto M(Lesson l) => Map.Lesson(l, o.Value.Room, open.FirstOrDefault(c => c.LessonId == l.Id));
+            var notes = await NoteKinds(db, lessons, ct);
+            LessonDto M(Lesson l) => Map.Lesson(l, o.Value.Room, open.FirstOrDefault(c => c.LessonId == l.Id), notes.GetValueOrDefault(l.Id));
             return TypedResults.Ok(new StudentDetailDto(s.Id, s.Name, s.Status, s.ClassType, s.Credits, s.Booked, s.NextLesson, s.PaymentPending, s.LineId, s.VoiceType,
                 u.Email, u.Phone, u.Grade, u.Goal, lessons.Count(l => l.Status == LessonStatus.Attended), u.PackageSize,
                 lessons.Where(l => l.Status == LessonStatus.Booked && !clock.IsPast(l.Date, l.Time)).Select(M).ToArray(),
@@ -407,5 +410,13 @@ public static class TeacherEndpoints
             return new StudentSummaryDto(u.Id, u.Name, u.Status.ToString(), u.ClassType.Camel(), u.Credits, mine.Count,
                 next is null ? null : new NextLessonDto(Map.D(next.Date), Map.T(next.Time)), paying.Contains(u.Id), u.LineId, u.VoiceType);
         }).ToArray();
+    }
+
+    /// <summary>課堂筆記 kind per lesson ("text" / "image"), for the teacher's notebook icons. Only the kind, never the note.</summary>
+    static async Task<Dictionary<Guid, string>> NoteKinds(AppDbContext db, IReadOnlyCollection<Lesson> lessons, CancellationToken ct)
+    {
+        var ids = lessons.Select(l => l.Id).ToList();
+        return await db.LessonNotes.AsNoTracking().Where(n => ids.Contains(n.LessonId))
+            .ToDictionaryAsync(n => n.LessonId, n => n.Kind == LessonNoteKind.Text ? "text" : "image", ct);
     }
 }

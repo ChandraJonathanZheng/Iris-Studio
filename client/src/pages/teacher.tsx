@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import {
-  CLASS_TYPE_LABEL, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, monthGrid, monthNum,
+  compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, monthGrid, monthNum,
   studioNowTime, studioToday, wd,
 } from '../lib/date';
 import { monthRange } from '../lib/prefetch';
 import {
-  useDays, useLessons, useLogout, useMarkPrivacyDone, useOverview, usePrivacyRequests, useSaveTeacherProfile, useStudio, useTeacherAccount, useTeacherAvatar,
-  useTeacherCancel, useTeacherProfile,
+  useDays, useLessons, useLogout, useMarkPrivacyDone, useOverview, usePayments, usePrivacyRequests, useSaveTeacherProfile, useStudents, useStudio, useTeacherAccount,
+  useTeacherAvatar, useTeacherCancel, useTeacherProfile,
 } from '../lib/queries';
-import type { Lesson, PrivacyRequestType, StudentSummary, TeacherProfile, TeacherStatus } from '../lib/types';
+import type { Lesson, PrivacyRequestType, TeacherProfile, TeacherStatus } from '../lib/types';
 import { SaveButton } from '../components/motion';
+import { NoteButton, RecentPayments, TodayTimeline } from '../components/HomeBlocks';
+import { LessonNoteDialog } from '../components/LessonNoteDialog';
 import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
-import { inboxCount, useCurrentUser } from '../components/Shell';
+import { useCurrentUser } from '../components/Shell';
 import { statusText, TEACHER_STATUS_LABEL, TeacherStatusCard } from '../components/TeacherStatus';
 import { useToast } from '../components/Toast';
 import { ErrorCard, ListSkeleton, PageHead, PageSkeleton, Sk } from '../components/ui';
@@ -29,112 +31,81 @@ const greeting = () => {
 
 /* ---------- 首頁 ---------- */
 
-/** 今日待辦 tile: amber edge + ◆ when there is work, quiet at 0. */
-function TodoTile({ to, title, icon, n, detail }: { to: string; title: string; icon: IconName; n: number; detail: string }) {
+/** "Saturday, 2026 - 11 - 14" — the calm date line above the greeting */
+const fmtLongDate = (d: string) => {
+  const [y, m, dd] = d.split('-');
+  const day = new Date(`${d}T12:00:00+08:00`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Taipei' });
+  return `${day}, ${y} - ${m} - ${dd}`;
+};
+
+/**
+ * 今日待辦 card (UI-SYNC §3.6): title top-left, the → (top-right) is the only link; big number + 待處理 badge; detail line.
+ * The card's own icon sits large and faded, decorative only.
+ */
+function Kpi({ to, title, icon, n, detail }: { to: string; title: string; icon: IconName; n: number; detail: string }) {
   return (
-    <Link to={to} className={`kpi${n > 0 ? ' is-due' : ' is-clear'}`} viewTransition aria-label={`${title}：${n > 0 ? `${n} 件待處理` : '沒有待處理'}，${detail}`}>
-      <span className="kt"><Icon name={icon} size={18} />{title}</span>
-      <span className="kn"><span className="big">{n}</span>{n > 0 && <span className="kpi-due">◆ 待處理</span>}</span>
-      <span className="kd">{detail}</span>
-    </Link>
+    <div className={`kpi2${n > 0 ? ' is-due' : ' is-clear'}`}>
+      <div className="kpi2-top">
+        <h3 className="kpi2-t">{title}</h3>
+        <Link to={to} className="kpi2-go" viewTransition aria-label={`前往${title}：${n > 0 ? `${n} 件待處理` : '沒有待處理'}，${detail}`}><Icon name="arrowLong" size={20} /></Link>
+      </div>
+      <span className="kpi2-deco" aria-hidden="true"><Icon name={icon} size={60} /></span>
+      <p className="kpi2-n"><span className="kpi2-big">{n}</span>{n > 0 && <span className="kpi2-due">待處理</span>}</p>
+      <p className="kpi2-d">{detail}</p>
+    </div>
   );
 }
 
 export function TeacherHome() {
   const me = useCurrentUser();
   const overview = useOverview();
+  const payments = usePayments('All');
+  const students = useStudents();
   const today = studioToday();
   const c = overview.data?.counts;
-  const todo = inboxCount(c);
+  const total = c ? c.changes + c.reports + c.receipts + c.applications + c.consults : 0;
   return (
     <>
-      <div className="stack g1 th-hello">
-        <p className="overline">{fmtDate(today)}</p>
-        <h1 className="h1">{greeting()}，{me.name}</h1>
-        <p className="caption">{overview.data ? `今天 ${overview.data.today.length} 堂課 · ${todo ? `${todo} 件待處理` : '沒有待處理的事'}` : ' '}</p>
+      <p className="th-date"><time dateTime={today}>{fmtLongDate(today)}</time></p>
+      <div className="th-hello">
+        <h1 className="th-hi">{greeting()}，{me.name} !</h1>
+        <p className="th-hi-cap">音樂帶來滿足和快樂，你學生值得幸福</p>
       </div>
       {overview.isPending ? (
         <>
-          <div className="kpis">{[0, 1, 2, 3].map((i) => <Sk key={i} h={104} card />)}</div>
+          <div className="kpis2">{[0, 1, 2, 3].map((i) => <Sk key={i} h={104} card />)}</div>
           <ListSkeleton rows={3} />
         </>
       ) : overview.isError ? <ErrorCard error={overview.error} retry={overview.refetch} /> : c && (
         <>
-          <section className="th-todo" aria-labelledby="th-todo-h">
-            <h2 className="overline" id="th-todo-h">今日待辦</h2>
-            <div className="kpis">
-              <TodoTile to={c.changes || !c.reports ? '/teacher/requests' : '/teacher/requests?tab=reports'} icon="repeat" title="學生申請" n={c.changes + c.reports}
+          <section className="th-todo2" aria-labelledby="th-todo-h">
+            <div className="th-todo2-head">
+              <div><h2 className="th-todo2-t" id="th-todo-h">今日待辦</h2><p className="th-todo2-s">需要你關注的事項</p></div>
+              <p className="th-todo2-count">{total ? `${total} 項待處理` : '都處理好了'}</p>
+            </div>
+            <div className="kpis2">
+              <Kpi to={c.changes || !c.reports ? '/teacher/requests' : '/teacher/requests?tab=reports'} icon="clock" title="學生申請" n={c.changes + c.reports}
                 detail={c.changes + c.reports ? [c.changes && `改時間 ${c.changes}`, c.reports && `回報 ${c.reports}`].filter(Boolean).join(' · ') : '沒有新的申請'} />
-              <TodoTile to="/teacher/payments" icon="receipt" title="待確認收據" n={c.receipts} detail={c.receipts ? `共 ${fmtMoney(c.receiptsAmount)}` : '都已確認'} />
-              <TodoTile to="/teacher/requests?tab=apps" icon="user" title="新學生" n={c.applications} detail={c.applications ? '等待你確認帳號' : '沒有新的申請'} />
-              <TodoTile to="/teacher/consults" icon="msg" title="諮詢" n={c.consults} detail={c.consults ? '還沒聯絡' : '都已聯絡'} />
+              <Kpi to="/teacher/payments" icon="receipt" title="待確認收據" n={c.receipts} detail={c.receipts ? `共 ${fmtMoney(c.receiptsAmount)}` : '都已確認'} />
+              <Kpi to="/teacher/requests?tab=apps" icon="user" title="新學生" n={c.applications} detail={c.applications ? '等待你確認帳號' : '沒有新的申請'} />
+              <Kpi to="/teacher/consults" icon="msg" title="諮詢" n={c.consults} detail={c.consults ? '還沒聯絡' : '都已聯絡'} />
             </div>
           </section>
-          <section className="card th-today" aria-labelledby="th-today-h">
-            <div className="th-head">
-              <h2 className="overline" id="th-today-h">今天的課</h2>
+          <section className="card th-card th-today" aria-labelledby="th-today-h">
+            <div className="th-sec-head">
+              <h2 className="th-h4" id="th-today-h">今天的課</h2>
               <Link to="/teacher/calendar" className="th-more" viewTransition>查看完整行事曆 <span aria-hidden="true">→</span></Link>
             </div>
-            {overview.data.today.length ? <TodayLessons lessons={overview.data.today} /> : <p className="caption">今天沒有課。</p>}
+            {overview.data.today.length ? <TodayTimeline lessons={overview.data.today} /> : <p className="caption">今天沒有課。</p>}
           </section>
-          <section className="card th-quota" aria-labelledby="th-quota-h">
-            <div className="th-head">
-              <h2 className="overline" id="th-quota-h">堂數用完</h2>
-              {overview.data.outOfQuota.length > 0 && <span className="th-count">{overview.data.outOfQuota.length} 位</span>}
-            </div>
-            {overview.data.outOfQuota.length
-              ? <ul className="th-qlist">{overview.data.outOfQuota.map((s) => <OutOfQuotaRow key={s.id} s={s} />)}</ul>
-              : <p className="caption">每位學生都還有堂數。</p>}
+          <section className="card th-card th-pay" aria-labelledby="th-pay-h">
+            <div className="th-sec-head"><h2 className="th-h4" id="th-pay-h">最近付款記錄</h2></div>
+            {payments.isPending ? <ListSkeleton rows={3} /> : payments.isError ? <ErrorCard error={payments.error} retry={payments.refetch} />
+              : <RecentPayments payments={payments.data} students={students.data ?? []} />}
           </section>
         </>
       )}
     </>
-  );
-}
-
-/** 今天的課: 下一堂 highlighted, finished lessons muted below 已結束. */
-function TodayLessons({ lessons }: { lessons: Lesson[] }) {
-  const now = studioNowTime();
-  const done = (l: Lesson) => l.status === 'Attended' || l.time <= now;
-  const nextId = lessons.find((l) => !done(l) && !l.change)?.id ?? lessons.find((l) => !done(l))?.id;
-  const open = lessons.filter((l) => !done(l));
-  const finished = lessons.filter(done);
-  const row = (l: Lesson) => {
-    const isDone = done(l);
-    const isNext = l.id === nextId;
-    return (
-      <li key={l.id} className={`th-lesson${isDone ? ' is-done' : ''}${isNext ? ' is-next' : ''}`} aria-current={isNext ? 'true' : undefined}>
-        <span className="th-time">{l.time}</span>
-        <div className="th-body"><p className="th-name">{l.studentName}</p><p className="th-meta">{fmtDuration(l.minutes)} · {LESSON_TYPE_LABEL[l.type]}</p></div>
-        {isNext ? <span className="th-next">下一堂</span> : isDone ? <span className="th-state done">已上課</span>
-          : l.change ? <span className="th-state warn">改時間中</span> : <span className="th-state">已預約</span>}
-      </li>
-    );
-  };
-  return (
-    <>
-      {open.length ? <ul className="th-list">{open.map(row)}</ul> : <p className="th-allDone">今天的課都上完了。</p>}
-      {finished.length > 0 && (
-        <>
-          <p className="th-sub" id="th-done-h">已結束 · {finished.length} 堂</p>
-          <ul className="th-list" aria-labelledby="th-done-h">{finished.map(row)}</ul>
-        </>
-      )}
-    </>
-  );
-}
-
-function OutOfQuotaRow({ s }: { s: StudentSummary }) {
-  return (
-    <li className="th-qrow">
-      <Link to={`/teacher/students/${s.id}`} className="th-qwho" viewTransition>
-        <span className="avatar th-qavatar" aria-hidden="true">{initialOf(s.name)}</span>
-        <span className="th-qtext"><span className="th-qname">{s.name}</span><span className="th-qmeta">{CLASS_TYPE_LABEL[s.classType]} · 剩 0 堂</span></span>
-      </Link>
-      {s.paymentPending
-        ? <Link to="/teacher/payments" className="th-pending" viewTransition>收據待確認 <span aria-hidden="true">→</span></Link>
-        : <span className="th-used">● 用完</span>}
-    </li>
   );
 }
 
@@ -150,6 +121,7 @@ export function TeacherCalendar() {
   const thisMonth: [number, number] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
   const [[year, month], setMonth] = useState<[number, number]>(thisMonth);
   const [picked, setPicked] = useState(today);
+  const [noteFor, setNoteFor] = useState<Lesson | null>(null);
   const grid = useMemo(() => monthGrid(year, month), [year, month]);
   // The prefetched range covers this month; other months widen it so their days are not silently empty.
   const [baseFrom, baseTo] = monthRange();
@@ -209,8 +181,8 @@ export function TeacherCalendar() {
             </ul>
           </section>
           <section className="card tc-day" aria-labelledby="tc-day-h">
-            <h2 className="tc-day-h" id="tc-day-h"><Icon name="calendar" size={20} />{picked === today ? '今天 · ' : ''}{fmtLongDay(picked)}</h2>
-            <p className="tc-count">{day.length ? `共有 ${day.length} 堂課` : '這天沒有課。'}</p>
+            <h2 className="tc-day-h" id="tc-day-h"><Icon name="calendar" size={20} />{picked === today ? '今天 · ' : ''}{fmtDate(picked)}{day.length ? ` · ${day.length} 堂` : ''}</h2>
+            {day.length === 0 && <p className="tc-count">這天沒有課。</p>}
             {day.length > 0 && (
               <ul className="tc-list">
                 {day.map((l) => {
@@ -229,7 +201,14 @@ export function TeacherCalendar() {
                           )}
                         </p>
                       </div>
-                      <LessonMenu l={l} actionable={l.status === 'Booked' && !isDone} />
+                      {isDone ? <NoteButton l={l} label={`${l.studentName} ${fmtSlot(l.date, l.time)}`} onOpen={() => setNoteFor(l)} />
+                        : l.status === 'Booked' && (
+                          <div className="tc-acts">
+                            {!l.change && <Link to={`/teacher/students/${l.studentId}/propose/${l.id}`} className="rq-btn rq-decline tc-act"
+                              aria-label={`改時間：${l.studentName} ${fmtSlot(l.date, l.time)}`}>改時間</Link>}
+                            <Link to={`lessons/${l.id}/cancel`} className="rq-btn rq-decline tc-act" aria-label={`取消 ${l.studentName} ${fmtSlot(l.date, l.time)} 的課`}>取消</Link>
+                          </div>
+                        )}
                     </li>
                   );
                 })}
@@ -255,38 +234,8 @@ export function TeacherCalendar() {
           </section>
         </div>
       )}
+      {noteFor && <LessonNoteDialog lesson={noteFor} onClose={() => setNoteFor(null)} />}
       <Outlet />
-    </div>
-  );
-}
-
-/** ⋯ on a lesson card: 改時間 · 學生資料 · 取消 (改時間/取消 only while the lesson can still change). */
-function LessonMenu({ l, actionable }: { l: Lesson; actionable: boolean }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const id = `tc-menu-${l.id}`;
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
-  }, [open]);
-  const close = () => setOpen(false);
-  return (
-    <div className="tc-menu" ref={ref}>
-      <button type="button" className="icon-btn flat" aria-haspopup="menu" aria-expanded={open} aria-controls={id}
-        aria-label={`${l.studentName} ${fmtSlot(l.date, l.time)} 的課：更多動作`} onClick={() => setOpen((o) => !o)}>
-        <Icon name="more" size={22} weight="bold" />
-      </button>
-      {open && (
-        <div className="tc-pop" id={id} role="menu" aria-label="課程動作">
-          {actionable && !l.change && <Link role="menuitem" to={`/teacher/students/${l.studentId}/propose/${l.id}`} onClick={close}>改時間</Link>}
-          <Link role="menuitem" to={`/teacher/students/${l.studentId}`} viewTransition onClick={close}>學生資料</Link>
-          {actionable && <Link role="menuitem" className="bad" to={`lessons/${l.id}/cancel`} onClick={close}>取消這堂課</Link>}
-        </div>
-      )}
     </div>
   );
 }

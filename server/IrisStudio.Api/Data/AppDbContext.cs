@@ -9,6 +9,7 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<LessonReport> LessonReports => Set<LessonReport>();
+    public DbSet<LessonNote> LessonNotes => Set<LessonNote>();
     public DbSet<CancellationFee> CancellationFees => Set<CancellationFee>();
     public DbSet<PasswordHistory> PasswordHistories => Set<PasswordHistory>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
@@ -62,6 +63,17 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.StudentId, x.Status });
             e.HasOne(x => x.Lesson).WithMany(l => l.Reports).HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Restrict);
             e.Navigation(x => x.Fee).AutoInclude();
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<LessonNote>(e =>
+        {
+            e.HasIndex(x => x.LessonId).IsUnique();
+            e.HasIndex(x => x.StudentId);
+            e.HasIndex(x => x.FileName).IsUnique().HasFilter(sqlServer ? "[FileName] IS NOT NULL" : "\"FileName\" IS NOT NULL");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(8);
+            e.Property(x => x.Html).HasMaxLength(5000);
+            e.Property(x => x.FileName).HasMaxLength(200);
+            e.HasOne(x => x.Lesson).WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<User>().WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });
         m.Entity<CancellationFee>(e =>

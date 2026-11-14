@@ -22,6 +22,8 @@ public class StudioOptions
     public string AvatarsFolder { get; set; } = "App_Data/avatars";
     /// <summary>Thumbnails for the 精彩片段 Instagram Reels (public images).</summary>
     public string ReelsFolder { get; set; } = "App_Data/reels";
+    /// <summary>課堂筆記 screenshots (WebP). Teacher-only; served through an authorised endpoint, never statically.</summary>
+    public string LessonNotesFolder { get; set; } = "App_Data/lesson-notes";
 
     public TimeSpan UndoWindow => TimeSpan.FromSeconds(UndoSeconds);
 }
