@@ -279,17 +279,25 @@ export function useDecideApplication() {
   return { mutation: m, undo };
 }
 
+function dropPending(qc: QueryClient, id: string) {
+  qc.setQueriesData<Payment[]>({ queryKey: ['payments'] }, (list) => list?.filter((p) => !(p.id === id && p.status === 'Pending')));
+  bumpCount(qc, 'receipts', -1);
+}
+
 export function useDecidePayment() {
   const qc = useQueryClient();
   const m = useMutation({
     mutationFn: (v: { id: string; confirm: boolean; reason?: string; key: string }) =>
       api.post(`/api/teacher/payments/${v.id}/${v.confirm ? 'confirm' : 'reject'}`, { reason: v.reason ?? null }, { idempotencyKey: v.key }),
+    // Money is not optimistic (UI-SYNC §1.2): a confirm waits for the server and only then leaves 待審核.
+    // 退回 is reversible and adds no credits, so it still updates the list straight away.
     onMutate: async (v) => {
+      if (v.confirm) return { snap: undefined };
       const snap = await snapshot(qc, ['payments'], qk.overview);
-      qc.setQueriesData<Payment[]>({ queryKey: ['payments'] }, (list) => list?.filter((p) => !(p.id === v.id && p.status === 'Pending')));
-      bumpCount(qc, 'receipts', -1);
+      dropPending(qc, v.id);
       return { snap };
     },
+    onSuccess: (_d, v) => { if (v.confirm) dropPending(qc, v.id); },
     onError: (_e, _v, ctx) => restore(qc, ctx?.snap),
     onSettled: () => { qc.invalidateQueries({ queryKey: ['payments'] }); qc.invalidateQueries({ queryKey: qk.overview }); qc.invalidateQueries({ queryKey: qk.students }); },
   });

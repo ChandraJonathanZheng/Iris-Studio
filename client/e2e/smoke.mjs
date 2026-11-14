@@ -207,7 +207,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.waitForURL('**/teacher/payments');
   });
   await check('payments: receipt modal needs the 我已核對 tick; reject needs a reason', async () => {
-    await p.getByRole('button', { name: '查看收據並確認' }).first().click();
+    await p.getByRole('button', { name: '審核收據' }).first().click();
     const d = p.locator('dialog.rcpt[open]'); await d.waitFor();
     assert(await d.getByRole('button', { name: /^確認，加/ }).isDisabled(), 'confirm must wait for the tick');
     await d.getByRole('checkbox').check();
@@ -215,6 +215,34 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await d.getByRole('link', { name: '退回' }).click();
     const sheet = p.getByRole('dialog', { name: /^退回.+的收據$/ }); await sheet.waitFor();
     assert(await sheet.getByRole('button', { name: '退回並通知學生' }).isDisabled(), 'must require reason');
+  });
+  await check('payments: 收據審核 card (two panels, Taipei stamp); confirm waits for the server, then toast with 復原', async () => {
+    await p.goto(BASE + '/teacher/payments');
+    const card = p.locator('article.pc.is-pending').first(); await card.waitFor();
+    const t = await card.innerText();
+    assert(t.includes('購買課堂') && t.includes('付款金額') && /\d{4}-\d{2}-\d{2} \d{2}:\d{2} 上傳/.test(t), t);
+    assert(!t.includes('請先核對收據'), 'old bottom status removed');
+    await card.getByRole('button', { name: '審核收據' }).click();
+    const d = p.locator('dialog.rcpt[open]'); await d.waitFor();
+    await d.getByRole('checkbox').check();
+    await d.getByRole('button', { name: /^確認，加/ }).click();
+    await p.locator('.toast', { hasText: '已確認收據' }).waitFor();
+    await d.waitFor({ state: 'detached' });
+  });
+  await check('requests: 改時間 — before→after cards, 時段衝突 only in the pill tooltip, approved card stays', async () => {
+    await p.goto(BASE + '/teacher/requests');
+    const conflict = p.locator('article.rs.is-conflict').first(); await conflict.waitFor();
+    assert(await conflict.getByRole('button', { name: /同意改期/ }).count() === 0, 'no 同意改期 on a conflict');
+    assert(!(await conflict.innerText()).includes('新時段已有其他預約'), 'explanation only in the tooltip');
+    await conflict.locator('.rs-pill.is-btn').click();
+    await p.locator('.rs-tip.is-open', { hasText: '新時段已有其他預約' }).waitFor();
+    await p.keyboard.press('Escape');
+    const free = p.locator('article.rs.is-available').first();
+    const name = await free.locator('.rs-name').innerText();
+    await free.getByRole('button', { name: /同意改期/ }).click();
+    await toastUndo(p).waitFor();
+    const done = p.locator('article.rs.is-approved', { hasText: name }); await done.waitFor();
+    assert(await done.locator('.rs-foot').count() === 0, 'decided card has no buttons');
   });
   await check('requests: 回報 tab — approve (+1 堂, 取消費) with 復原; 婉拒 needs a reason', async () => {
     await p.goto(BASE + '/teacher/requests?tab=reports');

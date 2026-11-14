@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
-interface ToastInput { text: string; kind?: 'ok' | 'error'; undo?: () => void | Promise<void> }
+interface ToastInput { text: string; kind?: 'ok' | 'warning' | 'error'; undo?: () => void | Promise<void> }
 interface Toast extends ToastInput { id: number }
 
 const Ctx = createContext<(t: ToastInput) => void>(() => {});
 export const useToast = () => useContext(Ctx);
 
 /**
- * One toast at a time. With 復原 it stays 5 s, errors 6 s, others 3 s; hovering or focusing it pauses the timer
+ * One toast at a time. With 復原 it stays 5 s, errors 6 s, others ~1.5 s (UI-SYNC §1.2); hovering or focusing it pauses the timer
  * (then 2 s more), so a reader is never rushed.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastInput) => {
     seq.current += 1;
     setToast({ ...t, id: seq.current });
-    schedule(t.undo ? 5000 : t.kind === 'error' ? 6000 : 3000);
+    schedule(t.undo ? 5000 : t.kind === 'error' ? 6000 : 1500);
   }, [schedule]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const pause = () => { paused.current = true; window.clearTimeout(timer.current); };
@@ -35,9 +35,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toast-wrap" aria-live="polite">
         {toast && (
-          <div key={toast.id} className={`toast${toast.kind === 'error' ? ' error' : ''}`} role={toast.kind === 'error' ? 'alert' : 'status'}
+          <div key={toast.id} className={`toast${toast.kind === 'error' ? ' error' : toast.kind === 'warning' ? ' warning' : ''}`} role={toast.kind === 'error' ? 'alert' : 'status'}
             onMouseEnter={pause} onMouseLeave={resume} onFocus={pause} onBlur={resume}>
-            <span className="ti" aria-hidden="true"><Icon name={toast.kind === 'error' ? 'x' : 'check'} size={16} /></span>
+            <span className="ti" aria-hidden="true"><Icon name={toast.kind === 'error' ? 'x' : toast.kind === 'warning' ? 'warning' : 'check'} size={16} /></span>
             <span className="grow">{toast.text}</span>
             {toast.undo && (
               <button className="undo" onClick={async () => {

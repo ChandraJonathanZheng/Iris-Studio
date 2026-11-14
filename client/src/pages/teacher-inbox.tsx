@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { newIdempotencyKey } from '../lib/api';
-import { compareSlot, CONSULT_TIME_LABEL, fmtMoney, fmtRelative, fmtSlot, initialOf, studioNowTime, studioToday } from '../lib/date';
+import { compareSlot, CONSULT_TIME_LABEL, fmtMoney, fmtRelative, fmtSlot, fmtStampMin, initialOf, studioNowTime, studioToday } from '../lib/date';
+import { recentDecisions, useRecentDecisions, type Decision } from '../lib/recentDecisions';
 import {
   useConsults, useDecideApplication, useDecideChange, useDecidePayment, useDecideReport, useMarkContacted, useOverview, usePayments, useProposals,
   useRequests, useResendConsultConfirmation, useScheduleConsult, useStudio,
 } from '../lib/queries';
-import type { Consult, Payment, PaymentStatus, Proposal } from '../lib/types';
+import type { ChangeRequest, Consult, Payment, PaymentStatus, Proposal } from '../lib/types';
 import { MovingPill, SaveButton } from '../components/motion';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
+import { RescheduleCard, SlotCompare, StatusRow, type RescheduleStatus } from '../components/RescheduleCard';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BlurImage, ErrorCard, ListSkeleton, PageHead, PageSkeleton, Tag } from '../components/ui';
@@ -83,22 +85,61 @@ export function RequestsPage() {
   const q = params.get('tab');
   const tab: RequestTab = q === 'apps' || q === 'waiting' || q === 'reports' ? q : 'changes';
   const setTab = (t: RequestTab) => setParams(t === 'changes' ? {} : { tab: t }, { replace: true });
-  const fail = (e: Error) => toast({ text: e.message, kind: 'error' });
+  const fail = (e: unknown) => toast({ text: errText(e), kind: 'error' });
 
-  const proposalRow = (p: Proposal) => (
-    <li className="rq-prow" key={p.id}>
-      <div className="rq-pbody">
-        <p className="rq-pname">{p.studentName}</p>
-        <p className="rq-ptime">{fmtSlot(p.fromDate, p.fromTime)} <span aria-hidden="true">→</span><span className="sr-only">改到</span> <b>{fmtSlot(p.toDate, p.toTime)}</b></p>
-        <p className={`rq-status ${p.status === 'open' ? 'wait' : p.status === 'approved' ? 'ok' : 'bad'}`}>
-          {p.status === 'open' ? `◆ 已傳送 ${fmtRelative(p.createdAt)}` : p.status === 'approved' ? '● 學生已接受，已改時間' : '✕ 學生不方便，維持原時間'}
-        </p>
-      </div>
-      {p.status === 'open'
-        ? <button className="rq-btn rq-decline" disabled={withdraw.isPending} onClick={() => withdraw.mutateAsync(p.id).then(() => toast({ text: '已收回提議' })).catch(fail)}>收回</button>
-        : p.status === 'declined' && <Link to={`/teacher/students/${p.studentId}/propose/${p.lessonId}`} className="rq-btn rq-decline">再提議</Link>}
+  // Open requests + the ones Iris just decided: those stay in place as 已同意 / 已婉拒 (no buttons) for 10 min.
+  const recent = useRecentDecisions();
+  const changeItems = useMemo(() => {
+    const byId = new Map<string, { c: ChangeRequest; d?: Decision }>(changes.map((c) => [c.id, { c }]));
+    for (const d of recent) byId.set(d.c.id, { c: d.c, d });
+    return [...byId.values()].sort((x, y) => x.c.createdAt.localeCompare(y.c.createdAt));
+  }, [changes, recent]);
+  const anySaving = recent.some((d) => d.status === 'saving');
+
+  // The server re-checks the slot inside the transaction (409 slot_taken → the refetch shows 時段衝突).
+  // The store entry is set synchronously, so a double tap can't send two approvals.
+  const approve = (c: ChangeRequest) => {
+    if (recentDecisions.has(c.id)) return;
+    recentDecisions.set(c.id, { c, status: 'saving' });
+    decideChange.mutation.mutateAsync({ id: c.id, approve: true }).then(() => {
+      recentDecisions.set(c.id, { c, status: 'approved' });
+      toast({ text: `已同意改期，10 秒後通知${c.studentName}`, undo: () => decideChange.undo(c.id).then(() => recentDecisions.set(c.id, null)) });
+    }, (e) => { recentDecisions.set(c.id, null); fail(e); });
+  };
+
+  const changeCard = ({ c, d }: { c: ChangeRequest; d?: Decision }) => {
+    const saving = d?.status === 'saving';
+    const decided = d && d.status !== 'saving' ? d.status : null;
+    const status: RescheduleStatus = decided ?? (c.slotFree ? 'available' : 'conflict');
+    const sub = decided === 'approved' ? '已改到新時段 · 會通知學生' : decided === 'declined' ? '維持原時段 · 會通知學生' : `${fmtRelative(c.createdAt)} 申請`;
+    return (
+      <RescheduleCard key={c.id} id={c.id} name={c.studentName} sub={sub} status={status} busy={saving}
+        from={{ date: c.fromDate, time: c.fromTime }} to={{ date: c.toDate, time: c.toTime }} reason={c.reason || undefined}
+        statusInfo={status === 'conflict' ? '新時段已有其他預約，請學生重新選擇時段。' : undefined}
+        actions={!decided && <>
+          <Link to={`${c.id}/decline`} className={`rq-btn rq-decline${saving ? ' is-off' : ''}`} aria-disabled={saving || undefined}
+            onClick={(e) => { if (saving) e.preventDefault(); }} aria-describedby={status === 'conflict' ? `rs-tip-${c.id}` : undefined}>婉拒</Link>
+          {status === 'available' && <SaveButton type="button" label="同意改期" className="rq-btn rq-approve" status={saving ? 'pending' : 'idle'}
+            disabled={anySaving && !saving} onClick={() => approve(c)} />}
+        </>} />
+    );
+  };
+
+  const PROP_STATUS = { open: 'pending', approved: 'approved', declined: 'declined' } as const;
+  const proposalCard = (p: Proposal) => (
+    <li key={p.id} className="rs-li">
+      <RescheduleCard id={`p-${p.id}`} name={p.studentName} status={PROP_STATUS[p.status]}
+        sub={p.status === 'open' ? `${fmtRelative(p.createdAt)} 傳送提議` : p.status === 'approved' ? '學生已同意，已改時間' : '學生不方便，維持原時間'}
+        from={{ date: p.fromDate, time: p.fromTime }} to={{ date: p.toDate, time: p.toTime }} toLabel="提議改至"
+        reasonLabel="你的說明" reason={p.message || undefined}
+        actions={p.status === 'open'
+          ? <button className="rq-btn rq-decline" disabled={withdraw.isPending} onClick={() => withdraw.mutateAsync(p.id).then(() => toast({ text: '已收回提議' })).catch(fail)}>收回提議</button>
+          : p.status === 'declined' ? <Link to={`/teacher/students/${p.studentId}/propose/${p.lessonId}`} className="rq-link">再提議</Link> : undefined} />
     </li>
   );
+
+  // the same solid count badge on all four sub-tabs
+  const count = (n: number, label?: string) => n > 0 && <span className="ibx-n" aria-label={label ?? `${n} 件待處理`}>{n}</span>;
 
   return (
     <>
@@ -106,46 +147,16 @@ export function RequestsPage() {
       {requests.isPending ? <ListSkeleton rows={2} /> : requests.isError ? <ErrorCard error={requests.error} retry={requests.refetch} /> : (
         <>
           <div className="seg rq-seg rq-sub3" role="tablist" aria-label="申請類型">
-            <button role="tab" aria-selected={tab === 'changes'} onClick={() => setTab('changes')}>改時間{changes.length > 0 && <span className="ibx-n">{changes.length}</span>}</button>
-            <button role="tab" aria-selected={tab === 'reports'} onClick={() => setTab('reports')}>回報{reports.length > 0 && <span className="ibx-n">{reports.length}</span>}</button>
-            <button role="tab" aria-selected={tab === 'apps'} onClick={() => setTab('apps')}>新學生{apps.length > 0 && <span className="ibx-n">{apps.length}</span>}</button>
-            <button role="tab" aria-selected={tab === 'waiting'} onClick={() => setTab('waiting')}>等學生回覆{openProposals.length > 0 && <span className="rq-shn">{openProposals.length}</span>}</button>
+            <button role="tab" aria-selected={tab === 'changes'} onClick={() => setTab('changes')}>改時間{count(changes.length)}</button>
+            <button role="tab" aria-selected={tab === 'reports'} onClick={() => setTab('reports')}>回報{count(reports.length)}</button>
+            <button role="tab" aria-selected={tab === 'apps'} onClick={() => setTab('apps')}>新學生{count(apps.length)}</button>
+            <button role="tab" aria-selected={tab === 'waiting'} onClick={() => setTab('waiting')}>等學生回覆{count(openProposals.length, `${openProposals.length} 件等學生回覆`)}</button>
             <MovingPill selector='[aria-selected="true"]' inset={4} />
           </div>
           <section className="rq-sec" role="tabpanel" aria-label={TAB_LABEL[tab]}>
-            {tab === 'changes' && (changes.length ? (
-              <div className="rq-group"><div className="rq-list">
-                {changes.map((c) => (
-                  <article key={c.id} className={`rq${c.slotFree ? '' : ' is-conflict'}`} aria-labelledby={`rq-${c.id}`}>
-                    <header className="rq-who">
-                      <span className="avatar rq-avatar" aria-hidden="true">{initialOf(c.studentName)}</span>
-                      <h4 className="rq-name" id={`rq-${c.id}`}>{c.studentName}</h4>
-                    </header>
-                    <p className="rq-time">
-                      <span className="rq-old"><span className="sr-only">原時段 </span>{fmtSlot(c.fromDate, c.fromTime)}</span>
-                      <span className="rq-arrow" aria-hidden="true">→</span>
-                      <span className="rq-new"><span className="sr-only">改到 </span>{fmtSlot(c.toDate, c.toTime)}</span>
-                    </p>
-                    {c.reason && <p className="rq-reason">「{c.reason}」</p>}
-                    <div className="rq-foot">
-                      {c.slotFree ? <p className="rq-status ok">● 新時段可用</p> : (
-                        <div className="rq-conflict" id={`rq-why-${c.id}`}>
-                          <p className="rq-status bad">● 新時段已被預約</p>
-                          <p className="rq-why">此時段已有其他預約，請婉拒並請學生重新選擇。</p>
-                        </div>
-                      )}
-                      <div className="rq-actions">
-                        <Link to={`${c.id}/decline`} className="rq-btn rq-decline">婉拒</Link>
-                        <button className="rq-btn rq-approve" disabled={!c.slotFree || decideChange.mutation.isPending} aria-describedby={c.slotFree ? undefined : `rq-why-${c.id}`}
-                          onClick={() => decideChange.mutation.mutate({ id: c.id, approve: true }, {
-                            onSuccess: () => toast({ text: `已同意，10 秒後通知${c.studentName}`, undo: () => decideChange.undo(c.id) }), onError: fail,
-                          })}>同意</button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div></div>
-            ) : <EmptyState title="沒有待處理的改時間申請" text="學生申請改時間時，會出現在這裡。" />)}
+            {tab === 'changes' && (changeItems.length
+              ? <div className="rq-group rs-list">{changeItems.map(changeCard)}</div>
+              : <EmptyState title="沒有待處理的改時間申請" text="學生申請改時間時，會出現在這裡。" />)}
 
             {tab === 'reports' && (reports.length ? (
               <div className="rq-group"><div className="rq-list">
@@ -167,7 +178,7 @@ export function RequestsPage() {
                         <input type="checkbox" checked={waive} onChange={(e) => setWaived((w) => ({ ...w, [r.id]: e.target.checked }))} />這次免收取消費
                       </label>
                       <div className="rq-foot">
-                        <p className="rq-status wait">◆ 待審核</p>
+                        <p className="rq-status wait"><Icon name="clock" size={14} /><span className="sr-only">狀態：</span>待審核</p>
                         <div className="rq-actions">
                           <Link to={`reports/${r.id}/decline`} className="rq-btn rq-decline">婉拒</Link>
                           <button className="rq-btn rq-approve" disabled={decideReport.mutation.isPending}
@@ -187,15 +198,17 @@ export function RequestsPage() {
               <div className="rq-group" id="rq-apps"><div className="rq-list">
                 {apps.map((a) => (
                   <article key={a.id} className="rq" aria-labelledby={`ap-${a.id}`}>
+                    {/* name → email → 申請 time (smaller than the email) */}
                     <header className="rq-who">
                       <span className="avatar rq-avatar" aria-hidden="true">{initialOf(a.name)}</span>
                       <div className="rq-who-text">
                         <h4 className="rq-name" id={`ap-${a.id}`}>{a.name}</h4>
-                        <p className="rq-sub">{fmtRelative(a.createdAt)} 申請 · {a.email ? a.email : '使用 LINE 註冊'}</p>
+                        <p className="rq-sub ap-email">{a.email ? a.email : '使用 LINE 註冊'}</p>
+                        <p className="rq-sub ap-when">{fmtRelative(a.createdAt)} 申請</p>
                       </div>
                     </header>
-                    <div className="rq-foot">
-                      <p className="rq-status wait">● 等待你確認帳號</p>
+                    <div className="rq-foot ap-foot">
+                      <StatusRow label="帳號狀態" tone="pending" text="待確認" pulse />
                       <div className="rq-actions">
                         <button className="rq-btn rq-decline" disabled={decideApp.mutation.isPending} onClick={() => decideApp.mutation.mutate({ id: a.id, approve: false }, {
                           onSuccess: () => toast({ text: `已婉拒${a.name}`, undo: () => decideApp.undo(a.id) }), onError: fail,
@@ -212,10 +225,10 @@ export function RequestsPage() {
 
             {tab === 'waiting' && (
               <div className="rq-props">
-                {openProposals.length ? <ul className="rq-plist">{openProposals.map(proposalRow)}</ul>
+                {openProposals.length ? <ul className="rs-list">{openProposals.map(proposalCard)}</ul>
                   : <EmptyState title="目前沒有等待學生回覆的提議" text="你提議新時間後，會在這裡等學生回覆。" />}
                 {answered.length > 0 && (
-                  <details className="rq-recent"><summary>最近 7 天的回覆 · {answered.length}</summary><ul className="rq-plist">{answered.map(proposalRow)}</ul></details>
+                  <details className="rq-recent"><summary>最近 7 天的回覆 · {answered.length}</summary><ul className="rs-list">{answered.map(proposalCard)}</ul></details>
                 )}
               </div>
             )}
@@ -227,7 +240,7 @@ export function RequestsPage() {
   );
 }
 
-/** 婉拒 a 改時間 request (optional message), or turn it into a counter-proposal. */
+/** 婉拒 a 改時間 request (optional message), or turn it into a counter-proposal. The card stays as 已婉拒. */
 export function DeclineSheet() {
   const { id } = useParams();
   const requests = useRequests();
@@ -240,20 +253,21 @@ export function DeclineSheet() {
   if (!c) return null;
   return (
     <RouteSheet title={`婉拒${c.studentName}的申請`} parent="/teacher/requests" dismissible={!mutation.isPending}>
-      <div className="inner row">
-        <div className="grow stack g1"><p className="caption">原時段（保留）</p><p className="t">{fmtSlot(c.fromDate, c.fromTime)}</p></div>
-        <Icon name="arrow" />
-        <div className="grow stack g1"><p className="caption">申請時段</p><p className="t">{fmtSlot(c.toDate, c.toTime)}</p></div>
-      </div>
+      <SlotCompare from={{ date: c.fromDate, time: c.fromTime }} fromLabel="原定時段" fromHint="婉拒後維持這個時段"
+        to={{ date: c.toDate, time: c.toTime }} toLabel="希望改至" tone={c.slotFree ? 'ok' : 'bad'} toHint={c.slotFree ? undefined : '此時段已有其他預約'} />
       <div className="field">
         <label htmlFor="dm">給學生的訊息（選填）</label>
         <textarea id="dm" className="input" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="例如：那天的 16:30 可以嗎？" />
       </div>
       <button className="btn danger block" disabled={mutation.isPending} onClick={() => {
+        if (recentDecisions.has(c.id)) return; // one decision only
         const name = c.studentName;
-        mutation.mutate({ id: c.id, approve: false, message });
+        recentDecisions.set(c.id, { c, status: 'declined' });
+        // mutateAsync: this sheet unmounts right away, the promise still settles
+        mutation.mutateAsync({ id: c.id, approve: false, message }).then(
+          () => toast({ text: `已婉拒，10 秒後通知${name}`, undo: () => undo(c.id).then(() => recentDecisions.set(c.id, null)) }),
+          (e) => { recentDecisions.set(c.id, null); toast({ text: errText(e), kind: 'error' }); });
         navigate('/teacher/requests', { replace: true });
-        toast({ text: `已婉拒，10 秒後通知${name}`, undo: () => undo(c.id) });
       }}>婉拒並通知學生</button>
       <Link to={`/teacher/students/${c.studentId}/propose/${c.lessonId}`} replace className="btn secondary block"><Icon name="reschedule" size={18} />婉拒並提議其他時間</Link>
       <button className="btn secondary block" onClick={() => close()}>返回</button>
@@ -278,7 +292,7 @@ export function ReportDeclineSheet() {
       <div className="inner stack g1">
         <p className="caption">課程（維持已上課，不退堂數）</p>
         <p className="t">{fmtSlot(r.date, r.time)}</p>
-        {r.reason && <p className="caption">學生：「{r.reason}」</p>}
+        {r.reason && <p className="caption"><span className="cm-label">學生</span>：「{r.reason}」</p>}
       </div>
       <div className="field">
         <label htmlFor="rpm">婉拒原因（學生會看到）</label>
@@ -295,80 +309,92 @@ export function ReportDeclineSheet() {
   );
 }
 
-/* ---------- 付款 ---------- */
+/* ---------- 付款 · 收據審核 ---------- */
 
 const PAY_EMPTY: Record<PaymentStatus, { title: string; text: string }> = {
   Pending: { title: '沒有等待確認的收據', text: '學生上傳匯款證明後，會出現在這裡。' },
   Confirmed: { title: '還沒有已確認的收據', text: '確認過的收據會留在這裡，方便之後查帳。' },
   Rejected: { title: '沒有退回的收據', text: '退回的收據和原因會出現在這裡。' },
 };
-const PayTag = ({ s }: { s: PaymentStatus }) => <Tag tone={s === 'Confirmed' ? 'ok' : s === 'Rejected' ? 'bad' : 'warn'}>{{ Confirmed: '已確認', Rejected: '已退回', Pending: '待確認' }[s]}</Tag>;
+/** Status pill: icon + text, never colour alone. (已婉拒 is reserved: no backend status yet.) */
+const RECEIPT_STATUS: Record<PaymentStatus, { text: string; icon: IconName; tone: string }> = {
+  Pending: { text: '待審核', icon: 'clock', tone: 'pending' },
+  Confirmed: { text: '已確認', icon: 'check', tone: 'ok' },
+  Rejected: { text: '需補件', icon: 'warning', tone: 'resubmit' },
+};
 
 export function PaymentsPage() {
   const [status, setStatus] = useState<PaymentStatus>('Pending');
   const payments = usePayments(status);
-  const total = (payments.data ?? []).reduce((s, p) => s + p.amount, 0);
   return (
     <>
       <InboxTabs />
       <div className="seg rq-seg" role="tablist" aria-label="收據狀態">
         {(['Pending', 'Confirmed', 'Rejected'] as const).map((s) => (
-          <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)}>{{ Pending: '待確認', Confirmed: '已確認', Rejected: '已退回' }[s]}</button>
+          <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)}>{RECEIPT_STATUS[s].text}</button>
         ))}
         <MovingPill selector='[aria-selected="true"]' inset={4} />
       </div>
-      {status === 'Pending' && payments.data && <p className="caption rq-summary">待確認 {payments.data.length} 筆 · 共 {fmtMoney(total)}。確認後堂數會自動加到學生帳號。</p>}
       {payments.isPending ? <ListSkeleton rows={2} /> : payments.isError ? <ErrorCard error={payments.error} retry={payments.refetch} />
         : payments.data.length === 0 ? <EmptyState {...PAY_EMPTY[status]} />
-        : <div className="rq-list">{payments.data.map((p) => <PaymentCard key={p.id} p={p} />)}</div>}
+        : <div className="pc-list">{payments.data.map((p) => <PaymentCard key={p.id} p={p} />)}</div>}
       <Outlet />
     </>
   );
 }
 
+/** 收據審核 card: 購買課堂 and 付款金額 in two highlight panels — the numbers Iris checks against her bank. */
 function PaymentCard({ p }: { p: Payment }) {
   const { mutation, undo } = useDecidePayment();
   const toast = useToast();
-  const [key] = useState(newIdempotencyKey);
+  const [key] = useState(newIdempotencyKey); // one key per receipt: a retried or doubled confirm runs once
   const [viewing, setViewing] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(false); // second guard next to the key: the button can't fire twice
+  const [err, setErr] = useState<string | null>(null);
   const pending = p.status === 'Pending';
+  const st = RECEIPT_STATUS[p.status];
+  // Not optimistic: the modal stays open (確認中…) until the server answers.
   const confirm = () => {
     if (sent) return;
-    setSent(true);
+    setSent(true); setErr(null);
     mutation.mutateAsync({ id: p.id, confirm: true, key })
-      .then(() => toast({ text: `已確認，${p.studentName} +${p.packageSize} 堂`, undo: () => undo(p.id) }))
-      .catch((e: Error) => { setSent(false); toast({ text: e.message, kind: 'error' }); });
+      .then(() => { setViewing(false); toast({ text: `已確認收據，${p.studentName} +${p.packageSize} 堂`, undo: () => undo(p.id) }); })
+      .catch((e: unknown) => { setSent(false); setErr(errText(e)); });
   };
+  const tid = `pay-${p.id}`;
   return (
-    <article className="rq" aria-labelledby={`pay-${p.id}`}>
-      <header className="rq-who">
-        <button className="rq-thumb" aria-label={`查看 ${p.studentName} 的收據`} aria-haspopup="dialog" onClick={() => setViewing(true)}><Icon name="image" size={20} /></button>
-        <div className="rq-who-text grow">
-          <h2 className="rq-name" id={`pay-${p.id}`}>{p.studentName}</h2>
-          <p className="rq-sub">{fmtRelative(p.uploadedAt)} 上傳</p>
+    <article className={`pc is-${st.tone}`} aria-labelledby={tid}>
+      <header className="pc-head">
+        <button className="pc-thumb" aria-label={`查看 ${p.studentName} 的收據`} aria-haspopup="dialog" onClick={() => setViewing(true)}><Icon name="receipt" size={24} /></button>
+        <div className="pc-who">
+          <h2 className="pc-name" id={tid}>{p.studentName}</h2>
+          <p className="pc-time"><time dateTime={p.uploadedAt}>{fmtStampMin(p.uploadedAt)}</time> 上傳</p>
         </div>
-        {!pending && <PayTag s={p.status} />}
+        <p className="pc-badge"><Icon name={st.icon} size={16} /><span className="sr-only">狀態：</span>{st.text}</p>
       </header>
-      <p className="rq-amount">{p.packageSize} 堂<span className="rq-dot" aria-hidden="true">·</span>{fmtMoney(p.amount)}</p>
-      {p.note && <p className="rq-reason">「{p.note}」</p>}
-      {p.rejectReason && <p className="rq-reject">退回原因：{p.rejectReason}</p>}
-      {pending ? (
-        <div className="rq-foot">
-          <p className="rq-status wait">◆ 請先核對收據</p>
-          <div className="rq-actions">
-            <Link to={`${p.id}/reject`} className="rq-btn rq-decline">退回</Link>
-            <button className="rq-btn rq-approve" aria-haspopup="dialog" onClick={() => setViewing(true)}>查看收據並確認</button>
-          </div>
-        </div>
-      ) : <button className="rq-link" aria-haspopup="dialog" onClick={() => setViewing(true)}>查看收據</button>}
-      {viewing && <ReceiptModal p={p} onClose={() => setViewing(false)} onConfirm={pending ? () => { setViewing(false); confirm(); } : undefined} busy={sent || mutation.isPending} />}
+      <dl className="pc-fin">
+        <div className="pc-panel"><dt>購買課堂</dt><dd>{p.trial ? '單堂課' : <>{p.packageSize}<span className="pc-unit"> 堂</span></>}</dd></div>
+        <div className="pc-panel"><dt>付款金額</dt><dd><span className="pc-cur">NT$ </span>{p.amount.toLocaleString('en-US')}</dd>
+          {p.feeAmount > 0 && <p className="pc-fee">含取消費 {fmtMoney(p.feeAmount)}</p>}</div>
+      </dl>
+      {p.note && <p className="pc-note"><span className="pc-note-ic" aria-hidden="true"><Icon name="msg" size={15} /></span><span><span className="sr-only">學生備註：</span>「{p.note}」</span></p>}
+      {p.status === 'Rejected' && (
+        <p className="pc-reject" role="note"><Icon name="warning" size={18} />
+          <span><b className="cm-label">退回原因</b><b>：</b>{p.rejectReason || '未填寫'}<br /><span className="pc-reject-s">等待學生重新上傳收據</span></span></p>
+      )}
+      <footer className="pc-foot">
+        {pending ? <>
+          <Link to={`${p.id}/reject`} className="rq-btn rq-decline">退回</Link>
+          <button className="rq-btn rq-approve" aria-haspopup="dialog" onClick={() => setViewing(true)}>審核收據<Icon name="arrow" size={18} /></button>
+        </> : <button className="rq-link" aria-haspopup="dialog" onClick={() => setViewing(true)}>查看收據</button>}
+      </footer>
+      {viewing && <ReceiptModal p={p} onClose={() => { setViewing(false); setErr(null); }} onConfirm={pending ? confirm : undefined} busy={sent} error={err} />}
     </article>
   );
 }
 
-/** Receipt + expected amount (方案 + 取消費 line by line). Credits only after ticking 我已核對. */
-function ReceiptModal({ p, onClose, onConfirm, busy }: { p: Payment; onClose: () => void; onConfirm?: () => void; busy: boolean }) {
+/** Receipt + expected amount (方案 + 取消費). Credits only after ticking 我已核對; confirm waits for the server. */
+function ReceiptModal({ p, onClose, onConfirm, busy, error }: { p: Payment; onClose: () => void; onConfirm?: () => void; busy: boolean; error: string | null }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [checked, setChecked] = useState(false);
   useEffect(() => {
@@ -379,17 +405,20 @@ function ReceiptModal({ p, onClose, onConfirm, busy }: { p: Payment; onClose: ()
     document.documentElement.classList.add('modal-open');
     return () => { document.documentElement.classList.remove('modal-open'); window.scrollTo(0, y); };
   }, []);
-  const close = () => ref.current?.close();
+  // while the server is confirming, the modal stays open (no Esc / backdrop / ✕)
+  const close = () => { if (!busy) ref.current?.close(); };
   return (
-    <dialog ref={ref} className="rcpt" aria-labelledby={`rcpt-t-${p.id}`} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <dialog ref={ref} className="rcpt" aria-labelledby={`rcpt-t-${p.id}`} onClose={onClose}
+      onCancel={(e) => { if (busy) e.preventDefault(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className="rcpt-box">
         <header className="rcpt-head">
           <div>
             <h2 id={`rcpt-t-${p.id}`}>{p.studentName} 的收據</h2>
-            <p>{p.packageSize} 堂 · {fmtMoney(p.amount)} · {fmtRelative(p.uploadedAt)} 上傳</p>
+            <p>{p.packageSize} 堂 · {fmtMoney(p.amount)} · {fmtStampMin(p.uploadedAt)} 上傳</p>
             {p.feeAmount > 0 && <p className="rcpt-fees">= 方案 {fmtMoney(p.packageAmount)} + 取消費 {fmtMoney(p.feeAmount)}</p>}
           </div>
-          <button className="rcpt-x" aria-label="關閉" onClick={close}><Icon name="x" size={20} /></button>
+          <button className="rcpt-x" aria-label="關閉" disabled={busy} onClick={close}><Icon name="x" size={20} /></button>
         </header>
         <div className="rcpt-img">
           {p.receiptUrl
@@ -400,16 +429,19 @@ function ReceiptModal({ p, onClose, onConfirm, busy }: { p: Payment; onClose: ()
         {onConfirm && (
           <>
             <label className="rcpt-check">
-              <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-              <span>我已核對：金額 <b>{fmtMoney(p.amount)}</b>{p.note ? `，備註「${p.note}」` : ''}，和收到的匯款一致</span>
+              <input type="checkbox" checked={checked} disabled={busy} onChange={(e) => setChecked(e.target.checked)} />
+              <span>我已核對：金額 <b>{fmtMoney(p.amount)}</b>，和收到的匯款一致</span>
             </label>
             <div className="rcpt-actions">
-              <Link to={`${p.id}/reject`} className="rq-btn rq-decline" onClick={close}>退回</Link>
-              <button className="rq-btn rq-approve" disabled={!checked || busy} aria-describedby={checked ? undefined : `rcpt-hint-${p.id}`} onClick={onConfirm}>
-                {busy ? '確認中…' : `確認，加 ${p.packageSize} 堂`}
+              <Link to={`${p.id}/reject`} className={`rq-btn rq-decline${busy ? ' is-off' : ''}`} aria-disabled={busy || undefined}
+                onClick={(e) => { if (busy) e.preventDefault(); else ref.current?.close(); }}>退回</Link>
+              <button className={`rq-btn rq-approve pc-confirm${busy ? ' is-busy' : ''}`} disabled={!checked || busy} aria-busy={busy || undefined}
+                aria-describedby={error ? `rcpt-err-${p.id}` : checked ? undefined : `rcpt-hint-${p.id}`} onClick={onConfirm}>
+                {busy && <span className="pc-spin" aria-hidden="true" />}{busy ? '確認中…' : `確認，加 ${p.packageSize} 堂`}
               </button>
             </div>
-            {!checked && <p className="rcpt-hint" id={`rcpt-hint-${p.id}`}>請先勾選核對，再加堂數給{p.studentName}。</p>}
+            {error && <p className="rcpt-err" id={`rcpt-err-${p.id}`} role="alert"><Icon name="warning" size={18} />確認失敗：{error}</p>}
+            {!checked && !error && <p className="rcpt-hint" id={`rcpt-hint-${p.id}`}>請先勾選核對，再加堂數給{p.studentName}。</p>}
           </>
         )}
       </div>
@@ -435,7 +467,7 @@ export function RejectSheet() {
         <label htmlFor="rr">退回原因（學生會看到）</label>
         <textarea id="rr" className="input" required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="例如：金額不符，請確認轉帳金額。" />
       </div>
-      <button className="btn warn block" disabled={!reason.trim()} onClick={() => {
+      <button className="btn danger block" disabled={!reason.trim()} onClick={() => {
         mutation.mutate({ id: p.id, confirm: false, reason, key });
         navigate('/teacher/payments', { replace: true });
         toast({ text: '已退回，10 秒後通知學生', undo: () => undo(p.id) });
