@@ -41,10 +41,11 @@ function FixedPicker({ me, change, onDone }: { me: Me; change: boolean; onDone: 
   if (options.isPending) return <section className="card"><ListSkeleton rows={3} /></section>;
   if (options.isError) return <ErrorCard error={options.error} retry={options.refetch} />;
   return (
-    <div className="split fx">
-      <section className="card fx-pick" aria-labelledby="fx-h">
-        <h2 className="fx-h" id="fx-h">{change ? '換到新的每週時間' : '每週同一個時間上課'}</h2>
-        <p className="fx-lead">{change ? '還沒上的固定課（24 小時以後的）會一起搬到新時間。' : `選好星期和時間，系統會把你的 ${me.credits} 堂自動排好；之後買新堂數，也會自動接著排。`}</p>
+    <div className="split bk-split fx">
+      <section className="card fx-pick" aria-label={change ? '換到新的每週時間' : '選擇每週上課時間'}>
+        {change && <h2 className="fx-h">換到新的每週時間</h2>}
+        <p className="fx-lead">{change ? '還沒上的固定課（24 小時以後的）會一起搬到新時間。'
+          : me.credits > 0 ? `選好星期和時間，你的 ${me.credits} 堂會自動排好，之後買的堂數也會接著排。` : '選好星期和時間，買新堂數後會自動排進來。'}</p>
         <fieldset className="fx-set">
           <legend><span className="fx-n">1</span>選星期</legend>
           <div className="fx-days" role="radiogroup" aria-label="星期">
@@ -80,12 +81,13 @@ function FixedPicker({ me, change, onDone }: { me: Me; change: boolean; onDone: 
         </fieldset>
       </section>
       <div className="stack g4">
-        <section className={`card fx-sum${pick ? ' is-ready' : ''}`} aria-live="polite" aria-labelledby="fx-sum-h">
-          <p className="overline" id="fx-sum-h">排課預覽</p>
-          {pick
-            ? preview.isPending ? <ListSkeleton rows={3} /> : preview.isError ? <ErrorCard error={preview.error} retry={preview.refetch} /> : <PreviewList pick={pick} p={preview.data} />
-            : <p className="caption">{day == null ? '選好星期和時間，這裡會列出每一堂課的日期。' : '再選一個時間。'}</p>}
-        </section>
+        {/* nothing picked yet: the button below already says 請選擇星期和時間 */}
+        {pick && (
+          <section className="card fx-sum is-ready" aria-live="polite" aria-labelledby="fx-sum-h">
+            <p className="overline" id="fx-sum-h">排課預覽</p>
+            {preview.isPending ? <ListSkeleton rows={3} /> : preview.isError ? <ErrorCard error={preview.error} retry={preview.refetch} /> : <PreviewList pick={pick} p={preview.data} />}
+          </section>
+        )}
         <div className="notice quiet"><Icon name="info" /><span>每堂課都可以在上課 <b>24 小時前</b>改時間或取消，堂數會退回並自動排到最後一週。</span></div>
         {save.isError && <div className="notice error" role="alert"><Icon name="info" /><span>{save.error.message}</span></div>}
         <div className="sticky-cta fx-cta">
@@ -143,7 +145,7 @@ function FixedNow({ me, slot, onChange }: { me: Me; slot: FixedSlot; onChange: (
   const others = upcoming.filter((l) => !l.fixed).length;
   const cancelHours = studio.data?.cancelHours ?? 24;
   return (
-    <div className="split fx">
+    <div className="split bk-split fx">
       <section className="card fx-now" aria-labelledby="fx-now-h">
         <p className="overline">我的固定時間</p>
         <h2 className="fx-now-t" id="fx-now-h">{fmtFixedSlot(slot)}</h2>

@@ -6055,6 +6055,8 @@ p.au-next,
 .qp {max-width:760px}
 /* #pay is focused from 上傳收據 / 購買新方案 links to move the reader there, not as a control */
 #pay:focus {outline:none}
+/* the whole 預約課程 page shares one 760px column */
+.bk-mode, .bk-empty {max-width:760px}
 .bk-empty {margin:0 0 16px}
 .bk-empty .sh-todo-h {font-size:17px}
 .sh-todo-empty {margin:0;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:16px;border:1px dashed #E2D7BD;font:500 14.5px/1.4 var(--font);color:#55665a}
