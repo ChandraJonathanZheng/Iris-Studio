@@ -16,7 +16,7 @@ import type { ConsentKind, Lesson, Me } from '../lib/types';
 import { EmailSettings } from '../components/EmailSettings';
 import { FixedSchedule } from './student-fixed';
 import { MovingPill, SaveButton } from '../components/motion';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useCurrentUser } from '../components/Shell';
 import { SlotPicker } from '../components/SlotPicker';
@@ -86,27 +86,143 @@ function LessonMenu({ l }: { l: Lesson }) {
 }
 
 /** Iris proposed a new time: the only card on home that waits for the student. Nothing moves without 可以. */
-function ProposalCard({ l }: { l: Lesson }) {
+/** Scrolls to and focuses #id when the URL hash names it (the element may mount after data loads). */
+function useHashFocus(id: string) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== `#${id}`) return;
+    let tries = 0;
+    let timer = 0;
+    const go = () => {
+      const el = document.getElementById(id);
+      if (!el) { if (++tries < 20) timer = window.setTimeout(go, 100); return; }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    };
+    timer = window.setTimeout(go, 250);
+    return () => window.clearTimeout(timer);
+  }, [hash, id]);
+}
+
+function ProposalCard({ l, teacher }: { l: Lesson; teacher: string }) {
   const answer = useAnswerProposal();
   const toast = useToast();
   const c = l.change!;
   const reply = (accept: boolean) => answer.mutateAsync({ id: c.id, accept })
-    .then(() => toast({ text: accept ? `已改到 ${fmtSlot(c.toDate, c.toTime)}` : '已回覆老師：不方便。課程維持原時間。' }))
+    .then(() => toast({ text: accept ? `已改到 ${fmtSlot(c.toDate, c.toTime)}` : '已回覆老師：保留原時間。' }))
     .catch((e: Error) => toast({ text: e.message, kind: 'error' }));
   return (
-    <section className="sh-card sh-prop" aria-labelledby={`prop-${l.id}`}>
-      <p className="overline" id={`prop-${l.id}`}>老師想調整上課時間</p>
-      <p className="sh-prop-time">
-        <span className="sh-prop-old"><span className="sr-only">原時段 </span>{fmtSlot(l.date, l.time)}</span>
-        <span aria-hidden="true">→</span>
-        <b><span className="sr-only">改到 </span>{fmtSlot(c.toDate, c.toTime)}</b>
-      </p>
-      {c.reason && <p className="sh-prop-msg">老師：「{c.reason}」</p>}
-      <p className="sh-prop-note">你同意後才會改。不方便的話，原本的時段會保留。</p>
-      <div className="sh-prop-actions">
-        <button className="btn secondary" disabled={answer.isPending} onClick={() => reply(false)}>不方便</button>
-        <button className="btn primary" disabled={answer.isPending} onClick={() => reply(true)}>可以，改到這個時間</button>
+    <section className="pp" aria-labelledby={`prop-${l.id}`}>
+      <div className="pp-head">
+        <p className="pp-kind">改時間申請</p>
+        <p className="pp-status">等待你回覆</p>
       </div>
+      <h3 className="pp-title" id={`prop-${l.id}`}>{teacher} 想調整上課時間</h3>
+      <ol className="pp-steps">
+        <li className="pp-step is-from">
+          <span className="pp-n" aria-hidden="true">1</span>
+          <div><p className="pp-l">目前的上課時間</p><p className="pp-d">{fmtSlot(l.date, l.time)}</p></div>
+        </li>
+        <li className="pp-arrow" aria-hidden="true">↓</li>
+        <li className="pp-step is-to">
+          <span className="pp-n" aria-hidden="true">2</span>
+          <div><p className="pp-l">建議的新時間</p><p className="pp-d">{fmtSlot(c.toDate, c.toTime)}</p></div>
+        </li>
+      </ol>
+      {c.reason && <p className="pp-msg">{teacher}：「{c.reason}」</p>}
+      <p className="pp-note">你同意後，課程時間才會更新。</p>
+      <div className="pp-actions">
+        <button className="btn secondary" disabled={answer.isPending} onClick={() => reply(false)}>保留原時間</button>
+        <button className="btn primary" disabled={answer.isPending} onClick={() => reply(true)}>{answer.isPending ? '處理中…' : '接受新時間'}</button>
+      </div>
+    </section>
+  );
+}
+
+type MenuItem = { to: string; label: string; icon: IconName; main?: boolean; hint?: string; badge?: string; tone?: 'gold' | 'count'; ext?: boolean };
+
+/** 選單: the student's shortcuts, 4 per row on a phone and one row on desktop. */
+function StudentMenu({ me, moveTo, lineId }: { me: Me; moveTo: string | null; lineId: string | null }) {
+  const items: MenuItem[] = [
+    { to: '/app/book', label: '預約課程', icon: 'book', main: true },
+    { to: moveTo ?? '/app/calendar', label: '改時間', icon: 'reschedule', hint: moveTo ? '下一堂課改時間' : '在行事曆選一堂課改時間' },
+    { to: '/app/calendar', label: '行事曆', icon: 'calendar' },
+    { to: '/app/quota', label: '我的堂數', icon: 'receipt', ...(me.credits <= 1 ? { badge: me.credits === 0 ? '用完' : '剩 1', tone: 'gold' as const } : {}) },
+    { to: '/app/quota#pay', label: '上傳收據', icon: 'upload' },
+    { to: '/app/alerts', label: '通知', icon: 'bell', ...(me.unreadAlerts > 0 ? { badge: String(Math.min(me.unreadAlerts, 99)), tone: 'count' as const } : {}) },
+    { to: '/app/profile', label: '個人資料', icon: 'user' },
+    lineId
+      ? { to: `https://line.me/ti/p/~${encodeURIComponent(lineId)}`, label: '聯絡 Iris', icon: 'msg', ext: true }
+      : { to: '/app/profile#settings', label: '隱私設定', icon: 'lock' },
+  ];
+  return (
+    <nav className="sm" aria-labelledby="sm-t">
+      <h2 className="sm-t" id="sm-t">選單</h2>
+      <ul className="sm-grid">
+        {items.map((it) => {
+          const body = (
+            <>
+              <span className="sm-ic" aria-hidden="true"><Icon name={it.icon} size={26} weight={it.main ? 'fill' : 'duotone'} /></span>
+              <span className="sm-l">{it.label}</span>
+              {it.badge && <span className={`sm-badge ${it.tone}`}>{it.badge}{it.tone === 'count' && <span className="sr-only"> 則未讀</span>}</span>}
+            </>
+          );
+          return (
+            <li key={it.label}>
+              {it.ext
+                ? <a href={it.to} target="_blank" rel="noreferrer" className="sm-tile" aria-label={`${it.label}（另開新視窗）`}>{body}</a>
+                : <Link to={it.to} className={`sm-tile${it.main ? ' is-main' : ''}`} title={it.hint} viewTransition>{body}</Link>}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** 待你處理: what the student has to act on: Iris's 改時間 proposals, buying the next package, unpaid 取消費. */
+function TodoSection({ me, proposals, teacher }: { me: Me; proposals: Lesson[]; teacher: string }) {
+  const payments = useMyPayments();
+  const unpaid = (useMyFees().data ?? []).filter((f) => f.status === 'Unpaid');
+  const feeTotal = unpaid.reduce((s, f) => s + f.amount, 0);
+  const reviewing = (payments.data ?? []).some((p) => p.status === 'Pending');
+  const buy = me.credits <= 1 && !reviewing && !!payments.data;
+  const count = proposals.length + (buy ? 1 : 0) + (unpaid.length ? 1 : 0);
+  const waiting = reviewing && me.credits <= 1;
+  return (
+    <section className="sh-todo" aria-labelledby="todo-t">
+      <h2 className="sh-todo-t" id="todo-t">待你處理{count > 0 && <span className="sh-todo-n">{count}</span>}</h2>
+      {proposals.map((l) => <ProposalCard key={l.id} l={l} teacher={teacher} />)}
+      {buy && (
+        <div className="sh-todo-card buy">
+          <span className="sh-todo-ic" aria-hidden="true"><Icon name="receipt" size={22} /></span>
+          <div>
+            <p className="sh-todo-h">{me.credits === 0 ? '堂數已經用完了' : '只剩最後 1 堂'}</p>
+            <p className="sh-todo-p">{me.credits === 0 ? '購買下一期方案，就能繼續預約上課。' : '先續購下一期，之後預約不用等。'}</p>
+          </div>
+          <Link to="/app/quota#pay" className="btn primary sh-todo-btn" viewTransition>購買下一期</Link>
+        </div>
+      )}
+      {waiting && (
+        <div className="sh-todo-card" role="status">
+          <span className="sh-todo-ic" aria-hidden="true"><Icon name="clock" size={22} /></span>
+          <div>
+            <p className="sh-todo-h">收據審核中</p>
+            <p className="sh-todo-p">{teacher} 確認後，堂數會自動加上，不用再上傳。</p>
+          </div>
+        </div>
+      )}
+      {unpaid.length > 0 && (
+        <div className="sh-todo-card fee">
+          <span className="sh-todo-ic" aria-hidden="true"><Icon name="warning" size={22} /></span>
+          <div>
+            <p className="sh-todo-h">有 {unpaid.length} 筆取消費用待付</p>
+            <p className="sh-todo-p">共 {fmtMoney(feeTotal)}，可以和下一期一起付。</p>
+          </div>
+          <Link to="/app/quota#pay" className="btn secondary sh-todo-btn" viewTransition>查看</Link>
+        </div>
+      )}
+      {count === 0 && !waiting && <p className="sh-todo-empty"><Icon name="check" size={18} weight="bold" />目前沒有需要你處理的事</p>}
     </section>
   );
 }
@@ -124,6 +240,7 @@ export function StudentHome() {
   const studio = useStudio();
   const { canMove } = useCanMove(next);
   const teacher = studio.data?.teacher;
+  const teacherName = (teacher?.name ?? 'Iris').split(' ')[0];
 
   return (
     <>
@@ -133,9 +250,10 @@ export function StudentHome() {
             <Icon name="bell" />{me.unreadAlerts > 0 && <span className="sh-dot" aria-hidden="true" />}
           </Link>
         )} />
+      <StudentMenu me={me} moveTo={next && !next.change && canMove ? `/app/lessons/${next.id}/move` : null} lineId={teacher?.lineId ?? null} />
       {lessons.isPending ? <PageSkeleton blocks={[160, 200]} /> : lessons.isError ? <ErrorCard error={lessons.error} retry={lessons.refetch} /> : (
         <div className="sh">
-          {proposals.map((l) => <ProposalCard key={l.id} l={l} />)}
+          <TodoSection me={me} proposals={proposals} teacher={teacherName} />
           {teacher && (teacher.status !== 'normal' || teacher.statusMessage) && <TeacherStatusCard t={teacher} />}
           <section className="sh-card sh-next" aria-labelledby="next-t">
             <div className="sh-next-head">
@@ -155,8 +273,8 @@ export function StudentHome() {
                 {next.change && (
                   <p className="sh-status wait">
                     {next.change.by === 'teacher'
-                      ? `● 老師提議改到 ${fmtSlot(next.change.toDate, next.change.toTime)} · 請在上方回覆`
-                      : `● 申請改到 ${fmtSlot(next.change.toDate, next.change.toTime)} · 等待老師回覆`}
+                      ? `老師提議改到 ${fmtSlot(next.change.toDate, next.change.toTime)} · 請在上方回覆`
+                      : `申請改到 ${fmtSlot(next.change.toDate, next.change.toTime)} · 等待老師回覆`}
                   </p>
                 )}
                 <div className="sh-actions">
@@ -324,7 +442,7 @@ export function Book() {
       </div>
       <div id="bk-panel" role="tabpanel">
       {mode === 'fixed' ? <FixedSchedule me={me} /> : (
-      <div className="split">
+      <div className="split bk-split">
         <section className="card">
           <SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} onlyFree={onlyFree} setOnlyFree={setOnlyFree} />
         </section>
@@ -654,6 +772,7 @@ export function QuotaPage() {
   const [note, setNote] = useState('');
   const [key, setKey] = useState(newIdempotencyKey);
   const canBuy = !payments.data?.some((p) => p.status === 'Pending');
+  useHashFocus('pay');
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -691,7 +810,7 @@ export function QuotaPage() {
             ) : <p className="caption">還沒有付款紀錄。</p>}
           </section>
         </div>
-        <form className="card" onSubmit={submit}>
+        <form className="card" id="pay" tabIndex={-1} onSubmit={submit}>
           <p className="overline">{me.trialAvailable ? '購買單堂課' : '購買新方案'}</p>
           <p className="caption">{me.trialAvailable ? '第一次上課：1 堂單堂課，老師確認收據後就可以預約。' : '隨時都可以購買，老師確認後，堂數會加在目前剩餘的堂數上。'}</p>
           <div className="list">
@@ -790,20 +909,7 @@ export function Profile() {
   const navigate = useNavigate();
   const save = useUpdateProfile();
   const toast = useToast();
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash !== '#settings') return;
-    let tries = 0;
-    let timer = 0;
-    const go = () => {
-      const el = document.getElementById('settings');
-      if (!el) { if (++tries < 20) timer = window.setTimeout(go, 100); return; }
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      el.focus({ preventScroll: true });
-    };
-    timer = window.setTimeout(go, 250);
-    return () => window.clearTimeout(timer);
-  }, [hash]);
+  useHashFocus('settings');
   const [f, setF] = useState({ name: me.name, phone: me.phone ?? '', email: me.email ?? '', lineId: me.lineId ?? '', voiceType: me.voiceType ?? '', goal: me.goal ?? '' });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 

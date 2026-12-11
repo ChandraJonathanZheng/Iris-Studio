@@ -1130,11 +1130,15 @@ textarea.input {
     padding: 0;
     background: none;
   }
+  /* minmax(0,…): a wide child (the 15-day strip) scrolls instead of squeezing the other column */
   .split {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--s5);
     align-items: start;
+  }
+  .split.bk-split {
+    grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
 @media (max-width: 899px) {
@@ -6005,54 +6009,62 @@ p.au-next,
   font: 400 12px/16px var(--font);
   color: var(--muted);
 }
-.sh-prop {
-  border-color: var(--warning-line);
-  background: var(--warning-soft);
-  padding: 16px;
-  gap: 8px;
-}
-.sh-prop .overline {
-  color: var(--warning);
-}
-.sh-prop-time {
-  margin: 2px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  font: 400 15px/22px var(--font);
-  color: var(--text);
-}
-.sh-prop-time b {
-  font: 600 18px/24px var(--font);
-}
-.sh-prop-old {
-  color: var(--muted);
-  text-decoration: line-through;
-  text-decoration-color: var(--control-border);
-}
-.sh-prop-msg {
-  margin: 0;
-  font: 400 14.5px/21px var(--font);
-  color: var(--text);
-}
-.sh-prop-note {
-  margin: 0;
-  font: 400 13px/18px var(--font);
-  color: var(--muted);
-}
-.sh-prop-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-}
-.sh-prop-actions .btn {
-  flex: 1 1 0;
-  min-height: 48px;
-}
-.sh-prop-actions .btn.primary {
-  flex-grow: 1.6;
-}
+/* 首頁 選單 */
+.sm {margin:0 0 20px}
+.sm-t {margin:0 0 10px;font:900 18px/1.3 var(--font);color:var(--forest)}
+.sm-grid {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (min-width:720px) {.sm-grid {grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}}
+.sm-tile {position:relative;height:100%;min-height:96px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 4px;border-radius:18px;background:#fffdf8;border:1px solid #EFE6D2;box-shadow:0 4px 12px -8px #24452f2e;color:var(--forest);text-decoration:none;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,background .18s ease}
+.sm-tile:hover {transform:translateY(-2px);box-shadow:0 10px 20px -10px #24452f47;background:#fff}
+.sm-tile:active {transform:translateY(0) scale(.97)}
+.sm-tile:focus-visible {outline:2px solid var(--forest);outline-offset:2px}
+.sm-ic {width:46px;height:46px;display:grid;place-items:center;color:var(--forest)}
+.sm-l {font:700 13.5px/1.3 var(--font);text-align:center;letter-spacing:.02em}
+.sm-tile.is-main {background:var(--forest);border-color:var(--forest);color:var(--cream);box-shadow:0 10px 22px -10px #24452f8c}
+.sm-tile.is-main:hover {background:var(--forest-700)}
+.sm-tile.is-main .sm-ic {color:var(--gold)}
+.sm-badge {position:absolute;top:6px;right:6px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;font:700 11.5px/1 var(--font)}
+.sm-badge.count {background:#b34a3c;color:#fffdf8;box-shadow:0 0 0 2px #fffdf8}
+.sm-badge.gold {background:var(--gold);color:var(--forest)}
+@media (max-width:380px) {.sm-l {font-size:12.5px} .sm-ic {width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce) {.sm-tile {transition:none} .sm-tile:hover {transform:none}}
+/* 首頁 待你處理 */
+.sh-todo {display:flex;flex-direction:column;gap:10px}
+.sh-todo-t {margin:0;display:flex;align-items:center;gap:8px;font:900 18px/1.3 var(--font);color:var(--forest)}
+.sh-todo-n {min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;background:var(--gold);color:var(--forest);font:700 12.5px/1 var(--font)}
+.sh-todo-card {display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:16px;background:#fffdf8;border:1px solid #EFE6D2}
+.sh-todo-card.buy {border-color:#e9b44c99;background:linear-gradient(0deg,#e9b44c14,#e9b44c14),#fffdf8}
+.sh-todo-card.fee {border-color:#b34a3c59}
+.sh-todo-ic {width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#f4eedf;color:var(--forest)}
+.sh-todo-card.buy .sh-todo-ic {background:var(--gold);color:var(--forest)}
+.sh-todo-card.fee .sh-todo-ic {background:#f6e3df;color:#9a3b2f}
+.sh-todo-h {margin:0;font:700 15.5px/1.4 var(--font);color:var(--forest)}
+.sh-todo-p {margin:2px 0 0;font:400 14px/1.5 var(--font);color:#55665a}
+.sh-todo-btn {grid-column:1/-1;margin-top:8px;justify-self:stretch}
+@media (min-width:560px) {.sh-todo-card {grid-template-columns:auto 1fr auto} .sh-todo-btn {grid-column:auto;margin-top:0;justify-self:end}}
+.sh-todo-empty {margin:0;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:16px;border:1px dashed #E2D7BD;font:500 14.5px/1.4 var(--font);color:#55665a}
+.sh-todo-empty svg {color:var(--forest)}
+/* 改時間申請 (Iris proposes a new time) */
+.pp {padding:20px 20px 18px;border-radius:20px;background:#fffdf8;border:1px solid #EFE6D2;box-shadow:0 8px 24px -14px #24452f47}
+.pp-head {display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pp-kind {margin:0;font:700 15px/1.3 var(--font);color:#2d5a3a}
+.pp-status {margin:0;font:700 14.5px/1.3 var(--font);color:#8a6516}
+.pp-title {margin:10px 0 0;font:900 22px/1.3 var(--font);color:var(--forest)}
+.pp-steps {list-style:none;margin:16px 0 0;padding:0}
+.pp-step {display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:center}
+.pp-n {width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:500 17px/1 var(--font)}
+.pp-step.is-from .pp-n {background:#ece8df;color:#55665a}
+.pp-step.is-to .pp-n {background:#dceadb;color:#2d5a3a}
+.pp-l {margin:0;font:500 14px/1.4 var(--font);color:#55665a}
+.pp-d {margin:2px 0 0;font-variant-numeric:tabular-nums}
+.pp-step.is-from .pp-d {font:500 17px/1.35 var(--font);color:#55665a}
+.pp-step.is-to .pp-d {font:900 22px/1.3 var(--font);color:var(--forest)}
+.pp-arrow {margin:2px 0 2px 54px;font:400 22px/1 var(--font);color:#2d5a3a}
+.pp-msg {margin:16px 0 0;padding-top:14px;border-top:1px solid #E6DCC6;font:italic 500 16px/1.6 var(--font);color:#55665a}
+.pp-note {margin:8px 0 0;font:400 14px/1.6 var(--font);color:#55665a}
+.pp-steps + .pp-note {margin-top:16px;padding-top:14px;border-top:1px solid #E6DCC6}
+.pp-actions {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.pp-actions .btn {min-height:52px;font-size:16px}
 .sd-add {
   display: inline-flex;
   align-items: center;
