@@ -14,6 +14,46 @@ import { Photo } from '../components/ui';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** 專業經歷 Highlights (copy from Iris, 11 Dec). */
+const HIGHLIGHTS: { title: string; items?: string[]; text?: string }[] = [
+  {
+    title: '音樂教育與教學',
+    items: [
+      '國立東華大學音樂學系，主修鋼琴、副修聲樂',
+      'Iris Vocal Studio 創辦人暨教學負責人',
+      '曾任國小專任音樂教師及校園爵士樂團指導',
+      '曾指導新北市國小英語歌謠比賽，連續三年榮獲優等',
+      '大專院校歌唱比賽評審及配唱指導',
+      '成人歌唱、敬拜團隊及合唱訓練',
+      '歌唱課程研發與跨領域身聲工作坊',
+    ],
+  },
+  {
+    title: '演唱與音樂製作',
+    items: [
+      '傳藝金曲獎入圍專輯《聖詩－永恆的讚美》合聲歌手',
+      '生命河靈糧堂、以斯拉等福音專輯主唱及合聲錄製',
+      '亞洲、歐洲及台灣各地巡迴演唱',
+      '個人創作單曲發行',
+      '個人鋼琴獨奏會及室內樂演出',
+      '商業廣告配樂編曲、聲音設計、配音及配唱',
+    ],
+  },
+  {
+    title: '合作品牌經歷',
+    text: 'HTC、ASUS、Nikon、Canon、TOYOTA、MAZDA、1028、KOSÉ、中國信託、uni water、寶礦力水得等。',
+  },
+  {
+    title: '學生升學輔導經歷',
+    items: [
+      '國立臺灣師範大學表演藝術研究所',
+      'Bethel Conservatory of the Arts',
+      'Academy of Music and Performing Arts（AMPA）',
+      'The Australian Institute of Music（AIM）',
+    ],
+  },
+];
+
 export function Landing() {
   return (
     <div className="site lp">
@@ -31,13 +71,36 @@ export function Landing() {
 
       <section id="about" className="lp-sec lp-about2" aria-labelledby="about-t">
         <h2 className="lp-about-h" id="about-t">
-          <span className="lp-about-zh">關於</span><IrisLogo className="lp-about-logo" /><span className="sr-only">Iris</span>
+          <span className="lp-about-zh">教學負責人介紹</span>
+          <span className="lp-about-en" lang="en">About Iris</span>
         </h2>
         <AboutCarousel photos={ABOUT_PHOTOS} />
         <div className="lp-about-text">
-          <h3 className="lp-h2">你好，我是 Iris</h3>
-          <p className="lp-p">我從小在教會詩班長大，大學主修聲樂。站上不同的舞台後才發現，比起自己唱，我更喜歡陪別人找到自己的聲音。這幾年的學生從八歲到六十幾歲都有，每個人來上課的原因都不一樣。</p>
-          <p className="lp-p">所以第一堂課，我會先聽你唱一首喜歡的歌，了解你的音色、呼吸和最舒服的音域，再一起決定要往哪裡練。很多人覺得自己「五音不全」，其實只是還沒找到用對身體的方法。</p>
+          <h3 className="lp-h2">陳文媛 <span lang="en">Iris Chen</span></h3>
+          <p className="lp-about-tag" lang="en">Artist · Vocal Coach · Music Educator</p>
+          <p className="lp-about-role">Iris Vocal Studio 創辦人暨教學負責人</p>
+          <p className="lp-p">歌手、音樂創作者、歌唱教練暨音樂教育工作者。</p>
+          <p className="lp-p">畢業於國立東華大學音樂學系，主修鋼琴、副修聲樂。擁有古典音樂訓練背景，以及跨足流行音樂、福音音樂、現場演出、錄音配唱、和聲編寫與聲音設計的專業經歷。</p>
+          <p className="lp-p">曾赴韓國、中國、馬來西亞、香港及台灣各地巡迴演唱，參與多張福音音樂專輯錄製，包括入圍傳藝金曲獎的《聖詩－永恆的讚美》，以及生命河靈糧堂、以斯拉等敬拜音樂作品。亦曾參與多項商業廣告的配樂編曲、聲音設計、配音及配唱工作。</p>
+          <p className="lp-p">多年來致力於歌唱教育與聲音訓練，教學對象涵蓋成人歌唱學習者、歌手、敬拜主領、敬拜團隊及有志於音樂專業發展的學生，並曾輔導學生考取國內外音樂及表演藝術相關院校。</p>
+          <p className="lp-p">在藝術創作上，她透過演唱與音樂作品探索生命經驗、情感及信仰的表達；在音樂教育上，則致力於整合發聲技巧、音樂素養、身體覺察、藝術表達與舞台實踐，並透過原創教材及系統化課程，幫助學習者建立獨立且持續成長的能力。</p>
+          <p className="lp-p">以「成全」作為教育的核心理念，她創立 Iris Vocal Studio，期盼建立一個兼具專業訓練、藝術探索與共學交流的音樂學習環境，讓每一位願意學習的人，都能發展自己的潛能，找到屬於自己的聲音。</p>
+          <p className="lp-p">在創作與教育的道路上，Iris 持續以音樂探索生命，也透過音樂陪伴他人成長。</p>
+        </div>
+      </section>
+
+      <section id="highlights" className="lp-sec lp-hl" aria-labelledby="hl-t">
+        <h2 className="lp-about-h" id="hl-t">
+          <span className="lp-about-zh">專業經歷</span>
+          <span className="lp-about-en" lang="en">Highlights</span>
+        </h2>
+        <div className="lp-hl-groups">
+          {HIGHLIGHTS.map((g) => (
+            <div key={g.title} className="lp-hl-group">
+              <h3 className="lp-hl-h">{g.title}</h3>
+              {g.items ? <ul className="lp-hl-list">{g.items.map((i) => <li key={i}>{i}</li>)}</ul> : <p className="lp-hl-text">{g.text}</p>}
+            </div>
+          ))}
         </div>
       </section>
 
