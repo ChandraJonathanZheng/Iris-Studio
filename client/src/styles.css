@@ -8289,6 +8289,10 @@ mark.lg-todo {
     font-size: 18px;
   }
 }
+/* Full-bleed blocks use 100vw, which counts the scrollbar: clip it instead of scrolling sideways. */
+.site.lp {
+  overflow-x: clip;
+}
 .ac {
   --cw:min(72vw,600px);
   position: relative;
@@ -10456,3 +10460,11 @@ mark.lg-todo {
 .lp-hl-list li::marker{color:var(--muted)}
 .lp-hl-text{margin:0;font:400 16px/1.7 var(--font);color:var(--text)}
 @media (min-width:900px){.lp-hl-groups{grid-template-columns:1fr 1fr;gap:24px}}
+
+/* ── 品牌介紹 (landing) ── */
+.lp-brand{display:flex;flex-direction:column;gap:28px;scroll-margin-top:84px}
+.lp-brand-text{max-width:720px;width:100%;margin:0 auto}
+.lp-brand-text > .lp-p:first-child{margin-top:0}
+.lp-brand-quote{margin:20px 0 0;font:700 18px/1.6 var(--font);color:var(--text)}
+.lp-brand-more{margin-top:8px}
+.lp-brand-toggle{margin-top:20px}

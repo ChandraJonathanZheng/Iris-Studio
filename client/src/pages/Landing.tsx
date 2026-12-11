@@ -104,6 +104,8 @@ export function Landing() {
         </div>
       </section>
 
+      <BrandSection />
+
       <section id="benefits" className="lp-sec lp-lessons" aria-labelledby="ben-t">
         <h2 className="lp-big-h" id="ben-t">課程內容</h2>
         <ul className="lp-lessons-list">
@@ -145,6 +147,39 @@ export function Landing() {
       </section>
       <SiteFooter />
     </div>
+  );
+}
+
+/** 品牌介紹: the short homepage intro; 閱讀完整介紹 opens the full text (copy from Iris, 11 Dec). */
+function BrandSection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section id="studio" className="lp-sec lp-brand" aria-labelledby="brand-t">
+      <h2 className="lp-about-h" id="brand-t">
+        <span className="lp-about-zh">品牌介紹</span>
+        <span className="lp-about-en" lang="en">About Iris Vocal Studio</span>
+      </h2>
+      <div className="lp-brand-text">
+        <p className="lp-p">Iris Vocal Studio 致力於專業歌唱教育、聲音探索與音樂表達，以「成全」為核心理念，結合系統化聲音訓練、音樂素養、藝術表達及舞台實踐，陪伴每一位願意學習的人，建立能力、探索潛能，發展屬於自己的聲音。</p>
+        <p className="lp-brand-quote">不只是學會唱歌，而是學會如何運用自己的聲音，自由而真實地表達。</p>
+        {open && (
+          <div className="lp-brand-more" id="brand-more">
+            <p className="lp-p">Iris Vocal Studio 是一個以歌唱教育、聲音探索及音樂表達為核心的聲音學習空間。</p>
+            <p className="lp-p">我們相信，每個人的聲音都有其獨特性，而歌唱學習的目的，不是將所有人塑造成相同的聲音，而是幫助每個人認識、發展並善用自己的聲音，發掘更多可能性。</p>
+            <p className="lp-p">透過系統化的歌唱訓練，我們將發聲技巧、音樂素養、身體覺察、藝術表達與舞台實踐融入課程，讓學生不只是學會唱一首歌，更能理解歌唱的原理、建立獨立思考與自主練習的能力，將所學真正運用於音樂之中。</p>
+            <p className="lp-p">我們提供個別歌唱課程、分級團體課程、敬拜團隊培訓、主題工作坊及舞台實踐活動，陪伴不同程度、不同學習目標的人，在適合自己的學習節奏中持續成長。</p>
+            <p className="lp-p">除了課堂，我們也透過 Open Mic、音樂交流及跨領域工作坊，建立一個開放、友善且彼此支持的學習社群，讓學生有機會嘗試、實踐、分享，並在與他人的互動中拓展自己的音樂視野。</p>
+            <p className="lp-brand-quote">「成全」是 Iris Vocal Studio 的核心理念。</p>
+            <p className="lp-p">我們相信，教育不只是知識與技巧的傳遞，更是看見一個人的潛能，提供適切的引導、資源與空間，使他能夠發展自身的能力，逐漸成為獨立而有自信的音樂學習者。</p>
+            <p className="lp-p">無論你是剛開始探索歌唱、希望突破現有瓶頸，或是期待在音樂領域有更深的發展，我們都期待陪伴你走出屬於自己的聲音旅程。</p>
+            <p className="lp-p">在這裡，不只是學習唱歌，也讓你的聲音與生命一起成長。</p>
+          </div>
+        )}
+        <button className="lp-textlink lp-brand-toggle" aria-expanded={open} aria-controls="brand-more" onClick={() => setOpen(!open)}>
+          {open ? '收起完整介紹' : '閱讀完整介紹'}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -195,6 +230,7 @@ export function SiteHeader({ home }: { home?: boolean }) {
         {home ? (
           <>
             <a href="#about">關於 Iris</a>
+            <a href="#highlights">專業經歷</a>
             <a href="#benefits">課程內容</a>
             <a href="#voices">學生心得</a>
             <a href="#events">活動</a>
