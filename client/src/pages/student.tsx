@@ -240,7 +240,7 @@ function QuotaCard({ me, withBook }: { me: Me; withBook?: boolean }) {
               </p>
             </div>
           )}
-          <Link to="/app/quota" className="qc-history" viewTransition>查看歷程記錄</Link>
+          <Link to="/app/quota" className="qc-history" viewTransition>歷程記錄</Link>
         </div>
       )}
     </section>
@@ -329,17 +329,20 @@ export function Book() {
           <SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} onlyFree={onlyFree} setOnlyFree={setOnlyFree} />
         </section>
         <div className="stack g4">
-          <section className={`card bk-sum${date && time ? ' is-ready' : ''}`} aria-live="polite">
-            <p className="overline">預約明細</p>
-            {date && time ? (
-              <>
-                <p className="bk-when">{fmtSlot(date, time)}</p>
-                <p className="bk-meta">{fmtDuration(minutes)} · {LESSON_TYPE_LABEL.private}</p>
-                <p className="bk-left">預約後剩餘 <b>{Math.max(me.credits - 1, 0)}</b> 堂 <span>（使用 1 堂）</span></p>
-              </>
-            ) : <p className="caption">{date ? '再選一個時段。' : '請選擇日期和時段。'}</p>}
-            {me.credits <= 0 && <p className="caption" style={{ color: 'var(--bad)' }}>堂數已用完，請先<Link to="/app/quota">購買新方案</Link>。</p>}
-          </section>
+          {/* nothing picked yet: the button below already says 請選擇時段 */}
+          {(date && time) || me.credits <= 0 ? (
+            <section className={`card bk-sum${date && time ? ' is-ready' : ''}`} aria-live="polite">
+              <p className="overline">預約明細</p>
+              {date && time && (
+                <>
+                  <p className="bk-when">{fmtSlot(date, time)}</p>
+                  <p className="bk-meta">{fmtDuration(minutes)} · {LESSON_TYPE_LABEL.private}</p>
+                  <p className="bk-left">預約後剩餘 <b>{Math.max(me.credits - 1, 0)}</b> 堂</p>
+                </>
+              )}
+              {me.credits <= 0 && <p className="caption" style={{ color: 'var(--bad)' }}>堂數已用完，請先<Link to="/app/quota">購買新方案</Link>。</p>}
+            </section>
+          ) : null}
           <div className="notice quiet bk-warn"><Icon name="warning" /><span>上課前 24 小時以上取消，使用的堂數將退回。</span></div>
           <div className="sticky-cta">
             <button className="btn primary block" disabled={!ready} onClick={() => navigate(`confirm?date=${date}&time=${time}`)}>
@@ -531,7 +534,7 @@ export function StudentCalendar() {
 
   return (
     <>
-      <PageHead title="行事曆" over={`${year} 年 ${month} 月`} />
+      <PageHead title="行事曆" />
       <div className="seg" role="tablist" aria-label="檢視方式">
         <button role="tab" aria-selected={view === 'month'} onClick={() => setView('month')}>月</button>
         <button role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>列表</button>
@@ -703,7 +706,7 @@ export function QuotaPage() {
           </div>
           {feeTotal > 0 && (
             <div className="fee-due" role="note">
-              <p className="t">◆ 未付取消費 {fmtMoney(feeTotal)}</p>
+              <p className="t">未付取消費 {fmtMoney(feeTotal)}</p>
               <ul>{unpaid.map((f) => { const l = lessonById.get(f.lessonId); return <li key={f.id}>{l ? `${fmtSlot(l.date, l.time)} 的課` : '一堂課'}（回報取消）· {fmtMoney(f.amount)}</li>; })}</ul>
               <p className="caption">這次請一起匯款：{fmtMoney(price)} + {fmtMoney(feeTotal)} = <b>{fmtMoney(price + feeTotal)}</b></p>
             </div>
@@ -819,10 +822,10 @@ export function Profile() {
         <Icon name="chev" />
       </Link>
       <form className="card" onSubmit={(e) => { e.preventDefault(); save.mutate(f, { onSuccess: () => toast({ text: '已儲存' }), onError: (err) => toast({ text: err.message, kind: 'error' }) }); }}>
-        <div className="field"><label htmlFor="p-name">姓名</label><input id="p-name" placeholder="你的姓名" className="input" autoComplete="name" required value={f.name} onChange={set('name')} /></div>
+        <div className="field"><label htmlFor="p-name">姓名</label><input id="p-name" className="input" autoComplete="name" required value={f.name} onChange={set('name')} /></div>
         <div className="field"><label htmlFor="p-tel">電話</label><input id="p-tel" placeholder="例如：0912 345 678" className="input" type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={set('phone')} /></div>
         <div className="field"><label htmlFor="p-mail">Email</label><input id="p-mail" placeholder="name@example.com" className="input" type="email" autoComplete="email" value={f.email} onChange={set('email')} /></div>
-        <div className="field"><label htmlFor="p-line">LINE ID</label><input id="p-line" placeholder="你的 LINE ID" className="input" autoComplete="off" value={f.lineId} onChange={set('lineId')} /></div>
+        <div className="field"><label htmlFor="p-line">LINE ID</label><input id="p-line" className="input" autoComplete="off" value={f.lineId} onChange={set('lineId')} /></div>
         <div className="field">
           <label htmlFor="p-voice">聲部</label>
           <select id="p-voice" className="input" value={f.voiceType} onChange={set('voiceType')}>

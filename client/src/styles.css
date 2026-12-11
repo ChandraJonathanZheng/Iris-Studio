@@ -4765,9 +4765,6 @@ p.au-next {
 .bk-left b {
   font-weight: 600;
 }
-.bk-left span {
-  color: var(--muted);
-}
 .tc-avail {
   display: inline-flex;
   align-items: center;
