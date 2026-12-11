@@ -36,7 +36,26 @@ export interface Me {
   /** email preferences — account, security and payment emails are always sent */
   emailUpdates: boolean;
   emailReminders: boolean;
+  /** 固定時間: the weekly slot new credits are booked into; null = 自由預約 */
+  fixedSlot: FixedSlot | null;
 }
+
+/** weekday 0 = Sunday; since = the date it was set (YYYY-MM-DD) */
+export interface FixedSlot { weekday: number; time: string; since: string }
+export interface FixedTimeOption { time: string; freeWeeks: number; weeks: number }
+export interface FixedDayOptions { weekday: number; times: FixedTimeOption[] }
+export interface FixedPick { weekday: number; time: string }
+export interface FixedPreview {
+  lessons: { date: string; time: string }[];
+  skipped: { date: string; reason: 'closed' | 'taken' }[];
+  /** credits that found no free week within half a year */
+  short: number;
+  /** fixed lessons too close (or with a 課堂筆記) to move */
+  kept: { date: string; time: string }[];
+  credits: number;
+}
+export interface FixedResult { booked: number; skipped: FixedPreview['skipped']; creditsLeft: number; fixedSlot: FixedSlot }
+export interface FixedRelease { released: number; creditsLeft: number }
 
 export interface NotificationPrefs { emailUpdates: boolean; emailReminders: boolean }
 
@@ -72,6 +91,8 @@ export interface Lesson {
   report: LessonReportInfo | null;
   /** teacher views only: the lesson has a 課堂筆記 of this kind */
   noteKind?: LessonNoteKind | null;
+  /** booked by the student's 固定時間 */
+  fixed: boolean;
 }
 
 export type LessonNoteKind = 'text' | 'image';
@@ -254,7 +275,7 @@ export interface TeacherProfile {
 }
 
 export interface BookResult { lesson: Lesson; creditsLeft: number }
-export interface CancelResult { refunded: boolean; creditsLeft: number; undoUntil: string }
+export interface CancelResult { refunded: boolean; creditsLeft: number; undoUntil: string; rebooked: { date: string; time: string } | null }
 
 /* ---------- Iris's availability (可預約時段) ---------- */
 export interface TimeRange { start: string; end: string } // "HH:mm"

@@ -1,6 +1,8 @@
 // All lesson times are studio time (Asia/Taipei), even if the browser is elsewhere.
 const TZ = 'Asia/Taipei';
-const WD = ['日', '一', '二', '三', '四', '五', '六'];
+export const WD = ['日', '一', '二', '三', '四', '五', '六'];
+/** 固定時間 label: "每週三 14:00" */
+export function fmtFixedSlot(s: { weekday: number; time: string }): string { return `每週${WD[s.weekday]} ${s.time}`; }
 
 /** Today's date in the studio, YYYY-MM-DD */
 export function studioToday(now = new Date()): string {

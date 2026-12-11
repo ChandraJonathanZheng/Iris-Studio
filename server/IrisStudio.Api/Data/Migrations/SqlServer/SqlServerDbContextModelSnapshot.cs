@@ -590,8 +590,17 @@ namespace IrisStudio.Api.Data.Migrations.SqlServer
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Fixed")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("FromPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("Refunded")
                         .HasColumnType("bit");
+
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -904,6 +913,15 @@ namespace IrisStudio.Api.Data.Migrations.SqlServer
 
                     b.Property<bool>("EmailVerified")
                         .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("FixedSince")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("FixedTime")
+                        .HasColumnType("time");
+
+                    b.Property<int?>("FixedWeekday")
+                        .HasColumnType("int");
 
                     b.Property<string>("Goal")
                         .HasColumnType("nvarchar(max)");

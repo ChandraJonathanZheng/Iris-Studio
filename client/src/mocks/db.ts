@@ -3,7 +3,7 @@
 // so the UI can be built and tested before the backend runs.
 import { addDays, studioNowTime, studioToday, weekday } from '../lib/date';
 import { overlaps, rangesFor, slotTimesFor } from '../lib/availability';
-import type { AlertItem, AlertKind, Availability, Lesson, Payment, StudioInfo } from '../lib/types';
+import type { AlertItem, AlertKind, Availability, FixedSlot, Lesson, Payment, StudioInfo } from '../lib/types';
 
 /** Iris's availability (可預約時段). Default: Mon–Sat 09:30–12:30 + 14:00–20:30, Sunday off. */
 const weekdayRanges = [{ start: '09:30', end: '12:30' }, { start: '14:00', end: '20:30' }];
@@ -37,9 +37,13 @@ export interface MUser {
   // email preferences (undefined = on, like the server default)
   emailUpdates?: boolean; emailReminders?: boolean;
   teacherStatus?: 'normal' | 'vacation' | 'noNewStudents' | 'custom'; statusLabel?: string | null; statusMessage?: string | null;
+  /** 固定時間 */
+  fixedSlot?: FixedSlot | null;
 }
 export interface MChange { id: string; lessonId: string; toDate: string; toTime: string; reason: string; status: 'Open' | 'Approved' | 'Declined' | 'Withdrawn'; decidedAt?: number; prev?: { date: string; time: string }; by?: 'student' | 'teacher'; createdAt?: number }
-export interface MLesson { id: string; studentId: string; date: string; time: string; status: 'Booked' | 'Attended' | 'Cancelled'; type?: 'private' | 'group' | 'trial'; minutes?: number; cancelledAt?: number; refunded?: boolean; byTeacher?: boolean; byReport?: boolean }
+export interface MLesson { id: string; studentId: string; date: string; time: string; status: 'Booked' | 'Attended' | 'Cancelled'; type?: 'private' | 'group' | 'trial'; minutes?: number; cancelledAt?: number; refunded?: boolean; byTeacher?: boolean; byReport?: boolean;
+  /** 固定時間 lesson; fromPayment = booked when that payment was confirmed; replacedBy = rebooked in its place on cancel */
+  fixed?: boolean; fromPayment?: string; replacedBy?: string }
 /** 課堂筆記 (teacher-only), one per lesson. The mock keeps the picked screenshot as an object URL. */
 export interface MNote { lessonId: string; studentId: string; kind: 'text' | 'image'; html: string | null; imageUrl: string | null; fileName: string | null; width: number | null; height: number | null; updatedAt: string }
 /** 回報: the student asks Iris to cancel a lesson that was counted as attended. */
@@ -162,6 +166,7 @@ export function lessonDto(l: MLesson): Lesson {
     report: rp ? { id: rp.id, status: rp.status, reason: rp.reason, declineReason: rp.message, feeWaived: rp.waived, feeAmount: fee?.amount ?? 0 } : null,
     id: l.id, date: l.date, time: l.time, status: l.status, type: l.type ?? 'private', minutes: l.minutes ?? 60, room: 'A 教室', studentId: l.studentId,
     studentName: userById(l.studentId)?.name ?? '', change: ch ? { id: ch.id, toDate: ch.toDate, toTime: ch.toTime, reason: ch.reason, by: ch.by ?? 'student' } : null,
+    fixed: !!l.fixed,
   };
 }
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, newIdempotencyKey } from '../lib/api';
 import {
-  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDayLine, fmtDuration, fmtMoney, fmtRelative, fmtSlot, fmtSlotSpaced, fmtWeekdayTime,
+  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDayLine, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtSlot, fmtSlotSpaced, fmtWeekdayTime,
   initialOf, LESSON_TYPE_LABEL, monthGrid, studioToday,
 } from '../lib/date';
 import { CONSENT_TEXT, CONSENT_VERSION } from '../lib/legal';
@@ -14,6 +14,7 @@ import {
 } from '../lib/queries';
 import type { AlertKind, ConsentKind, Lesson, Me } from '../lib/types';
 import { EmailSettings } from '../components/EmailSettings';
+import { FixedSchedule } from './student-fixed';
 import { MovingPill, SaveButton } from '../components/motion';
 import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
@@ -214,6 +215,9 @@ function QuotaCard({ me, withBook }: { me: Me; withBook?: boolean }) {
         <div className="qc2-left">
           <p className="qc2-title" id="quota-t">我的額度</p>
           <p className="qc-remaining"><span>剩餘</span><b>{me.credits}</b><span>堂</span></p>
+          {me.fixedSlot && (
+            <Link to="/app/book?mode=fixed" className="qc2-fixed" viewTransition><Icon name="repeat" size={15} />{fmtFixedSlot(me.fixedSlot)} · 自動排課</Link>
+          )}
           <ul className="qc2-chips" aria-label="堂數狀態">
             {chips.map((c) => <li key={c.k} className={`qc2-chip ${c.k}`}>{c.k === 'x' && <Icon name="x" size={14} weight="bold" />}{c.label}<b>{c.n}</b></li>)}
           </ul>
@@ -289,7 +293,13 @@ export function Book() {
   const firstOpen = useDays(addDays(studioToday(), -1)).data?.find((d) => d.state === 'open')?.date ?? null;
   const date = params.get('date') ?? firstOpen;
   const time = params.get('time');
-  const setDate = (d: string) => setParams({ date: d }, { replace: true });
+  // keep ?mode when the student picks a date
+  const setDate = (d: string) => setParams((prev) => {
+    const p = new URLSearchParams({ date: d });
+    const mode = prev.get('mode');
+    if (mode) p.set('mode', mode);
+    return p;
+  }, { replace: true });
   const setTime = useCallback((t: string | null) => setParams((prev) => {
     const p = new URLSearchParams(prev);
     if (t) p.set('time', t); else p.delete('time');
@@ -298,10 +308,22 @@ export function Book() {
   }, { replace: true }), [setParams, date]);
   const ready = !!date && !!time && me.credits > 0;
   const minutes = useStudio().data?.lessonMinutes ?? 60;
+  const mode = params.get('mode') ?? (me.fixedSlot ? 'fixed' : 'free');
+  const setMode = (m: 'free' | 'fixed') => setParams({ mode: m }, { replace: true });
 
   return (
     <>
       <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} back />
+      <div className="bk-mode" role="tablist" aria-label="預約方式">
+        <button role="tab" aria-selected={mode === 'free'} aria-controls="bk-panel" onClick={() => setMode('free')}>
+          <Icon name="calendar" size={18} /><span><b>自由預約</b><small>每次自己選日期和時間</small></span>
+        </button>
+        <button role="tab" aria-selected={mode === 'fixed'} aria-controls="bk-panel" onClick={() => setMode('fixed')}>
+          <Icon name="repeat" size={18} /><span><b>固定時間</b><small>{me.fixedSlot ? fmtFixedSlot(me.fixedSlot) : '每週同一時間，自動排課'}</small></span>
+        </button>
+      </div>
+      <div id="bk-panel" role="tabpanel">
+      {mode === 'fixed' ? <FixedSchedule me={me} /> : (
       <div className="split">
         <section className="card">
           <SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} onlyFree={onlyFree} setOnlyFree={setOnlyFree} />
@@ -325,6 +347,8 @@ export function Book() {
             </button>
           </div>
         </div>
+      </div>
+      )}
       </div>
       <Outlet />
     </>

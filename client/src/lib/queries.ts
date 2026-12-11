@@ -2,7 +2,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/re
 import { api, ApiError, newIdempotencyKey } from './api';
 import type {
   AlertItem, Availability, BookingSettings, BookResult, DateOverride, CancelResult, ClassType, Consult, ConsultContactType, ConsultTime, Day, Lesson, Me, NotificationPrefs, Overview, Payment, PaymentStatus,
-  Requests, Slot, StudentDetail, StudentSummary, StudioInfo, TeacherProfile, ConsentInput, MyConsents, PrivacyRequest, PrivacyRequestType, PublicReel, Reel, CancellationFee, LessonNote,
+  FixedDayOptions, FixedPick, FixedPreview, FixedRelease, FixedResult, Requests, Slot, StudentDetail, StudentSummary, StudioInfo, TeacherProfile, ConsentInput, MyConsents, PrivacyRequest, PrivacyRequestType, PublicReel, Reel, CancellationFee, LessonNote,
 } from './types';
 
 /**
@@ -94,10 +94,29 @@ export function useCancelLesson() {
     qc.invalidateQueries({ queryKey: qk.me });
     qc.invalidateQueries({ queryKey: ['lessons'] });
     qc.invalidateQueries({ queryKey: ['slots'] });
+    qc.invalidateQueries({ queryKey: ['fixed'] }); // a refunded 固定時間 lesson is rebooked at the end of the run
   };
   const cancel = useMutation({ mutationFn: (id: string) => api.post<CancelResult>(`/api/student/lessons/${id}/cancel`), onSettled: invalidate });
   const undo = (id: string) => api.post<void>(`/api/student/lessons/${id}/undo-cancel`).finally(invalidate);
   return { cancel, undo };
+}
+
+/* ---------- 固定時間 ---------- */
+export const useFixedOptions = (enabled = true) =>
+  useQuery({ queryKey: ['fixed', 'options'], queryFn: ({ signal }) => api.get<FixedDayOptions[]>('/api/student/fixed/options', signal), enabled });
+
+export const useFixedPreview = (pick: FixedPick | null) =>
+  useQuery({ queryKey: ['fixed', 'preview', pick?.weekday, pick?.time], queryFn: () => api.post<FixedPreview>('/api/student/fixed/preview', pick), enabled: !!pick });
+
+export function useFixedSlot() {
+  const qc = useQueryClient();
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: qk.me });
+    for (const key of ['lessons', 'slots', 'days', 'fixed']) qc.invalidateQueries({ queryKey: [key] });
+  };
+  const save = useMutation({ mutationFn: (pick: FixedPick) => api.put<FixedResult>('/api/student/fixed', pick), onSettled: invalidate });
+  const clear = useMutation({ mutationFn: (release: boolean) => api.del<FixedRelease>(`/api/student/fixed?release=${release}`), onSettled: invalidate });
+  return { save, clear };
 }
 
 export function useAskMove() {

@@ -34,6 +34,10 @@ public class User
     /// <summary>Sessions not yet booked. DB check keeps it ≥ 0.</summary>
     public int Credits { get; set; }
     public int PackageSize { get; set; }
+    /// <summary>固定時間: the weekly slot (0 = Sunday) the student chose; new credits are booked into it automatically. Null = 自由預約.</summary>
+    public int? FixedWeekday { get; set; }
+    public TimeOnly? FixedTime { get; set; }
+    public DateOnly? FixedSince { get; set; }
     /// <summary>Student class type set by Iris: Private = 一對一, Group = 團體課, Trial = 單堂課 (same labels as lessons). New sign-ups start as Trial.</summary>
     public LessonType ClassType { get; set; } = LessonType.Trial;
     /// <summary>Iris confirmed a completed consultation or interview. Required for the one-time single lesson.</summary>
@@ -127,6 +131,12 @@ public class Lesson
     public bool Refunded { get; set; }
     public bool CancelledByTeacher { get; set; }
     public bool CancelledByReport { get; set; }
+    /// <summary>Booked by the student's 固定時間 rather than picked one by one.</summary>
+    public bool Fixed { get; set; }
+    /// <summary>Booked automatically when this payment was confirmed, so undoing the confirmation removes it again.</summary>
+    public Guid? FromPaymentId { get; set; }
+    /// <summary>The 固定時間 lesson booked to replace this one when it was cancelled, so undo-cancel can remove it again.</summary>
+    public Guid? ReplacedById { get; set; }
     public List<LessonReport> Reports { get; set; } = [];
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

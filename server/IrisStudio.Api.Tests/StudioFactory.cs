@@ -183,10 +183,10 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
             DELETE FROM [EmailMessages]; DELETE FROM [AuthTokens];
             DELETE FROM [Alerts]; DELETE FROM [ChangeRequests]; DELETE FROM [CreditLogs];
             DELETE FROM [IdempotencyRecords]; DELETE FROM [ConsentRecords]; DELETE FROM [PrivacyRequests];
-            DELETE FROM [Lessons]; DELETE FROM [Payments]; DELETE FROM [Users]; DELETE FROM [Consults];
+            DELETE FROM [LessonNotes]; DELETE FROM [Lessons]; DELETE FROM [Payments]; DELETE FROM [Users]; DELETE FROM [Consults];
             DELETE FROM [BookingSettings]; DELETE FROM [WeeklyAvailability]; DELETE FROM [DateOverrides]; DELETE FROM [InstagramReels];
             """ : """
-            TRUNCATE "EmailMessages", "AuthTokens", "Alerts", "ChangeRequests", "CreditLogs", "IdempotencyRecords", "ConsentRecords", "PrivacyRequests", "Lessons", "Payments", "Users", "Consults", "BookingSettings", "WeeklyAvailability", "DateOverrides", "InstagramReels" CASCADE
+            TRUNCATE "EmailMessages", "AuthTokens", "Alerts", "ChangeRequests", "CreditLogs", "IdempotencyRecords", "ConsentRecords", "PrivacyRequests", "LessonNotes", "Lessons", "Payments", "Users", "Consults", "BookingSettings", "WeeklyAvailability", "DateOverrides", "InstagramReels" CASCADE
             """));
         await Seed.RunAsync(Services, false);
     }

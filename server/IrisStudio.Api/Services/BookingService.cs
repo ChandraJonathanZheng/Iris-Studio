@@ -121,7 +121,7 @@ public partial class BookingService(AppDbContext db, StudioClock clock, AlertSer
     }
 
     // ---------- cancel + undo ----------
-    public Task<(bool refunded, int creditsLeft)> CancelAsync(Guid lessonId, Guid? studentId, CancellationToken ct) => InTx(async () =>
+    public Task<(bool refunded, int creditsLeft, Lesson? rebooked)> CancelAsync(Guid lessonId, Guid? studentId, CancellationToken ct) => InTx(async () =>
     {
         var l = await db.Lessons.Include(x => x.Student).FirstOrDefaultAsync(x => x.Id == lessonId && (studentId == null || x.StudentId == studentId), ct)
             ?? throw new BizException(404, "not_found", "找不到這堂課。");
@@ -150,8 +150,11 @@ public partial class BookingService(AppDbContext db, StudioClock clock, AlertSer
         cancelled["credits"] = l.Student.Credits.ToString();
         // source cancel:{id}: undo-cancel drops it, and the send-time guard checks the lesson is still cancelled
         await alerts.EmailAsync(l.Student, "booking-cancelled", cancelled, $"cancelled:{l.Id}", $"cancel:{l.Id}", ct: ct);
+        // 固定時間: the refunded credit goes straight to the end of the run (never back into the slot just cancelled)
+        var rebooked = refund && !byTeacher && l.Fixed ? (await ExtendFixedAsync(l.Student, null, l.Date, ct)).FirstOrDefault() : null;
+        l.ReplacedById = rebooked?.Id;
         await db.SaveChangesAsync(ct);
-        return (refund, l.Student.Credits);
+        return (refund, l.Student.Credits, rebooked);
     }, ct);
 
     public Task<bool> UndoCancelAsync(Guid lessonId, Guid? studentId, CancellationToken ct) => InTx(async () =>
@@ -164,6 +167,14 @@ public partial class BookingService(AppDbContext db, StudioClock clock, AlertSer
         if (l.CancelledByTeacher != (studentId is null)) throw new BizException(403, "forbidden", "只能復原自己的取消。");
         if (clock.IsPast(l.Date, l.Time)) throw new BizException(409, "started", "課程已開始，無法復原。");
         if (await IsTakenAsync(l.Date, l.Time, l.Id, ct, l.DurationMinutes)) throw new BizException(409, "slot_taken", "這個時段已經被別人預約了。");
+        // the 固定時間 lesson booked in its place goes again, and its credit with it
+        if (l.ReplacedById is { } replacedBy && await db.Lessons.FirstOrDefaultAsync(x => x.Id == replacedBy && x.Status == LessonStatus.Booked, ct) is { } replacement)
+        {
+            db.Lessons.Remove(replacement);
+            l.Student.Credits += 1;
+            db.CreditLogs.Add(new CreditLog { StudentId = l.StudentId, Delta = 1, Reason = $"undo-cancel:{replacement.Id}", CreatedAtUtc = clock.UtcNow });
+        }
+        l.ReplacedById = null;
         if (l.Refunded)
         {
             if (l.Student.Credits < 1) throw new BizException(409, "no_credits", "堂數已經被用掉，無法復原。");
@@ -354,7 +365,10 @@ public partial class BookingService(AppDbContext db, StudioClock clock, AlertSer
             p.PreviousPackageSize = p.Student.PackageSize;
             p.Student.PackageSize = p.PackageSize;
             db.CreditLogs.Add(new CreditLog { StudentId = p.StudentId, Delta = p.PackageSize, Reason = $"payment:{p.Id}", ByUserId = byUserId, CreatedAtUtc = clock.UtcNow });
-            alerts.Add(p.StudentId, AlertKind.Payment, "付款已確認", $"{p.PackageSize} 堂已加入，現在剩餘 {p.Student.Credits} 堂。", $"pay:{p.Id}");
+            var fixedLessons = await ExtendFixedAsync(p.Student, p.Id, null, ct);
+            alerts.Add(p.StudentId, AlertKind.Payment, "付款已確認", fixedLessons.Count > 0
+                ? $"{p.PackageSize} 堂已加入，並已自動排在每週{"日一二三四五六"[p.Student.FixedWeekday!.Value]} {p.Student.FixedTime:HH\\:mm}（{fixedLessons[0].Date:MM-dd} 起，共 {fixedLessons.Count} 堂）。{(p.Student.Credits > 0 ? $"還有 {p.Student.Credits} 堂沒排到，可以自己預約。" : "")}"
+                : $"{p.PackageSize} 堂已加入，現在剩餘 {p.Student.Credits} 堂。", $"pay:{p.Id}");
             await alerts.EmailAsync(p.Student, "payment-confirmed", new()
             {
                 ["packageName"] = EmailFormat.Package(p), ["amount"] = EmailFormat.Money(p.Amount), ["creditsAdded"] = p.PackageSize.ToString(), ["credits"] = p.Student.Credits.ToString(),
@@ -395,6 +409,11 @@ public partial class BookingService(AppDbContext db, StudioClock clock, AlertSer
             throw new BizException(409, "trial_not_available", "已有另一張單堂課收據，無法復原。");
         if (p.Status == PaymentStatus.Confirmed)
         {
+            // lessons this confirmation booked into the 固定時間 go first, so their credits count again
+            var autoBooked = await db.Lessons.Where(l => l.FromPaymentId == p.Id && l.Status == LessonStatus.Booked).ToListAsync(ct);
+            db.Lessons.RemoveRange(autoBooked);
+            foreach (var l in autoBooked) db.CreditLogs.Add(new CreditLog { StudentId = p.StudentId, Delta = 1, Reason = $"release-fixed:{l.Id}", ByUserId = byUserId, CreatedAtUtc = clock.UtcNow });
+            p.Student.Credits += autoBooked.Count;
             if (p.Student.Credits < p.PackageSize) throw new BizException(409, "credits_used", "學生已經用了部分堂數，無法復原。");
             p.Student.Credits -= p.PackageSize;
             p.Student.PackageSize = await db.Payments.Where(x => x.StudentId == p.StudentId && x.Id != p.Id && x.Status == PaymentStatus.Confirmed)

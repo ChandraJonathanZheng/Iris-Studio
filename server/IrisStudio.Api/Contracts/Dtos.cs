@@ -8,11 +8,13 @@ namespace IrisStudio.Api.Contracts;
 
 public record MeDto(Guid Id, string Name, string Role, string Status, string? Email, string? Phone, string? LineId, bool LineLinked,
     string? VoiceType, string? Goal, string? Grade, string? AvatarUrl, int Credits, int Booked, int Attended, int PackageSize, int UnreadAlerts,
-    string ClassType, bool TrialAvailable, bool EmailVerified, bool EmailUpdates, bool EmailReminders);
+    string ClassType, bool TrialAvailable, bool EmailVerified, bool EmailUpdates, bool EmailReminders, FixedSlotDto? FixedSlot = null);
+/// <summary>固定時間: Weekday 0 = Sunday, like JavaScript.</summary>
+public record FixedSlotDto(int Weekday, string Time, string Since);
 
 public record ChangeInfoDto(Guid Id, string ToDate, string ToTime, string Reason, string By);
 public record LessonDto(Guid Id, string Date, string Time, string Status, string Type, int Minutes, string Room, Guid StudentId, string StudentName, ChangeInfoDto? Change, bool CancelledByReport, ReportInfoDto? Report,
-    string? NoteKind = null);
+    string? NoteKind = null, bool Fixed = false);
 /// <summary>課堂筆記 (teacher-only). Text → Html; Image → ImageUrl (+ blurred Lqip while it loads).</summary>
 public record LessonNoteDto(Guid LessonId, Guid StudentId, string Kind, string? Html, string? ImageUrl, string? FileName, string? Lqip, int? Width, int? Height, DateTime UpdatedAt);
 public record DayDto(string Date, string State);
@@ -46,7 +48,17 @@ public record TeacherProfileDto(string Name, string? Email, bool EmailVerified, 
 public record TeacherProfileRequest(string Name, string? LineId, bool LineIdPublic, string Status, string? StatusLabel, string? StatusMessage);
 public record ChangeEmailRequest(string Email, string Password);
 public record BookResultDto(LessonDto Lesson, int CreditsLeft);
-public record CancelResultDto(bool Refunded, int CreditsLeft, DateTime UndoUntil);
+/// <summary>Rebooked: the 固定時間 lesson added at the end of the run because the cancelled one gave its credit back.</summary>
+public record CancelResultDto(bool Refunded, int CreditsLeft, DateTime UndoUntil, NextLessonDto? Rebooked = null);
+
+// 固定時間
+public record FixedRequest(int Weekday, string Time);
+public record FixedTimeDto(string Time, int FreeWeeks, int Weeks);
+public record FixedDayDto(int Weekday, FixedTimeDto[] Times);
+public record FixedSkipDto(string Date, string Reason);
+public record FixedPreviewDto(NextLessonDto[] Lessons, FixedSkipDto[] Skipped, int Short, NextLessonDto[] Kept, int Credits);
+public record FixedResultDto(int Booked, FixedSkipDto[] Skipped, int CreditsLeft, FixedSlotDto FixedSlot);
+public record FixedReleaseDto(int Released, int CreditsLeft);
 public record CreditsDto(int Credits);
 public record CreditAdjustmentDto(int Credits, Guid Id, DateTime UndoUntil);
 
@@ -97,7 +109,7 @@ public static class Map
     public static LessonDto Lesson(Lesson l, string room, ChangeRequest? open, string? noteKind = null) => new(
         l.Id, D(l.Date), T(l.Time), l.Status.ToString(), l.Type.Camel(), l.DurationMinutes, room, l.StudentId, l.Student?.Name ?? "",
         open is null ? null : new ChangeInfoDto(open.Id, D(open.ToDate), T(open.ToTime), open.Reason, open.ProposedBy.Camel()), l.CancelledByReport,
-        l.Reports.Where(r => r.Status != ReportStatus.Withdrawn).Select(r => new ReportInfoDto(r.Id, r.Status.ToString(), r.Reason, r.DeclineReason, r.FeeWaived, r.Fee?.Amount ?? 0)).FirstOrDefault(), noteKind);
+        l.Reports.Where(r => r.Status != ReportStatus.Withdrawn).Select(r => new ReportInfoDto(r.Id, r.Status.ToString(), r.Reason, r.DeclineReason, r.FeeWaived, r.Fee?.Amount ?? 0)).FirstOrDefault(), noteKind, l.Fixed);
 
     public static PaymentDto Payment(Payment p) => new(p.Id, p.StudentId, p.Student?.Name ?? "", p.PackageSize, p.Amount, p.Status.ToString(),
         DateTime.SpecifyKind(p.UploadedAtUtc, DateTimeKind.Utc), p.Note, p.RejectReason, $"/api/receipts/{p.Id}", p.Lqip, p.IsTrial, p.FeeAmount, p.Amount - p.FeeAmount);

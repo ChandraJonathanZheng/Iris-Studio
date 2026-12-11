@@ -95,9 +95,29 @@ public static class StudentEndpoints
 
         s.MapPost("/lessons/{id:guid}/cancel", async (Guid id, HttpContext http, BookingService booking, StudioClock clock, IOptions<StudioOptions> o, CancellationToken ct) =>
         {
-            var (refunded, left) = await booking.CancelAsync(id, http.User.UserId(), ct);
-            return TypedResults.Ok(new CancelResultDto(refunded, left, clock.UtcNow.Add(o.Value.UndoWindow)));
+            var (refunded, left, rebooked) = await booking.CancelAsync(id, http.User.UserId(), ct);
+            return TypedResults.Ok(new CancelResultDto(refunded, left, clock.UtcNow.Add(o.Value.UndoWindow),
+                rebooked is null ? null : new NextLessonDto(Map.D(rebooked.Date), Map.T(rebooked.Time))));
         });
+
+        // ---------- 固定時間 (fixed weekly slot) ----------
+        s.MapGet("/fixed/options", async (HttpContext http, BookingService booking, CancellationToken ct) =>
+            TypedResults.Ok(await booking.FixedOptionsAsync(http.User.UserId(), ct)));
+
+        s.MapPost("/fixed/preview", async (FixedRequest r, HttpContext http, BookingService booking, CancellationToken ct) =>
+        {
+            if (r.Weekday is < 0 or > 6 || !TimeOnly.TryParseExact(r.Time, "HH:mm", out var t)) return Problems.Of(400, "validation", "請選擇星期和時間");
+            return Results.Ok(await booking.FixedPreviewAsync(http.User.UserId(), r.Weekday, t, ct));
+        });
+
+        s.MapPut("/fixed", async (FixedRequest r, HttpContext http, BookingService booking, CancellationToken ct) =>
+        {
+            if (r.Weekday is < 0 or > 6 || !TimeOnly.TryParseExact(r.Time, "HH:mm", out var t)) return Problems.Of(400, "validation", "請選擇星期和時間");
+            return Results.Ok(await booking.SetFixedAsync(http.User.UserId(), r.Weekday, t, ct));
+        }).AddEndpointFilter<IdempotencyFilter>();
+
+        s.MapDelete("/fixed", async (bool? release, HttpContext http, BookingService booking, CancellationToken ct) =>
+            TypedResults.Ok(await booking.ClearFixedAsync(http.User.UserId(), release == true, ct)));
 
         s.MapPost("/lessons/{id:guid}/undo-cancel", async (Guid id, HttpContext http, BookingService booking, CancellationToken ct) =>
         {

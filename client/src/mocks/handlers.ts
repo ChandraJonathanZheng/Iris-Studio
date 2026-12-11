@@ -4,6 +4,7 @@ import { passwordOk } from '../lib/password';
 import { delay, http, HttpResponse } from 'msw';
 import { addDays, compareSlot, fmtSlot, studioToday } from '../lib/date';
 import { cleanNoteHtml, noteHtmlText } from '../lib/noteHtml';
+import { extendFixed, fixedLessons, fixedOptions, fixedPreview, releaseFixed, setFixed } from './fixed';
 import { rangeProblems, slotTimesFor, toMin } from '../lib/availability';
 import type { Availability, Consult, Me, Overview, StudentDetail, StudentSummary } from '../lib/types';
 import {
@@ -60,6 +61,7 @@ function meDto(u: MUser): Me {
     unreadAlerts: db.alerts.filter((a) => a.userId === u.id && !a.read && a.sendAfter <= Date.now()).length,
     classType: u.classType ?? 'private', trialAvailable: trialAvailable(u),
     emailVerified: u.emailVerified ?? false, emailUpdates: u.emailUpdates ?? true, emailReminders: u.emailReminders ?? true,
+    fixedSlot: u.fixedSlot ?? null,
   };
 }
 const consultDto = (c: MConsult): Consult => ({ ...c, scheduledDate: c.scheduledDate ?? null, scheduledTime: c.scheduledTime ?? null, scheduleNote: c.scheduleNote ?? null });
@@ -352,7 +354,38 @@ export const handlers = [
     l.status = 'Cancelled'; l.cancelledAt = Date.now(); l.refunded = refunded;
     if (refunded) { r.u.credits += 1; dropQueuedAlerts(`auto-remind:${l.id}`); }
     db.changes.filter((c) => c.lessonId === l.id && c.status === 'Open').forEach((c) => (c.status = 'Withdrawn'));
-    return HttpResponse.json({ refunded, creditsLeft: r.u.credits, undoUntil: new Date(Date.now() + UNDO_MS).toISOString() });
+    const rebooked = refunded && l.fixed ? extendFixed(r.u, undefined, l.date)[0] : undefined;
+    l.replacedBy = rebooked?.id;
+    return HttpResponse.json({ refunded, creditsLeft: r.u.credits, undoUntil: new Date(Date.now() + UNDO_MS).toISOString(), rebooked: rebooked ? { date: rebooked.date, time: rebooked.time } : null });
+  }),
+  // ---------- 固定時間 ----------
+  http.get('/api/student/fixed/options', async () => {
+    await lag();
+    const r = requireUser('Student'); if (r.err) return r.err;
+    return HttpResponse.json(fixedOptions(r.u));
+  }),
+  http.post('/api/student/fixed/preview', async ({ request }) => {
+    await lag();
+    const r = requireUser('Student'); if (r.err) return r.err;
+    const b = (await request.json()) as { weekday: number; time: string };
+    return HttpResponse.json(fixedPreview(r.u, b.weekday, b.time));
+  }),
+  http.put('/api/student/fixed', async ({ request }) => {
+    await delay(600);
+    const r = requireUser('Student'); if (r.err) return r.err;
+    const b = (await request.json()) as { weekday: number; time: string };
+    if (!fixedOptions(r.u)[b.weekday]?.times.some((t) => t.time === b.time)) return problem(400, '這不是 Iris 開放的時段。', 'invalid_slot');
+    return HttpResponse.json(setFixed(r.u, b.weekday, b.time));
+  }),
+  http.delete('/api/student/fixed', async ({ request }) => {
+    await delay(500);
+    const r = requireUser('Student'); if (r.err) return r.err;
+    const release = new URL(request.url).searchParams.get('release') === 'true';
+    const { mine, movable } = fixedLessons(r.u);
+    if (release) releaseFixed(r.u, movable);
+    mine.filter((l) => db.lessons.includes(l)).forEach((l) => { l.fixed = false; });
+    r.u.fixedSlot = null;
+    return HttpResponse.json({ released: release ? movable.length : 0, creditsLeft: r.u.credits });
   }),
   http.post('/api/student/lessons/:id/undo-cancel', async ({ params }) => {
     await lag();
@@ -360,6 +393,9 @@ export const handlers = [
     const l = db.lessons.find((x) => x.id === params.id && x.studentId === r.u.id);
     if (!l || l.status !== 'Cancelled' || !l.cancelledAt || Date.now() - l.cancelledAt > UNDO_MS) return problem(409, '已超過可以復原的時間。', 'undo_expired');
     if (isTaken(l.date, l.time)) return problem(409, '這個時段已經被別人預約了。', 'slot_taken');
+    const replacement = l.replacedBy && db.lessons.find((x) => x.id === l.replacedBy && x.status === 'Booked');
+    if (replacement) releaseFixed(r.u, [replacement]);
+    l.replacedBy = undefined;
     if (l.refunded) r.u.credits -= 1;
     l.status = 'Booked'; l.cancelledAt = undefined;
     return new HttpResponse(null, { status: 204 });
@@ -778,7 +814,11 @@ export const handlers = [
       const s = userById(p.studentId)!;
       if (params.action === 'undo') {
         if (!p.decidedAt || Date.now() - p.decidedAt > UNDO_MS) return problem(409, '已超過可以復原的時間。', 'undo_expired');
-        if (p.status === 'Confirmed') { if (s.credits < p.packageSize) return problem(409, '學生已經用了部分堂數，無法復原。'); s.credits -= p.packageSize; }
+        if (p.status === 'Confirmed') {
+          releaseFixed(s, db.lessons.filter((l) => l.fromPayment === p.id && l.status === 'Booked'));
+          if (s.credits < p.packageSize) return problem(409, '學生已經用了部分堂數，無法復原。');
+          s.credits -= p.packageSize;
+        }
         p.status = 'Pending'; p.rejectReason = null; p.decidedAt = undefined; dropQueuedAlerts(`pay:${p.id}`);
         db.fees.filter((f) => (p.feeIds ?? []).includes(f.id)).forEach((f) => { f.status = 'Billed'; f.paymentId = p.id; });
         return new HttpResponse(null, { status: 204 });
@@ -788,7 +828,10 @@ export const handlers = [
       if (params.action === 'confirm') {
         p.status = 'Confirmed'; s.credits += p.packageSize; s.packageSize = p.packageSize;
         db.fees.filter((f) => f.paymentId === p.id).forEach((f) => { f.status = 'Paid'; });
-        addAlert(s.id, 'payment', '付款已確認', `${p.packageSize} 堂已加入，現在剩餘 ${s.credits} 堂。`, `pay:${p.id}`);
+        const fixed = extendFixed(s, p.id);
+        addAlert(s.id, 'payment', '付款已確認', fixed.length && s.fixedSlot
+          ? `${p.packageSize} 堂已加入，並已自動排在每週${'日一二三四五六'[s.fixedSlot.weekday]} ${s.fixedSlot.time}（${fixed[0].date.slice(5)} 起，共 ${fixed.length} 堂）。${s.credits ? `還有 ${s.credits} 堂沒排到，可以自己預約。` : ''}`
+          : `${p.packageSize} 堂已加入，現在剩餘 ${s.credits} 堂。`, `pay:${p.id}`);
       } else {
         if (!reason?.trim()) return problem(400, '請填寫退回原因。', 'validation');
         p.status = 'Rejected'; p.rejectReason = reason;

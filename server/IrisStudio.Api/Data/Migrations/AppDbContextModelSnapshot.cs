@@ -590,8 +590,17 @@ namespace IrisStudio.Api.Data.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Fixed")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("FromPaymentId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("Refunded")
                         .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -904,6 +913,15 @@ namespace IrisStudio.Api.Data.Migrations
 
                     b.Property<bool>("EmailVerified")
                         .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("FixedSince")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("FixedTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int?>("FixedWeekday")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Goal")
                         .HasColumnType("text");
