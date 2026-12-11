@@ -13,7 +13,7 @@ import type { Lesson, PrivacyRequestType, TeacherProfile, TeacherStatus } from '
 import { SaveButton } from '../components/motion';
 import { NoteButton, RecentPayments, TodayTimeline } from '../components/HomeBlocks';
 import { LessonNoteDialog } from '../components/LessonNoteDialog';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useCurrentUser } from '../components/Shell';
 import { statusText, TEACHER_STATUS_LABEL, TeacherStatusCard } from '../components/TeacherStatus';
@@ -92,12 +92,14 @@ export function TeacherHome() {
           <section className="card th-card th-today" aria-labelledby="th-today-h">
             <div className="th-sec-head">
               <h2 className="th-h4" id="th-today-h">今天的課</h2>
-              <Link to="/teacher/calendar" className="th-more" viewTransition>查看完整行事曆</Link>
+              <Link to="/teacher/calendar" className="th-more" viewTransition>行事曆</Link>
             </div>
+            <hr className="th-card-rule" />
             {overview.data.today.length ? <TodayTimeline lessons={overview.data.today} /> : <p className="caption">今天沒有課。</p>}
           </section>
           <section className="card th-card th-pay" aria-labelledby="th-pay-h">
             <div className="th-sec-head"><h2 className="th-h4" id="th-pay-h">最近付款記錄</h2></div>
+            <hr className="th-card-rule" />
             {payments.isPending ? <ListSkeleton rows={3} /> : payments.isError ? <ErrorCard error={payments.error} retry={payments.refetch} />
               : <RecentPayments payments={payments.data} students={students.data ?? []} />}
           </section>
@@ -277,10 +279,9 @@ export function TeacherMore() {
   const studio = useStudio();
   const logout = useLogout();
   const navigate = useNavigate();
-  const row = (to: string, icon: IconName, title: string, sub: string) => (
+  const row = (to: string, title: string, sub?: string) => (
     <Link to={to} className="mo-row" viewTransition>
-      <span className="mo-ic" aria-hidden="true"><Icon name={icon} size={20} /></span>
-      <span className="mo-body"><span className="mo-t">{title}</span><span className="mo-s">{sub}</span></span>
+      <span className="mo-body"><span className="mo-t">{title}</span>{sub && <span className="mo-s">{sub}</span>}</span>
       <Icon name="chev" size={18} />
     </Link>
   );
@@ -290,22 +291,21 @@ export function TeacherMore() {
       <PageHead title="更多" />
       <Link to="/teacher/profile" className="mo-me mo-list" viewTransition>
         <span className="avatar">{teacher?.avatarUrl ? <img src={teacher.avatarUrl} alt="" /> : initialOf(me.name)}</span>
-        <span className="mo-body"><span className="mo-t">{me.name}</span><span className="mo-s">教師個人資料 · 狀態：{teacher ? statusText(teacher) : '…'}</span></span>
+        <span className="mo-body"><span className="mo-t">{me.name}</span><span className="mo-s">狀態：{teacher ? statusText(teacher) : '…'}</span></span>
         <Icon name="chev" size={18} />
       </Link>
       <section className="mo-list" aria-label="工作室">
-        {row('/teacher/availability', 'clock', '可預約時段', '每週時段、特殊日期')}
-        {row('/teacher/more/packages', 'receipt', '課程方案', '堂數與價格')}
-        {row('/teacher/availability?tab=settings', 'gear', '設定', '每堂課時長、課程間隔、可提前預約')}
-        {row('/teacher/reels', 'play', '網站精彩片段', '首頁的 Instagram Reels，最多 8 支')}
+        {row('/teacher/availability', '可預約時段')}
+        {row('/teacher/more/packages', '課程方案')}
+        {row('/teacher/availability?tab=settings', '設定', '每堂課時長、課程間隔、可提前預約')}
+        {row('/teacher/reels', '網站精彩片段', '首頁的 Instagram Reels，最多 8 支')}
       </section>
       <section className="mo-list" aria-label="隱私">
-        {row('/teacher/privacy-requests', 'info', '個資權利申請', '查詢、更正、刪除、撤回同意 · 法定期限內回覆')}
-        {row('/legal/privacy', 'eye', '法律與隱私文件', '服務條款、隱私權政策等（草案）')}
+        {row('/teacher/privacy-requests', '個資權利申請')}
+        {row('/legal/privacy', '法律與隱私文件')}
       </section>
       <section className="mo-list" aria-label="帳號">
         <button className="mo-row mo-out" onClick={() => { navigate('/'); logout.mutate(); }}>
-          <span className="mo-ic" aria-hidden="true"><Icon name="logout" size={20} /></span>
           <span className="mo-body"><span className="mo-t">登出</span></span>
         </button>
       </section>

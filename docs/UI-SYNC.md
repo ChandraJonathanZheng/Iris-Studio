@@ -230,8 +230,8 @@ H1 `先聊聊，再決定`. Fields: `名字*（必填）` (`怎麼稱呼你？`)
 ### 4.5 Teacher
 **首頁 `/teacher`** — date line, H1 `晚安，Iris Chen !`, quote line. Then:
 1. `今日待辦` (§3.6).
-2. `今天的課` + link `查看完整行事曆 →`: vertical timeline (time · name · `1 個小時 · 一對一` · status `已上過` / `上課中`), now-line; **課堂筆記 icon column before the status** (§3.7).
-3. `最近付款記錄`: rows (avatar, name, class type, timestamp, `查看收據` opens receipt pop-up) + `查看所有付款記錄 ›`.
+2. `今天的課` card (header + rule) + link `行事曆`: vertical timeline (time · name · `1 個小時 · 一對一` · status `已上過` / `上課中` / `下一堂` / `已預約`); the next lesson in amber, the now-dot in blue (7 Dec demo); **課堂筆記 icon column before the status** (§3.7).
+3. `最近付款記錄` card: rows (avatar, name, class type, upload time `2026 - 12 - 11 04:02:12`, blue `查看收據` opens the receipt pop-up: picture, floating ✕, `name · time` caption) + `所有付款記錄`.
 
 **行事曆** — H1 `行事曆` + link `可預約時段`; month grid with ‹ ›; day list `今天 · 11-14(六) · 4 堂`. Upcoming rows: `改時間` / `取消`. **Past rows: 課堂筆記 icon on the right.** Teacher **cannot book for students** (no booking button anywhere).
 

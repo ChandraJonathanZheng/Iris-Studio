@@ -48,6 +48,13 @@ export function fmtStampMin(isoDateTime: string): string {
   return `${v('year')}-${v('month')}-${v('day')} ${String(Number(v('hour')) % 24).padStart(2, '0')}:${v('minute')}`;
 }
 
+/** 2026 - 11 - 13 22:40:05 — a receipt's upload time, to the second, as the 7 Dec demo shows it */
+export function fmtStampSec(isoDateTime: string): string {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date(isoDateTime));
+  const v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+  return `${v('year')} - ${v('month')} - ${v('day')} ${String(Number(v('hour')) % 24).padStart(2, '0')}:${v('minute')}:${v('second')}`;
+}
+
 /** NT$ 6,200 — thousands separator, no decimals (UI-SYNC §1.1) */
 export function fmtMoney(n: number): string { return `NT$ ${n.toLocaleString('en-US')}`; }
 

@@ -271,7 +271,6 @@ export function SiteFooter() {
           </div>
         </nav>
         <p className="ft-small">© 2026 IRIS Studio. All rights reserved.</p>
-        <p className="ft-small">個人資料保護聯絡窗口：<span className="ft-todo">【待填：正式聯絡信箱】</span></p>
       </div>
     </footer>
   );

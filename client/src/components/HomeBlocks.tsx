@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Icon } from './Icon';
 import { LessonNoteDialog } from './LessonNoteDialog';
 import { BlurImage } from './ui';
-import { CLASS_TYPE_LABEL, fmtDuration, fmtStampMin, initialOf, LESSON_TYPE_LABEL } from '../lib/date';
+import { CLASS_TYPE_LABEL, fmtDuration, fmtStampSec, initialOf, LESSON_TYPE_LABEL } from '../lib/date';
 import type { Lesson, Payment, StudentSummary } from '../lib/types';
 
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -115,20 +115,21 @@ export function RecentPayments({ payments, students }: { payments: Payment[]; st
               <span className="avatar rp-av" aria-hidden="true">{initialOf(p.studentName)}</span>
               <span className="rp-who"><b className="rp-name">{p.studentName}</b><span className="rp-kind">{kind(p)}</span></span>
               <span className="rp-right">
-                <time className="rp-at" dateTime={p.uploadedAt}>{fmtStampMin(p.uploadedAt)}</time>
-                <button type="button" className="rq-link rp-view" aria-haspopup="dialog" aria-label={`查看 ${p.studentName} 的收據`} onClick={() => setOpen(p)}>查看收據</button>
+                <time className="rp-at" dateTime={p.uploadedAt}>{fmtStampSec(p.uploadedAt)}</time>
+                <button type="button" className="rp-view" aria-haspopup="dialog" aria-label={`查看 ${p.studentName} 的收據`} onClick={() => setOpen(p)}>查看收據</button>
               </span>
             </li>
           );
         })}
       </ul>
-      <div className="rp-foot"><Link to="/teacher/payments" className="rp-all" viewTransition>查看所有付款記錄</Link></div>
+      <div className="rp-foot"><Link to="/teacher/payments" className="rp-all" viewTransition>所有付款記錄</Link></div>
       {open && <ReceiptPopup p={open} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
-/** Read-only receipt pop-up (centred modal; ✕ / Esc / backdrop close; focus returns to 查看收據). */
+/** Read-only receipt pop-up, as in the 7 Dec demo: the picture, a floating ✕ and "name · time" under it.
+ *  ✕ / Esc / a click on the shade close it; focus returns to 查看收據. */
 function ReceiptPopup({ p, onClose }: { p: Payment; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -139,20 +140,14 @@ function ReceiptPopup({ p, onClose }: { p: Payment; onClose: () => void }) {
   }, []);
   const close = () => ref.current?.close();
   return (
-    <dialog ref={ref} className="rcpt" aria-labelledby={`rp-t-${p.id}`} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className="rcpt-box">
-        <header className="rcpt-head">
-          <div>
-            <h2 id={`rp-t-${p.id}`}>{p.studentName} 的收據</h2>
-            <p>{fmtStampMin(p.uploadedAt)} 上傳</p>
-          </div>
-          <button className="rcpt-x" aria-label="關閉" onClick={close}><Icon name="x" size={20} /></button>
-        </header>
-        <div className="rcpt-img">
-          {p.receiptUrl
-            ? <BlurImage src={p.receiptUrl} lqip={p.lqip} alt={`${p.studentName} 上傳的轉帳截圖`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-            : <div className="rcpt-none"><Icon name="image" size={40} /><span>（示範資料沒有圖片）</span></div>}
-        </div>
+    <dialog ref={ref} className="rc-dlg" aria-label={`${p.studentName} 的收據`} onClose={onClose}>
+      <div className="rc-shade" onClick={close} />
+      <div className="rc-box">
+        <button type="button" className="rc-x" aria-label="關閉" onClick={close}><Icon name="x" size={20} /></button>
+        {p.receiptUrl
+          ? <BlurImage className="rc-img" src={p.receiptUrl} lqip={p.lqip} alt={`${p.studentName} 上傳的轉帳截圖`} />
+          : <div className="rc-img rcpt-none"><Icon name="image" size={40} /><span>找不到收據圖片。</span></div>}
+        <p className="rc-cap"><b>{p.studentName}</b> · {fmtStampSec(p.uploadedAt)}</p>
       </div>
     </dialog>
   );

@@ -97,7 +97,7 @@ Priorities match `PRD.md` (P0 launch · P1 soon · P2 later).
 
 | # | Feature | Pri | Status | Acceptance criteria |
 |---|---|---|---|---|
-| F1 | Footer | P0 | ✅ | brand + tagline, 服務資訊 / 隱私與權益 (8 links), ©, privacy contact (【待填】) |
+| F1 | Footer | P0 | ✅ | brand + tagline, 服務資訊 / 隱私與權益 (8 links), © |
 | F2 | 7 legal pages | P0 | 🟡 | `/legal/:slug`, versioned, draft banner, placeholders marked, lawyer questions listed |
 | F3 | Sign-up consents | P0 | ✅ | terms required; media + marketing optional, unchecked; minor → guardian fields + guardian checkbox |
 | F4 | Consent log + 同意設定 | P0 | ✅ | append-only records (version, time, scope); student can withdraw any time; history visible |

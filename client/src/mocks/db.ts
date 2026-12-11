@@ -67,6 +67,15 @@ const nowIso = () => new Date().toISOString();
 export const UNDO_MS = 30_000;
 export const ALERT_DELAY_MS = 10_000;
 
+/** The 7 Dec demo's sample receipt: a transfer-success screen with the amount, time and the student's name. */
+function demoReceipt(amount: number, name: string, uploadedAt: string): string {
+  // sv-SE formats as "2026-12-11 04:03:32"; the bank screen uses slashes
+  const at = new Date(uploadedAt).toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }).replace(/-/g, '/');
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960" viewBox="0 0 540 960"><rect width="540" height="960" fill="#F4F6F8"/><rect width="540" height="120" fill="#1F5FAD"/><text x="270" y="74" font-family="sans-serif" font-size="30" fill="#fff" text-anchor="middle" font-weight="700">轉帳成功</text><circle cx="270" cy="230" r="54" fill="#2E9D5B"/><path d="M243 231l19 19 36-38" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="270" y="352" font-family="sans-serif" font-size="56" fill="#1B2430" text-anchor="middle" font-weight="700">NT$ ${amount.toLocaleString('en-US')}</text><rect x="40" y="410" width="460" height="330" rx="18" fill="#fff"/><g font-family="sans-serif" font-size="24" fill="#5B6573"><text x="70" y="470">轉出帳號</text><text x="70" y="540">轉入帳號</text><text x="70" y="610">交易時間</text><text x="70" y="680">備註</text></g><g font-family="sans-serif" font-size="24" fill="#1B2430" text-anchor="end"><text x="470" y="470">***-***-12345</text><text x="470" y="540">Iris Studio</text><text x="470" y="610">${at}</text><text x="470" y="680">${esc(name)} 學費</text></g><text x="270" y="820" font-family="sans-serif" font-size="20" fill="#9AA3AE" text-anchor="middle">示範用收據圖片</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 function seed() {
   const users: MUser[] = [
     { id: 't1', name: 'Iris', role: 'Teacher', status: 'Active', email: 'iris@studio.local', password: 'change-me-now', phone: null, lineId: 'iris.voice', lineLinked: false, voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: nowIso(),
@@ -136,6 +145,8 @@ function seed() {
   if (yesterday) reports.push({ id: 'r1', lessonId: yesterday.id, studentId: 's2', reason: '那天發燒，沒有去上課。', status: 'Open', message: null, waived: false, createdAt: new Date(Date.now() - 3 * 3600_000).toISOString() });
   const fees: MFee[] = [];
   const notes: MNote[] = [];
+  // Demo receipts: a drawn bank-transfer screen, so 查看收據 shows a picture like a real upload would.
+  for (const p of payments) p.receiptUrl = demoReceipt(p.amount, users.find((u) => u.id === p.studentId)?.name ?? '', p.uploadedAt);
   return { users, lessons, changes, alerts, payments, consults, consents, privacyRequests, reels, reports, fees, notes };
 }
 

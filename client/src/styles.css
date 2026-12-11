@@ -6399,10 +6399,6 @@ p.au-next,
 .mo-out .mo-t {
   color: var(--danger);
 }
-.mo-out .mo-ic {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
 .mo-pk {
   list-style: none;
   margin: 0;
@@ -7219,12 +7215,6 @@ p.au-next,
   margin: 16px 0 0;
   font: 400 13.5px/20px var(--font);
   color: var(--muted);
-}
-.ft-small + .ft-small {
-  margin-top: 6px;
-}
-.ft-todo {
-  color: var(--warning);
 }
 @media (max-width: 360px) {
   .ft-cols {
@@ -10212,13 +10202,12 @@ mark.lg-todo {
 .rp-foot {display:flex;justify-content:flex-end;margin-top:8px;padding-top:10px;border-top:1px solid var(--secondary)}
 .rp-all {font:600 14px/20px var(--font);color:var(--text);text-decoration:none}
 .rp-all:hover {text-decoration:underline}
-.th-card.th-today,.th-card.th-pay {background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0}
 .tl-row.is-done .tl-time,.tl-row.is-done .tl-name,.tl-row.is-done .tl-state {color:var(--muted)}
 .tl-row.is-done .tl-meta {color:var(--muted)}
 .tl-row.is-next .tl-time,.tl-row.is-next .tl-name {color:var(--color-accent)}
 .tl-row.is-done .tl-time,.tl-row.is-done .tl-name,.tl-row.is-done .tl-state,.tl-row.is-done .tl-meta {color:var(--muted)}
 .th-card .th-sec-head {align-items:center}
-.th-card .th-h4 {font:400 20px/28px var(--font);color:var(--text);text-decoration:none}
+.th-card .th-h4 {font:900 20px/28px var(--font);color:var(--text);text-decoration:none}
 .th-card-rule {border:0;height:1px;background:var(--secondary);margin:12px -16px 4px;box-shadow:0 2px 3px color-mix(in srgb, var(--color-primary) 8%, transparent)}
 @media (min-width:900px) {
   .th-card-rule {margin-inline:-22px}
@@ -10358,7 +10347,41 @@ mark.lg-todo {
   .kpi2-go,.kpi2-go svg {transition:none}
 }
 /* Taman Pagi: gold is never text on cream → text stays primary, the gold lives in the dot / tint */
-.tl-row.is-next .tl-time, .tl-row.is-next .tl-name, .tl-row.is-next .tl-state, .kpi2-due, .th-todo2-pill:not(.clear) { color: var(--text); }
+.kpi2-due, .th-todo2-pill:not(.clear) { color: var(--text); }
+
+/* 今天的課 / 最近付款記錄 as in the 7 Dec demo: the next lesson in amber, "now" and 查看收據 in blue.
+   The demo is the source of truth here, over the Taman Pagi "no gold text" rule (contrast: #9E5410 on cream ≈ 6:1). */
+:root { --tl-next: #D9822B; --tl-next-ink: #9E5410; --tl-next-soft: #FCEEDD; --tl-now: #2F6FE4; --tl-now-ink: #1F57C3; --tl-now-soft: #E4EDFD; }
+.tl-row.is-next .tl-dot { border-color: var(--tl-next); }
+.tl-row.is-next .tl-time, .tl-row.is-next .tl-name { color: var(--tl-next-ink); }
+.tl-row.is-next .tl-state { background: var(--tl-next-soft); color: var(--tl-next-ink); }
+.tl-now { border-color: var(--tl-now); }
+@keyframes nowGlow {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--tl-now) 14%, transparent), 0 0 4px 2px color-mix(in srgb, var(--tl-now) 22%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tl-now) 18%, transparent), 0 0 12px 4px color-mix(in srgb, var(--tl-now) 46%, transparent); }
+}
+.th-card { background: #FFFDF8; }
+.tl-row.is-live .tl-dot { border-color: var(--tl-now); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tl-now) 16%, transparent); }
+.tl-row.is-live .tl-time, .tl-row.is-live .tl-name { color: var(--tl-now-ink); }
+.tl-row.is-live .tl-state, .tl-row.is-done.is-running .tl-state { background: var(--tl-now-soft); color: var(--tl-now-ink); }
+.rp-view { color: var(--tl-now); }
+.rp-view:hover, .rp-view:focus-visible { color: var(--tl-now-ink); text-shadow: 0 0 8px color-mix(in srgb, var(--tl-now) 55%, transparent), 0 0 16px color-mix(in srgb, var(--tl-now) 35%, transparent); }
+.rp-view:focus-visible { outline-color: var(--tl-now); }
+
+/* receipt pop-up (查看收據): the picture, a floating ✕, "name · time" under it */
+.rc-dlg { border: 0; padding: 0; margin: 0; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: transparent; display: grid; place-items: center; }
+.rc-dlg:not([open]) { display: none; }
+.rc-dlg::backdrop { background: transparent; }
+.rc-shade { position: fixed; inset: 0; background: rgba(26, 49, 34, .5); backdrop-filter: blur(12px); }
+.rc-box { position: relative; z-index: 1; width: min(420px, 100vw - 32px); max-height: calc(100svh - 48px); background: #FFFDF8; border-radius: 22px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 30px 70px rgba(0, 0, 0, .35); animation: rcpt-in .28s cubic-bezier(.3, .7, .4, 1) both; }
+.rc-img { width: 100%; height: min(100svh - 120px, 720px); border-radius: 14px; overflow: hidden; background: #F4F6F8 !important; }
+.rc-img img { width: 100%; height: 100%; object-fit: contain !important; }
+.rc-cap { margin: 0 6px 4px; font: 400 13px/18px var(--font); color: var(--muted); }
+.rc-cap b { color: var(--text); }
+.rc-x { position: absolute; top: -12px; right: -12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #FFFDF8; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); display: grid; place-items: center; cursor: pointer; color: var(--text); }
+.rc-x:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 600px) { .rc-x { top: 8px; right: 8px; } }
+@media (prefers-reduced-motion: reduce) { .rc-box { animation: none; } }
 .ln-err { display: flex; gap: 8px; align-items: flex-start; }
 .ln-err svg { flex: none; margin-top: 1px; }
 .tc-acts .rq-btn { min-height: 44px; }
