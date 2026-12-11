@@ -92,7 +92,7 @@ public static class TeacherProfileEndpoints
             if (u.Email != email) { u.Email = email; u.EmailVerified = false; await tokens.SendVerificationAsync(u, ct); }
             await db.SaveChangesAsync(ct);
             return Results.Ok(Dto(u));
-        });
+        }).RequireRateLimiting("login"); // checks the password: no guessing it with a borrowed session
 
         // Unlink LINE Login. Only when there is still another way in (email + password), or Iris would be locked out.
         // Linking happens through the LINE Login redirect (to add: /api/auth/line?link=1 attaches the sub to the signed-in user).

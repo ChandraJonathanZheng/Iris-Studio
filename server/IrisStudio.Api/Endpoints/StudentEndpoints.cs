@@ -227,7 +227,7 @@ public static class StudentEndpoints
             await db.SaveChangesAsync(ct);
             p.Student = u;
             return Results.Created($"/api/receipts/{p.Id}", Map.Payment(p));
-        }).AddEndpointFilter<IdempotencyFilter>().DisableAntiforgery();
+        }).AddEndpointFilter<IdempotencyFilter>().DisableAntiforgery().RequireRateLimiting("uploads");
 
         // Receipt images: only the uploader or Iris (bank details are private).
         app.MapGet("/api/receipts/{id:guid}", async (Guid id, HttpContext http, AppDbContext db, ReceiptStorage receipts, CancellationToken ct) =>

@@ -56,8 +56,10 @@ public class NetlifyProxyTests(ProxyFactory app) : IClassFixture<ProxyFactory>, 
     public async Task Rate_limits_count_each_visitor_separately_behind_the_proxy()
     {
         // Every request arrives from the same connection (the proxy); only Netlify's client-IP header differs.
+        // A different email each time, so the per-account lock (LoginThrottle) stays out of the way.
+        var attempt = 0;
         async Task<HttpStatusCode> Login(string ip) =>
-            (await Via(Sign(), ip).PostAsJsonAsync("/api/auth/login", new { email = "nobody@test.local", password = "wrong-password" })).StatusCode;
+            (await Via(Sign(), ip).PostAsJsonAsync("/api/auth/login", new { email = $"nobody{++attempt}@test.local", password = "wrong-password" })).StatusCode;
 
         for (var i = 0; i < 10; i++) Assert.Equal(HttpStatusCode.Unauthorized, await Login("203.0.113.7"));
         Assert.Equal(HttpStatusCode.TooManyRequests, await Login("203.0.113.7"));

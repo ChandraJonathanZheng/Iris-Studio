@@ -40,6 +40,7 @@ builder.Services.AddSingleton<JwtSession>();
 builder.Services.Configure<RetentionOptions>(cfg.GetSection("Studio:Retention"));
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddSingleton<PasswordHasher<User>>();
+builder.Services.AddSingleton<LoginThrottle>();
 builder.Services.AddScoped<ReceiptStorage>();
 builder.Services.Configure<NotificationOptions>(cfg.GetSection("Notifications"));
 builder.Services.AddSingleton<ISmtpClientFactory, SmtpClientFactory>();
@@ -175,6 +176,13 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy("password-reset", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // Links opened from email without a login (unsubscribe): stops guessing tokens.
+    o.AddPolicy("links", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // File uploads cost disk and image processing: per account, since the caller is signed in.
+    o.AddPolicy("uploads", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.Identity?.IsAuthenticated == true ? ctx.User.UserId().ToString() : NetlifyProxy.ClientIp(ctx),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
 });
 
 var app = builder.Build();

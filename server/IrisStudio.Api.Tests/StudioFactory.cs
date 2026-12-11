@@ -182,6 +182,7 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task ResetAsync()
     {
         Clock.Reset(); Channel.Attempts.Clear(); Channel.Failing.Clear(); Email.Sent.Clear(); Email.Fail = false;
+        Services.GetRequiredService<LoginThrottle>().Clear();
         await Db(async db => await db.Database.ExecuteSqlRawAsync(db.Database.IsSqlServer() ? """
             DELETE FROM [EmailMessages]; DELETE FROM [AuthTokens];
             DELETE FROM [Alerts]; DELETE FROM [ChangeRequests]; DELETE FROM [CreditLogs];

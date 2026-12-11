@@ -11,6 +11,10 @@ namespace IrisStudio.Api.Endpoints;
 
 public static class PublicAuthEndpoints
 {
+    /// <summary>Checked when an account has no password, so an unknown email costs as much time as a wrong password.</summary>
+    private static readonly User StandIn = new() { Name = "" };
+    private static string? _standInHash;
+
     public static void MapPublicAndAuth(this IEndpointRouteBuilder app)
     {
         var pub = app.MapGroup("/api/public");
@@ -73,7 +77,7 @@ public static class PublicAuthEndpoints
                 await db.SaveChangesAsync(ct);
             }
             return Results.NoContent();
-        });
+        }).RequireRateLimiting("links");
 
         var auth = app.MapGroup("/api");
 
@@ -147,7 +151,7 @@ public static class PublicAuthEndpoints
                 : Problems.Of(400, "invalid_token", "重設連結已失效或已使用過，請重新申請。");
         }).RequireRateLimiting("password-reset");
 
-        auth.MapPost("/auth/reset-password", async (ResetPasswordRequest r, HttpContext http, AppDbContext db, AccountTokens tokens, JwtSession sessions, PasswordHasher<User> hasher, StudioClock clock, CancellationToken ct) =>
+        auth.MapPost("/auth/reset-password", async (ResetPasswordRequest r, HttpContext http, AppDbContext db, AccountTokens tokens, JwtSession sessions, PasswordHasher<User> hasher, StudioClock clock, LoginThrottle throttle, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
             if (PasswordService.RuleProblem(r.Password) is { } rule) return Problems.Of(400, "validation", rule);
@@ -163,18 +167,26 @@ public static class PublicAuthEndpoints
             await tokens.RevokeAsync(u.Id, AuthTokenPurpose.ResetPassword, ct);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
+            if (u.Email is { } resetEmail) throttle.Reset(resetEmail); // the new password works at once, even after a lockout
             sessions.SignOut(http);
             return Results.NoContent();
         }).RequireRateLimiting("password-reset");
 
-        auth.MapPost("/auth/login", async (LoginRequest r, HttpContext http, AppDbContext db, JwtSession sessions, PasswordHasher<User> hasher, CancellationToken ct) =>
+        auth.MapPost("/auth/login", async (LoginRequest r, HttpContext http, AppDbContext db, JwtSession sessions, PasswordHasher<User> hasher, LoginThrottle throttle, CancellationToken ct) =>
         {
             var email = (r.Email ?? "").Trim().ToLowerInvariant();
+            if (throttle.IsLocked(email))
+                return Problems.Of(429, "account_locked", "登入失敗太多次，請 15 分鐘後再試，或使用「忘記密碼」。");
             var u = await db.Users.FirstOrDefaultAsync(x => x.Email == email, ct);
-            // Same message for "no such email" and "wrong password": don't reveal which emails exist.
-            var verified = u?.PasswordHash is null ? PasswordVerificationResult.Failed : hasher.VerifyHashedPassword(u, u.PasswordHash, r.Password ?? "");
-            if (u is null || u.Declined || verified == PasswordVerificationResult.Failed)
+            // Same message, and the same hashing work, for "no such email" and "wrong password": don't reveal which emails exist.
+            var hash = u?.PasswordHash ?? (_standInHash ??= hasher.HashPassword(StandIn, Guid.NewGuid().ToString()));
+            var verified = hasher.VerifyHashedPassword(u ?? StandIn, hash, r.Password ?? "");
+            if (u?.PasswordHash is null || u.Declined || verified == PasswordVerificationResult.Failed)
+            {
+                throttle.Failed(email);
                 return Problems.Of(401, "bad_credentials", "Email 或密碼不正確。");
+            }
+            throttle.Reset(email);
             if (verified == PasswordVerificationResult.SuccessRehashNeeded) { u.PasswordHash = hasher.HashPassword(u, r.Password!); await db.SaveChangesAsync(ct); }
             sessions.SignIn(http, u);
             return Results.Ok(new { u.Id, u.Name, Role = u.Role.ToString(), Status = u.Status.ToString() });
@@ -207,7 +219,18 @@ public static class PublicAuthEndpoints
             return Results.Created("/api/me", new { u.Id, u.Name, Status = u.Status.ToString() });
         }).RequireRateLimiting("login");
 
-        auth.MapPost("/auth/logout", (HttpContext http, JwtSession sessions) => { sessions.SignOut(http); return Results.NoContent(); });
+        // Deleting the cookie is not enough: a copied token would stay valid for its 30 days. Bumping SessionVersion
+        // ends it on the server, which also signs the account out on its other devices.
+        auth.MapPost("/auth/logout", async (HttpContext http, AppDbContext db, JwtSession sessions, CancellationToken ct) =>
+        {
+            if (http.User.Identity?.IsAuthenticated == true)
+            {
+                var id = http.User.UserId();
+                await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionVersion, u => u.SessionVersion + 1), ct);
+            }
+            sessions.SignOut(http);
+            return Results.NoContent();
+        });
 
         // LINE Login: a normal browser navigation (not fetch). The OIDC handler redirects to LINE and back to
         // /api/auth/line/callback; OnTicketReceived (Program.cs) persists the user and issues our application JWT.
