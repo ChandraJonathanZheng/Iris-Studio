@@ -140,7 +140,7 @@ export function SaveButton({ status, label = '儲存', disabled, className = '',
   return (
     <>
       <button {...rest} className={`btn primary save ${className}`} data-phase={phase} disabled={disabled || busy}
-        aria-busy={phase === 'loading' || undefined}>
+        aria-label={label} aria-busy={phase === 'loading' || undefined}>
         <span className="sv-label">{label}</span>
         <span className="sv-dots" aria-hidden="true"><i /><i /><i /></span>
         <span className="sv-done" aria-hidden="true">
