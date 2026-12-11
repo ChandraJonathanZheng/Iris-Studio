@@ -12,11 +12,11 @@ import {
   useAlerts, useAnswerProposal, useAskMove, useBook, useCancelLesson, useDays, useLessonReport, useLessons, useLogout, useMarkAllRead,
   useMyConsents, useMyFees, useMyPayments, useSaveConsents, useStudio, useUpdateProfile, useUploadReceipt, useWithdrawMove,
 } from '../lib/queries';
-import type { AlertKind, ConsentKind, Lesson, Me } from '../lib/types';
+import type { ConsentKind, Lesson, Me } from '../lib/types';
 import { EmailSettings } from '../components/EmailSettings';
 import { FixedSchedule } from './student-fixed';
 import { MovingPill, SaveButton } from '../components/motion';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useCurrentUser } from '../components/Shell';
 import { SlotPicker } from '../components/SlotPicker';
@@ -219,7 +219,7 @@ function QuotaCard({ me, withBook }: { me: Me; withBook?: boolean }) {
             <Link to="/app/book?mode=fixed" className="qc2-fixed" viewTransition><Icon name="repeat" size={15} />{fmtFixedSlot(me.fixedSlot)} · 自動排課</Link>
           )}
           <ul className="qc2-chips" aria-label="堂數狀態">
-            {chips.map((c) => <li key={c.k} className={`qc2-chip ${c.k}`}>{c.k === 'x' && <Icon name="x" size={14} weight="bold" />}{c.label}<b>{c.n}</b></li>)}
+            {chips.map((c) => <li key={c.k} className={`qc2-chip ${c.k}${c.n === 0 ? ' zero' : ''}`}>{c.k === 'x' && <Icon name="x" size={14} weight="bold" />}{c.label}<b>{c.n}</b></li>)}
           </ul>
         </div>
         <div className="qc2-boxes">
@@ -720,8 +720,14 @@ export function QuotaPage() {
           )}
           <div className="field">
             <label htmlFor="rc">匯款證明（JPG、PNG、WEBP，5 MB 以內）</label>
-            <input id="rc" className="input" type="file" accept="image/jpeg,image/png,image/webp" disabled={!canBuy}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)} style={{ paddingTop: 10 }} />
+            {/* the native picker reads "Choose File / No file chosen" in English; key resets it after an upload */}
+            <input id="rc" key={key} className="sr-only rc-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={!canBuy}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            {file ? (
+              <p className="rc-file"><span>{file.name}</span><label htmlFor="rc" className="ln-link">換一張</label></p>
+            ) : (
+              <label htmlFor="rc" className={`ln-drop rc-drop${canBuy ? '' : ' is-off'}`}><Icon name="upload" size={22} /><span className="ln-drop-t">選擇檔案</span></label>
+            )}
           </div>
           <div className="field">
             <label htmlFor="nt">備註（選填）</label>
@@ -739,11 +745,6 @@ export function QuotaPage() {
 }
 
 /* ---------- 通知 ---------- */
-
-const ALERT_ICON: Record<AlertKind, IconName> = {
-  moved: 'repeat', approved: 'repeat', declined: 'repeat', payment: 'receipt', added: 'calendar', welcome: 'sparkle',
-  cancelled: 'calendar', reminder: 'receipt', proposal: 'repeat', report: 'calendar',
-};
 
 export function Alerts() {
   const alerts = useAlerts();
@@ -765,7 +766,6 @@ export function Alerts() {
               {alerts.data.map((a) => (
                 <div className="li" key={a.id} style={{ alignItems: 'flex-start' }}>
                   {a.read ? <span style={{ width: 8 }} aria-hidden="true" /> : <span className="dot-unread" style={{ marginTop: 16 }} role="img" aria-label="未讀" />}
-                  <span className="ico"><Icon name={ALERT_ICON[a.kind] ?? 'bell'} /></span>
                   <div className="grow stack g1">
                     <p className="t" style={{ fontWeight: a.read ? 400 : 600, color: a.read ? 'var(--muted)' : undefined }}>{a.title}</p>
                     <p className="caption" style={{ whiteSpace: 'pre-line' }}>{a.body}</p>

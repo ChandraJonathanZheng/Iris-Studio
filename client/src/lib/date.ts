@@ -102,9 +102,8 @@ export const CONSULT_TIME_LABEL: Record<'weekdayDay' | 'weekdayEvening' | 'weeke
 
 /** "2026.11.12 (四)" — the date line under the student greeting. */
 export function fmtDayLine(iso: string): string { return `${iso.slice(0, 10).replace(/-/g, '.')} (${wd(iso)})`; }
-const EN_WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-/** "Thursday, 16:30" — the big time on the 下一堂課 card. */
-export function fmtWeekdayTime(iso: string, time: string): string { return `${EN_WD[weekday(iso)]}, ${time}`; }
+/** "星期四 16:30" — the big time on the 下一堂課 card (the date box beside it shows the date). */
+export function fmtWeekdayTime(iso: string, time: string): string { return `星期${wd(iso)} ${time}`; }
 /** "11-05 (四) 16:30" — list rows (spaced variant of fmtSlot). */
 export function fmtSlotSpaced(iso: string, time: string): string { return `${iso.slice(5, 10)} (${wd(iso)}) ${time}`; }
 /** "16:30" + 60 min → "17:30" */
