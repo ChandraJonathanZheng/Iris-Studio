@@ -137,7 +137,9 @@ public static class PublicAuthEndpoints
             if (!Input.IsEmail(email)) return Problems.Of(400, "validation", "請填寫正確的 Email。");
             await using var tx = await StudioTransaction.BeginAsync(db, ct);
             var u = await db.Users.FirstOrDefaultAsync(x => x.Email == email, ct);
-            if (u is { Declined: false, PasswordHash: not null } && await tokens.SendResetAsync(u, ct))
+            // Same 202 either way, so the response never tells which emails have an account.
+            if (u is { Declined: false, PasswordHash: not null } ? await tokens.SendResetAsync(u, ct)
+                : u is not null && await tokens.SendLineLoginHintAsync(u, ct))
                 await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Results.Accepted();

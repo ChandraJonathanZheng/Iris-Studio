@@ -124,7 +124,7 @@ sequenceDiagram
 `GET /api/auth/line?returnUrl=…` → LINE OIDC (with `bot_prompt=aggressive`, so LINE asks the user to add the Iris Studio Official Account as a friend — only friends can receive LINE push) → `/api/auth/line/callback` → `OnTicketReceived` finds a user by `LineUserId` (`sub`) or creates a Pending one → issues the same cookie. `returnUrl` must be a same-site relative path (no open redirect). If LINE isn't configured → 503 `line_not_configured`.
 
 ### 4.2b 忘記密碼 / 設定新密碼
-1. `/forgot-password` → `POST /api/auth/forgot-password {email}` → always 200 with the same text (no account enumeration). If an email account exists: old tokens revoked, new 256-bit token (SHA-256 stored, 30 min, single use) → email with `{Studio:PublicUrl}/reset-password?token=…`; max 1 / min / account + IP rate limit; LINE-only accounts get nothing.
+1. `/forgot-password` → `POST /api/auth/forgot-password {email}` → always 200 with the same text (no account enumeration). If an email account exists: old tokens revoked, new 256-bit token (SHA-256 stored, 30 min, single use) → email with `{Studio:PublicUrl}/reset-password?token=…`; max 1 / min / account + IP rate limit; LINE-only accounts get a `password-line-login` email (no link, 請用 LINE 登入; max 1 / 10 min).
 2. `/reset-password` → `GET /api/auth/reset-password/check?token=` (expired/used → 連結已失效 + 重新申請).
 3. `POST /api/auth/reset-password {token, password}` → rule check (≥ 8, upper, lower, digit) + not in the last 3 (`PasswordHistories`) → hash saved, token used, other sessions signed out → /login 「密碼已更新，請用新密碼登入。」
 

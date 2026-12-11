@@ -37,7 +37,7 @@ public sealed class PasswordRecoveryTests(EmailFactory app) : IClassFixture<Emai
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Line_only_accounts_never_receive_a_password_reset_even_with_a_verified_contact_email(bool verified)
+    public async Task Line_only_accounts_get_a_line_login_hint_instead_of_a_reset_link(bool verified)
     {
         await app.Db(async db =>
         {
@@ -52,6 +52,16 @@ public sealed class PasswordRecoveryTests(EmailFactory app) : IClassFixture<Emai
         Assert.Equal(await existing.Content.ReadAsStringAsync(), await unknown.Content.ReadAsStringAsync());
         Assert.False(await app.Db(db => db.AuthTokens.AnyAsync(t => t.Purpose == AuthTokenPurpose.ResetPassword)));
         Assert.False(await app.Db(db => db.EmailMessages.AnyAsync(m => m.Template == "password-reset")));
+
+        // the inbox owner is told to use LINE 登入, once per 10-minute window
+        await client.PostAsJsonAsync("/api/auth/forgot-password", new { email = "line-only@test.local" });
+        var hint = await app.Db(db => db.EmailMessages.AsNoTracking().SingleAsync(m => m.Template == "password-line-login"));
+        Assert.Equal("line-only@test.local", hint.To);
+        await new AlertDispatcher(app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<AlertDispatcher>.Instance).DispatchAsync(default);
+        var sent = app.Email.Sent.Single(m => m.Id == hint.Id);
+        Assert.Contains("LINE 登入", sent.Text);
+        Assert.Contains("https://iris.test/login", sent.Text);
+        Assert.DoesNotContain("token=", sent.Text);
     }
 
     [Fact]

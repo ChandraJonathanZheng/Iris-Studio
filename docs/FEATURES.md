@@ -30,7 +30,7 @@ Priorities match `PRD.md` (P0 launch · P1 soon · P2 later).
 | B4 | Pending screen | P0 | ✅ | 申請已送出 / 等待 Iris 確認 + review icon; auto-enters when approved; 不是 X？切換帳號 |
 | B5 | LINE Login | P0 | 🟡 | OIDC flow coded with `bot_prompt=aggressive` (add-friend prompt on the login screen); needs LINE channel id/secret + OA linked |
 | B7 | Re-apply after decline | — | ⬜ | **Pending decision** |
-| B6 | 忘記密碼 / 設定新密碼 | P0 | 🟡 demo | `/forgot-password`: same answer whether or not the email exists; 256-bit single-use link, **30 min**, SHA-256 stored, newest only, 1 / min / account; `/reset-password`: link checked first (連結已失效 + 重新申請), 新密碼 + 確認新密碼, same checklist + not one of the **last 3** passwords, 確認 → 處理中… (disabled); other sessions signed out; LINE-only accounts excluded. Delivery needs Resend |
+| B6 | 忘記密碼 / 設定新密碼 | P0 | 🟡 demo | `/forgot-password`: same answer whether or not the email exists; 256-bit single-use link, **30 min**, SHA-256 stored, newest only, 1 / min / account; `/reset-password`: link checked first (連結已失效 + 重新申請), 新密碼 + 確認新密碼, same checklist + not one of the **last 3** passwords, 確認 → 處理中… (disabled); other sessions signed out; LINE-only accounts get no link but an email saying 請用 LINE 登入 (max 1 / 10 min). Delivery needs Resend |
 
 ## C. Student app
 

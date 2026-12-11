@@ -97,6 +97,7 @@ public sealed class EmailDelivery(AppDbContext db, StudioClock clock, IEmailSend
             if (u is null || u.Declined) return "no_account";
             if (!string.Equals(u.Email, m.To, StringComparison.OrdinalIgnoreCase)) return "address_changed";
             if (t.Key == "password-reset" && string.IsNullOrWhiteSpace(u.PasswordHash)) return "password_login_unavailable";
+            if (t.Key == "password-line-login" && !string.IsNullOrWhiteSpace(u.PasswordHash)) return "password_set";
             if (t.Preference == EmailPreference.Updates && !u.EmailUpdates) return "preference";
             if (t.Preference == EmailPreference.Reminders && !u.EmailReminders) return "preference";
             if (t.Category == EmailCategory.Marketing)
@@ -213,6 +214,16 @@ public sealed class AccountTokens(AppDbContext db, StudioClock clock, AlertServi
         {
             ["expiresIn"] = $"{options.Value.ResetLinkMinutes} 分鐘", ["resetUrl"] = $"/reset-password?token={raw}", [EmailGuard.TokenId] = token.Id.ToString(),
         }, $"reset:{token.Id}", delay: false, ct: ct);
+        return true;
+    }
+
+    /// <summary>A LINE-only account has no password to reset: tell the inbox owner to use LINE 登入 instead.
+    /// At most one per 10 minutes (the dedupe key is the 10-minute window); caller saves.</summary>
+    public async Task<bool> SendLineLoginHintAsync(User u, CancellationToken ct)
+    {
+        if (u.Declined || string.IsNullOrWhiteSpace(u.Email) || !string.IsNullOrWhiteSpace(u.PasswordHash) || string.IsNullOrWhiteSpace(u.LineUserId)) return false;
+        var window = clock.UtcNow.Ticks / TimeSpan.FromMinutes(10).Ticks;
+        await alerts.EmailAsync(u, "password-line-login", new(), $"line-login-hint:{u.Id}:{window}", delay: false, ct: ct);
         return true;
     }
 

@@ -481,7 +481,7 @@ export function ForgotPassword() {
           </form>
         </>
       )}
-      <p className="au-foot"><Link to="/login" viewTransition>← 回到登入</Link></p>
+      <p className="au-foot"><Link to="/login" viewTransition>回到登入</Link></p>
     </AuthCard>
   );
 }
@@ -555,7 +555,7 @@ export function ResetPassword() {
           <Link to="/forgot-password" className="au-btn primary au-glow">重新申請重設密碼</Link>
         </div>
       )}
-      <p className="au-foot"><Link to="/login" viewTransition>← 回到登入</Link></p>
+      <p className="au-foot"><Link to="/login" viewTransition>回到登入</Link></p>
     </AuthCard>
   );
 }
