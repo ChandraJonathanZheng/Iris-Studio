@@ -43,7 +43,6 @@ function FixedPicker({ me, change, onDone }: { me: Me; change: boolean; onDone: 
   return (
     <div className="split fx">
       <section className="card fx-pick" aria-labelledby="fx-h">
-        <p className="overline">{change ? '換固定時間' : '固定時間'}</p>
         <h2 className="fx-h" id="fx-h">{change ? '換到新的每週時間' : '每週同一個時間上課'}</h2>
         <p className="fx-lead">{change ? '還沒上的固定課（24 小時以後的）會一起搬到新時間。' : `選好星期和時間，系統會把你的 ${me.credits} 堂自動排好；之後買新堂數，也會自動接著排。`}</p>
         <fieldset className="fx-set">
@@ -92,7 +91,6 @@ function FixedPicker({ me, change, onDone }: { me: Me; change: boolean; onDone: 
         <div className="sticky-cta fx-cta">
           {change && <button type="button" className="btn secondary" onClick={onDone} disabled={save.isPending}>取消</button>}
           <button type="button" className="btn primary block" disabled={!pick || !!same || save.isPending || preview.isPending} onClick={submit}>
-            <Icon name="repeat" size={18} />
             {save.isPending ? '排課中…' : pick ? (change ? `換到每週${WD[pick.weekday]} ${pick.time}` : '開始固定上課') : '請選擇星期和時間'}
           </button>
         </div>
@@ -110,7 +108,7 @@ function PreviewList({ pick, p }: { pick: FixedPick; p: FixedPreview }) {
   const last = p.lessons.at(-1);
   return (
     <>
-      <p className="fx-when"><Icon name="repeat" size={20} />每週{WD[pick.weekday]} {pick.time}</p>
+      <p className="fx-when">每週{WD[pick.weekday]} {pick.time}</p>
       {p.credits === 0
         ? <p className="fx-meta">目前沒有堂數。先設定好，<b>買新堂數後會自動排進來</b>。</p>
         : <p className="fx-meta">會排入 <b>{p.lessons.length}</b> 堂{first && last && <> · {first.date.slice(5)} 到 {last.date.slice(5)}</>}</p>}
@@ -148,8 +146,8 @@ function FixedNow({ me, slot, onChange }: { me: Me; slot: FixedSlot; onChange: (
     <div className="split fx">
       <section className="card fx-now" aria-labelledby="fx-now-h">
         <p className="overline">我的固定時間</p>
-        <h2 className="fx-now-t" id="fx-now-h"><span className="fx-now-ic" aria-hidden="true"><Icon name="repeat" size={22} /></span>{fmtFixedSlot(slot)}</h2>
-        <p className="fx-now-sub">自 {slot.since.slice(5)} 起 · 買新堂數後會自動排在這個時間</p>
+        <h2 className="fx-now-t" id="fx-now-h">{fmtFixedSlot(slot)}</h2>
+        <p className="fx-now-sub">買新堂數後會自動排在這個時間</p>
         <dl className="fx-stats">
           <div><dt>已排好</dt><dd>{fixed.length}<small> 堂</small></dd></div>
           <div><dt>還沒排</dt><dd>{me.credits}<small> 堂</small></dd></div>
@@ -157,7 +155,7 @@ function FixedNow({ me, slot, onChange }: { me: Me; slot: FixedSlot; onChange: (
         </dl>
         {me.credits > 0 && <p className="fx-note">有 {me.credits} 堂在半年內排不到這個時間，可以<Link to="/app/book?mode=free">自己預約</Link>。</p>}
         <div className="fx-now-act">
-          <button type="button" className="btn secondary" onClick={onChange}><Icon name="reschedule" size={18} />換固定時間</button>
+          <button type="button" className="btn secondary" onClick={onChange}>換固定時間</button>
           <button type="button" className="btn ghost" onClick={() => setStopping(true)}>改回自由預約</button>
         </div>
       </section>

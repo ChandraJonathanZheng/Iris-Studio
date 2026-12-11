@@ -40,16 +40,14 @@ const fmtLongDate = (d: string) => {
 
 /**
  * 今日待辦 card (UI-SYNC §3.6): title top-left, the → (top-right) is the only link; big number + 待處理 badge; detail line.
- * The card's own icon sits large and faded, decorative only.
  */
-function Kpi({ to, title, icon, n, detail }: { to: string; title: string; icon: IconName; n: number; detail: string }) {
+function Kpi({ to, title, n, detail }: { to: string; title: string; n: number; detail: string }) {
   return (
     <div className={`kpi2${n > 0 ? ' is-due' : ' is-clear'}`}>
       <div className="kpi2-top">
         <h3 className="kpi2-t">{title}</h3>
         <Link to={to} className="kpi2-go" viewTransition aria-label={`前往${title}：${n > 0 ? `${n} 件待處理` : '沒有待處理'}，${detail}`}><Icon name="arrowLong" size={20} /></Link>
       </div>
-      <span className="kpi2-deco" aria-hidden="true"><Icon name={icon} size={60} /></span>
       <p className="kpi2-n"><span className="kpi2-big">{n}</span>{n > 0 && <span className="kpi2-due">待處理</span>}</p>
       <p className="kpi2-d">{detail}</p>
     </div>
@@ -84,17 +82,17 @@ export function TeacherHome() {
               <p className="th-todo2-count">{total ? `${total} 項待處理` : '都處理好了'}</p>
             </div>
             <div className="kpis2">
-              <Kpi to={c.changes || !c.reports ? '/teacher/requests' : '/teacher/requests?tab=reports'} icon="clock" title="學生申請" n={c.changes + c.reports}
+              <Kpi to={c.changes || !c.reports ? '/teacher/requests' : '/teacher/requests?tab=reports'} title="學生申請" n={c.changes + c.reports}
                 detail={c.changes + c.reports ? [c.changes && `改時間 ${c.changes}`, c.reports && `回報 ${c.reports}`].filter(Boolean).join(' · ') : '沒有新的申請'} />
-              <Kpi to="/teacher/payments" icon="receipt" title="待確認收據" n={c.receipts} detail={c.receipts ? `共 ${fmtMoney(c.receiptsAmount)}` : '都已確認'} />
-              <Kpi to="/teacher/requests?tab=apps" icon="user" title="新學生" n={c.applications} detail={c.applications ? '等待你確認帳號' : '沒有新的申請'} />
-              <Kpi to="/teacher/consults" icon="msg" title="諮詢" n={c.consults} detail={c.consults ? '還沒聯絡' : '都已聯絡'} />
+              <Kpi to="/teacher/payments" title="待確認收據" n={c.receipts} detail={c.receipts ? `共 ${fmtMoney(c.receiptsAmount)}` : '都已確認'} />
+              <Kpi to="/teacher/requests?tab=apps" title="新學生" n={c.applications} detail={c.applications ? '等待你確認帳號' : '沒有新的申請'} />
+              <Kpi to="/teacher/consults" title="諮詢" n={c.consults} detail={c.consults ? '還沒聯絡' : '都已聯絡'} />
             </div>
           </section>
           <section className="card th-card th-today" aria-labelledby="th-today-h">
             <div className="th-sec-head">
               <h2 className="th-h4" id="th-today-h">今天的課</h2>
-              <Link to="/teacher/calendar" className="th-more" viewTransition>查看完整行事曆 <span aria-hidden="true">→</span></Link>
+              <Link to="/teacher/calendar" className="th-more" viewTransition>查看完整行事曆</Link>
             </div>
             {overview.data.today.length ? <TodayTimeline lessons={overview.data.today} /> : <p className="caption">今天沒有課。</p>}
           </section>

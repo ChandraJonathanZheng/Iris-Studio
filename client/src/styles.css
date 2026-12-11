@@ -3559,12 +3559,6 @@ input[type=date].input::-webkit-calendar-picker-indicator {
   gap: 24px;
 }
 .lp-eyebrow,
-.lp-over {
-  margin: 0;
-  font: 600 12px/16px var(--font);
-  letter-spacing: .16em;
-  color: var(--lp-sage);
-}
 .lp-h1 {
   margin: 10px 0 0;
   font: 700 34px/42px var(--font);
@@ -3864,11 +3858,6 @@ input[type=date].input::-webkit-calendar-picker-indicator {
 .lp-final .lp-btn {
   margin-top: 22px;
 }
-.lp-cap {
-  margin: 10px 0 0;
-  font: 400 14px/20px var(--font);
-  color: var(--lp-muted);
-}
 .lp-student {
   margin-top: 18px;
 }
@@ -3945,9 +3934,6 @@ input[type=date].input::-webkit-calendar-picker-indicator {
   white-space: nowrap;
 }
 .lp-eyebrow,
-.lp-over {
-  color: var(--primary);
-}
 .au {
   background: var(--ivory);
   align-content: center;
@@ -4293,23 +4279,6 @@ input[type=date].input::-webkit-calendar-picker-indicator {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.au-wait {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--warning-soft);
-  border: 1px solid var(--warning-line);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
-  margin-bottom: 8px;
-}
-.au-kicker {
-  margin: 0;
-  font: 600 13px/18px var(--font);
-  letter-spacing: .08em;
-  color: var(--primary);
-}
 .au-done .au-h1 {
   margin-top: 2px;
 }
@@ -4512,15 +4481,6 @@ p.au-next {
   align-items: center;
   text-align: center;
   padding: 32px 20px;
-}
-.cs-sent-ico {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--secondary);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
 }
 .cs-sent h2 {
   margin: 4px 0 0;
@@ -6089,14 +6049,10 @@ p.au-next,
 .sh-prop {
   border-color: var(--warning-line);
   background: var(--warning-soft);
-  box-shadow: inset 4px 0 var(--warning);
-  padding: 16px 16px 16px 20px;
+  padding: 16px;
   gap: 8px;
 }
 .sh-prop .overline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   color: var(--warning);
 }
 .sh-prop-time {
@@ -7999,15 +7955,6 @@ mark.lg-todo {
   text-align: center;
   gap: 10px;
 }
-.au-sent-ic {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--secondary);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
-}
 .au-sent .au-sub b {
   color: var(--text);
   word-break: break-all;
@@ -8062,10 +8009,6 @@ mark.lg-todo {
   margin: 2px 0 0;
   font: 400 12.5px/18px var(--font);
   color: var(--muted);
-}
-.au-sent .au-sent-ic {
-  align-self: center;
-  margin: 0 auto;
 }
 .lp-intro {
   --lp-head:68px;
@@ -8503,12 +8446,6 @@ mark.lg-todo {
   letter-spacing: .08em;
   color: var(--primary);
 }
-.lp-lead {
-  margin: 14px auto 0;
-  max-width: 40em;
-  font: 400 17px/1.75 var(--font);
-  color: var(--muted);
-}
 .lp-lessons-list {
   list-style: none;
   margin: 40px auto 0;
@@ -8563,9 +8500,6 @@ mark.lg-todo {
 @media (min-width: 900px) {
   .lp-big-h {
     font-size: 56px;
-  }
-  .lp-lead {
-    font-size: 18px;
   }
   .lp-licon {
     width: 88px;
@@ -10355,7 +10289,6 @@ mark.lg-todo {
 .ln-box {width:min(560px,calc(100vw - 32px));gap:14px;font-family:var(--font)}
 .ln-head {display:flex;align-items:flex-start;gap:12px}
 .ln-head > div {flex:1;min-width:0}
-.ln-ic {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--secondary);color:var(--muted);flex:0 0 auto}
 .ln-x {display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
 .ln-x:hover {background:var(--secondary)}
 .ln-mode {border:0;margin:0;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--secondary);border-radius:14px}
@@ -10401,21 +10334,12 @@ mark.lg-todo {
   .tc-card.is-done:has(.tc-note) {grid-template-columns:58px 1fr auto}
 }
 .th-todo2-count {margin:0;flex:none;align-self:center;font:500 14px/20px var(--font);color:var(--muted)}
-.kpi2 {position:relative;overflow:hidden}
-.kpi2-deco {position:absolute;right:20px;top:50%;transform:translateY(-50%);display:grid;color:var(--muted);opacity:.7;pointer-events:none}
-.kpi2-n,.kpi2-d {position:relative;padding-right:72px}
 .kpi2-go {flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-10px -10px -10px 0;border-radius:12px;color:var(--muted);text-decoration:none; transition:background-color .18s ease,color .18s ease}
 .kpi2-go svg {transition:transform .18s ease}
 .kpi2-go:hover {background:var(--secondary);color:var(--text)}
 .kpi2-go:hover svg {transform:translateX(2px)}
 .kpi2-go:active {background:var(--line)}
 .kpi2-go:focus-visible {outline:2px solid var(--muted);outline-offset:2px}
-@media (max-width:420px) {
-  .kpi2-deco {right:10px;top:auto;bottom:44px;transform:none}
-  .kpi2-deco svg {width:40px;height:40px}
-  .kpi2-n {padding-right:44px}
-  .kpi2-d {padding-right:0}
-}
 @media (prefers-reduced-motion:reduce) {
   .kpi2-go,.kpi2-go svg {transition:none}
 }
@@ -10465,8 +10389,7 @@ mark.lg-todo {
 .fx-time:disabled .fx-time-t{text-decoration:line-through;text-decoration-thickness:1px}
 .fx-day:focus-visible,.fx-time:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
 .fx-sum.is-ready{border-color:#e9b44c99}
-.fx-when{display:flex;align-items:center;gap:8px;margin:6px 0 0;font:900 22px/1.3 var(--font);color:var(--forest)}
-.fx-when svg{color:var(--gold-700)}
+.fx-when{margin:6px 0 0;font:900 22px/1.3 var(--font);color:var(--forest)}
 .fx-meta{margin:4px 0 0;color:#55665a;font-size:15px}
 .fx-meta b{color:var(--forest)}
 .fx-list{list-style:none;margin:12px 0 0;padding:0;max-height:320px;overflow:auto;border-top:1px solid #EFE6D2}
@@ -10480,8 +10403,7 @@ mark.lg-todo {
 .fx-kept ul{margin:0;padding-left:18px;font-size:14px;color:#55665a}
 .fx-cta{display:flex;gap:8px}
 .fx-cta .btn.secondary{flex:none}
-.fx-now-t{display:flex;align-items:center;gap:10px;margin:6px 0 0;font:900 26px/1.3 var(--font);color:var(--forest)}
-.fx-now-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--gold);color:var(--forest);flex:none}
+.fx-now-t{margin:6px 0 0;font:900 26px/1.3 var(--font);color:var(--forest)}
 .fx-now-sub{margin:6px 0 0;color:#55665a;font-size:14.5px}
 .fx-stats{display:flex;gap:28px;margin:16px 0 0;padding:14px 0;border-block:1px solid #EFE6D2}
 .fx-stats div{display:flex;flex-direction:column;gap:2px}

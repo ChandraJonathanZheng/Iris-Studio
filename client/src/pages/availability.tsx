@@ -26,7 +26,7 @@ export function AvailabilityPage() {
   const go = (t: Tab) => setParams(t === 'weekly' ? {} : { tab: t }, { replace: true });
   return (
     <>
-      <PageHead title="可預約時段" over="學生會依這些時間預約" back />
+      <PageHead title="可預約時段" back />
       <div className="av-tabs" role="tablist" aria-label="可預約時段">
         {TABS.map((t) => (
           // only the selected tab's panel exists, so only it points at one

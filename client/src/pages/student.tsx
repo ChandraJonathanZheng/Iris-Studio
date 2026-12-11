@@ -95,7 +95,7 @@ function ProposalCard({ l }: { l: Lesson }) {
     .catch((e: Error) => toast({ text: e.message, kind: 'error' }));
   return (
     <section className="sh-card sh-prop" aria-labelledby={`prop-${l.id}`}>
-      <p className="overline" id={`prop-${l.id}`}><Icon name="reschedule" size={14} weight="bold" /> 老師想調整上課時間</p>
+      <p className="overline" id={`prop-${l.id}`}>老師想調整上課時間</p>
       <p className="sh-prop-time">
         <span className="sh-prop-old"><span className="sr-only">原時段 </span>{fmtSlot(l.date, l.time)}</span>
         <span aria-hidden="true">→</span>
@@ -240,7 +240,7 @@ function QuotaCard({ me, withBook }: { me: Me; withBook?: boolean }) {
               </p>
             </div>
           )}
-          <Link to="/app/quota" className="qc-history" viewTransition>查看歷程記錄<Icon name="arrow" size={16} /></Link>
+          <Link to="/app/quota" className="qc-history" viewTransition>查看歷程記錄</Link>
         </div>
       )}
     </section>
@@ -316,7 +316,7 @@ export function Book() {
       <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} back />
       <div className="bk-mode" role="tablist" aria-label="預約方式">
         <button role="tab" aria-selected={mode === 'free'} aria-controls="bk-panel" onClick={() => setMode('free')}>
-          <Icon name="calendar" size={18} /><span><b>自由預約</b><small>每次自己選日期和時間</small></span>
+          <Icon name="calendar" size={18} /><span><b>自由預約</b></span>
         </button>
         <button role="tab" aria-selected={mode === 'fixed'} aria-controls="bk-panel" onClick={() => setMode('fixed')}>
           <Icon name="repeat" size={18} /><span><b>固定時間</b><small>{me.fixedSlot ? fmtFixedSlot(me.fixedSlot) : '每週同一時間，自動排課'}</small></span>
@@ -766,7 +766,7 @@ export function Alerts() {
                   <div className="grow stack g1">
                     <p className="t" style={{ fontWeight: a.read ? 400 : 600, color: a.read ? 'var(--muted)' : undefined }}>{a.title}</p>
                     <p className="caption" style={{ whiteSpace: 'pre-line' }}>{a.body}</p>
-                    {a.kind === 'proposal' && <Link to="/app" className="sd-link" viewTransition>到首頁回覆 <span aria-hidden="true">→</span></Link>}
+                    {a.kind === 'proposal' && <Link to="/app" className="sd-link" viewTransition>到首頁回覆</Link>}
                     <p className="caption">{fmtRelative(a.createdAt)}</p>
                   </div>
                 </div>

@@ -136,7 +136,7 @@ export function StudentDetailPage() {
         <section className="sd-card" aria-labelledby="sd-pay-h">
           <div className="sd-head">
             <h2 className="overline" id="sd-pay-h">付款</h2>
-            {s.payments.length > 0 && <Link to="payments" className="sd-link">查看付款紀錄 <span aria-hidden="true">→</span></Link>}
+            {s.payments.length > 0 && <Link to="payments" className="sd-link">查看付款紀錄</Link>}
           </div>
           {lastPay ? (
             <div className="sd-pay">
@@ -177,7 +177,7 @@ function LessonsBlock({ s }: { s: StudentDetail }) {
           <h2 className="sd-ls-h" id="sd-past-h">上過的課{s.past.length ? ` · ${s.past.length}` : ''}</h2>
           {s.past.length > SHOWN && (
             <button className="sd-ls-link" aria-expanded={allPast} onClick={() => setAllPast(!allPast)}>
-              {allPast ? '收起' : <>查看全部 <span aria-hidden="true">→</span></>}
+              {allPast ? '收起' : '查看全部'}
             </button>
           )}
         </div>
@@ -208,10 +208,10 @@ function LessonItem({ l, next }: { l: Lesson; next?: boolean }) {
     : <p className="sd-li-st ok">● 已確認 · {fmtDuration(l.minutes)} · {LESSON_TYPE_LABEL[l.type]}</p>;
   const action = c
     ? c.by === 'student'
-      ? <Link to="/teacher/requests" className={btn}>查看申請 <span aria-hidden="true">→</span></Link>
+      ? <Link to="/teacher/requests" className={btn}>查看申請</Link>
       : <button className={btn} disabled={withdraw.isPending} onClick={() => withdraw.mutateAsync(c.id)
         .then(() => toast({ text: '已收回提議，課程維持原時間' })).catch((e: Error) => toast({ text: e.message, kind: 'error' }))}>收回提議</button>
-    : <Link to={`propose/${l.id}`} className={btn}>提議改時間{next ? <span aria-hidden="true">→</span> : null}</Link>;
+    : <Link to={`propose/${l.id}`} className={btn}>提議改時間</Link>;
   const body = (
     <>
       <div className="sd-li-body"><p className={`sd-li-when${c ? ' was' : ''}`}>{fmtSlot(l.date, l.time)}</p>{status}</div>

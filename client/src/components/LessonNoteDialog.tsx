@@ -76,7 +76,6 @@ export function LessonNoteDialog({ lesson, onClose }: { lesson: Lesson; onClose:
       onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <form className="ln-box" onSubmit={submit} noValidate>
         <header className="ln-head">
-          <span className="ln-ic" aria-hidden="true"><Icon name="notebook" size={22} /></span>
           <div className="ln-titles">
             <h2 id={titleId} className="ln-title">課堂筆記</h2>
             <p className="ln-sub">{lesson.studentName} · {when}</p>
@@ -144,7 +143,7 @@ export function LessonNoteDialog({ lesson, onClose }: { lesson: Lesson; onClose:
                       <input type="file" accept={TYPES.join(',')} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
                       <Icon name="upload" size={26} />
                       <span className="ln-drop-t">選擇截圖</span>
-                      <span className="ln-drop-s">JPG、PNG 或 WEBP，5 MB 以內 · 會自動轉成 WebP</span>
+                      <span className="ln-drop-s">JPG、PNG 或 WEBP，5 MB 以內</span>
                     </label>
                   )}
                 </div>

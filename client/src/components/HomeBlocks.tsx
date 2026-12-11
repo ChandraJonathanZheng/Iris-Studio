@@ -122,7 +122,7 @@ export function RecentPayments({ payments, students }: { payments: Payment[]; st
           );
         })}
       </ul>
-      <div className="rp-foot"><Link to="/teacher/payments" className="rp-all" viewTransition>查看所有付款記錄 <span aria-hidden="true">›</span></Link></div>
+      <div className="rp-foot"><Link to="/teacher/payments" className="rp-all" viewTransition>查看所有付款記錄</Link></div>
       {open && <ReceiptPopup p={open} onClose={() => setOpen(null)} />}
     </>
   );

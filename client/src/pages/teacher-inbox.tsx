@@ -385,7 +385,7 @@ function PaymentCard({ p }: { p: Payment }) {
       <footer className="pc-foot">
         {pending ? <>
           <Link to={`${p.id}/reject`} className="rq-btn rq-decline">退回</Link>
-          <button className="rq-btn rq-approve" aria-haspopup="dialog" onClick={() => setViewing(true)}>審核收據<Icon name="arrow" size={18} /></button>
+          <button className="rq-btn rq-approve" aria-haspopup="dialog" onClick={() => setViewing(true)}>審核收據</button>
         </> : <button className="rq-link" aria-haspopup="dialog" onClick={() => setViewing(true)}>查看收據</button>}
       </footer>
       {viewing && <ReceiptModal p={p} onClose={() => { setViewing(false); setErr(null); }} onConfirm={pending ? confirm : undefined} busy={sent} error={err} />}

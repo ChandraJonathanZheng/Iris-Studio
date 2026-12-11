@@ -191,7 +191,7 @@ export function Login() {
             {passwordError && <Err id="pw-err">{passwordError}</Err>}
           </div>
           <button type="submit" className="au-btn primary" disabled={busy}>
-            {busy && activeMethod === 'email' ? '登入中…' : '登入'}<Icon name="arrow" size={20} />
+            {busy && activeMethod === 'email' ? '登入中…' : '登入'}
           </button>
           <span className="sr-only" role="status">{busy ? (activeMethod === 'line' ? '正在連接 LINE，請稍候。' : '正在登入，請稍候。') : ''}</span>
         </form>
@@ -205,7 +205,7 @@ export function Login() {
             <Icon name="user" size={20} />老師登入
           </button>
         </div>
-        <p className="au-foot">第一次來 IRIS？<Link to="/register" viewTransition>建立帳號 <Icon name="arrow" size={16} /></Link></p>
+        <p className="au-foot">第一次來 IRIS？<Link to="/register" viewTransition>建立帳號</Link></p>
       </div>
       {DEMO && (
         <section className="au-demo" aria-labelledby="au-demo-h">
@@ -388,7 +388,7 @@ export function Register() {
           {tried && consentErr && <Err id="consent-err">{consentErr}</Err>}
         </fieldset>
         {serverError && <div className="notice error" role="alert"><Icon name="info" /><span>{serverError}</span></div>}
-        <button type="submit" className="au-btn primary" disabled={busy}>{busy ? '建立中…' : '建立帳號'}<Icon name="arrow" size={20} /></button>
+        <button type="submit" className="au-btn primary" disabled={busy}>{busy ? '建立中…' : '建立帳號'}</button>
         <span className="sr-only" role="status">{busy ? '正在建立帳號，請稍候。' : ''}</span>
       </form>
       <p className="au-foot">已經有帳號？<Link to="/login" viewTransition>登入</Link></p>
@@ -421,8 +421,6 @@ export function Pending() {
     <AuthCard>
       <Journey step={1} />
       <div className="au-done">
-        <span className="au-wait" aria-hidden="true"><Icon name="clock" size={24} /></span>
-        <p className="au-kicker">申請已送出</p>
         <h1 className="au-h1">等待 Iris 確認</h1>
         <p className="au-sub">Iris 會親自確認你的帳號，通常會在 1 天內完成。確認後我們會通知你。</p>
       </div>
@@ -459,7 +457,6 @@ export function ForgotPassword() {
     <AuthCard>
       {sent ? (
         <div className="au-head au-sent" role="status">
-          <span className="au-sent-ic" aria-hidden="true"><Icon name="mail" size={28} /></span>
           <h1 className="au-h1">請到信箱收信</h1>
           <p className="au-sub">如果 <b>{email.trim()}</b> 有註冊帳號，我們已經寄出重設密碼的連結。連結 30 分鐘內有效，只能使用一次。</p>
           <p className="caption">沒收到？請檢查垃圾信件匣，或<button type="button" className="au-link" onClick={() => setSent(null)}>重新寄送</button>。</p>
