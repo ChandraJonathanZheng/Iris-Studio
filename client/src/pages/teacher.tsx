@@ -181,7 +181,7 @@ export function TeacherCalendar() {
             </ul>
           </section>
           <section className="card tc-day" aria-labelledby="tc-day-h">
-            <h2 className="tc-day-h" id="tc-day-h"><Icon name="calendar" size={20} />{picked === today ? '今天 · ' : ''}{fmtDate(picked)}{day.length ? ` · ${day.length} 堂` : ''}</h2>
+            <h2 className="tc-day-h" id="tc-day-h">{picked === today ? '今天 · ' : ''}{fmtDate(picked)}{day.length ? ` · ${day.length} 堂` : ''}</h2>
             {day.length === 0 && <p className="tc-count">這天沒有課。</p>}
             {day.length > 0 && (
               <ul className="tc-list">
@@ -216,7 +216,7 @@ export function TeacherCalendar() {
             )}
             {upcoming.length > 0 && (
               <div className="tc-next">
-                <h3 className="tc-next-h" id="tc-next-h"><Icon name="clock" size={20} />接下來</h3>
+                <h3 className="tc-next-h" id="tc-next-h">接下來</h3>
                 <ul className="tc-next-list" aria-labelledby="tc-next-h">
                   {upcoming.map((l) => (
                     <li key={l.id}>

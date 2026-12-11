@@ -2827,6 +2827,7 @@ input[type=date].input::-webkit-calendar-picker-indicator {
   color: var(--th-muted);
 }
 .th-today,
+.th-pay,
 .th-quota,
 .kpis {
   max-width: 960px;
@@ -4927,7 +4928,6 @@ p.au-next {
 .av-range-edit:focus-visible,
 .av-range-del:focus-visible,
 .av-add:focus-visible,
-.av-link-card:focus-visible,
 .av-ov-main:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -4963,44 +4963,6 @@ p.au-next {
   flex: none;
   margin-top: 2px;
   color: var(--primary);
-}
-.av-link-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 14px 16px;
-  cursor: pointer;
-  color: var(--text);
-}
-.av-link-card > svg:first-child {
-  color: var(--primary);
-  flex: none;
-}
-.av-link-card > svg:last-child {
-  color: var(--muted);
-  flex: none;
-  margin-left: auto;
-}
-.av-link-card span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.av-link-card b {
-  font: 600 16px/22px var(--font);
-}
-.av-link-card small {
-  font: 400 13.5px/20px var(--font);
-  color: var(--muted);
-}
-.av-link-card:hover {
-  background: var(--bg);
 }
 .av-pair {
   display: grid;
@@ -9893,7 +9855,6 @@ mark.lg-todo {
   font: 700 17px/24px var(--font);
   color: var(--text);
 }
-.tc-day-h svg, .tc-next-h svg { color: var(--tc-green); flex: none; }
 .tc-count { margin: 4px 0 12px; font: 500 13.5px/20px var(--font); color: var(--muted); }
 
 .tc-page .tc-list { display: flex; flex-direction: column; gap: 10px; }

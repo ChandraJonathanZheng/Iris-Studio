@@ -48,19 +48,22 @@ function StudentRow({ s }: { s: StudentSummary }) {
 export function Students() {
   const students = useStudents();
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<'all' | 'out' | 'pay'>('all');
+  const [filter, setFilter] = useState<'active' | 'out' | 'pay' | 'all'>('active');
   const all = students.data ?? [];
+  // 活躍 = still has lessons left (same rule as the 7 Dec demo)
+  const isActive = (s: StudentSummary) => s.credits > 0;
   const isOut = (s: StudentSummary) => s.status === 'Active' && s.credits === 0;
-  const shown = all.filter((s) => (filter === 'all' || (filter === 'out' && isOut(s)) || (filter === 'pay' && s.paymentPending))
+  const shown = all.filter((s) => (filter === 'all' || (filter === 'active' && isActive(s)) || (filter === 'out' && isOut(s)) || (filter === 'pay' && s.paymentPending))
     && (!q || s.name.includes(q) || (s.lineId ?? '').toLowerCase().includes(q.toLowerCase())));
   return (
     <>
-      <PageHead title="學生" over={students.data ? `${all.length} 位學生` : ' '} />
+      <PageHead title="學生" />
       <label className="search sr-search"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋姓名或 LINE ID" aria-label="搜尋學生" /></label>
       <div className="fchips sr-chips" role="group" aria-label="篩選">
-        <button className="fchip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>全部</button>
+        <button className="fchip" aria-pressed={filter === 'active'} onClick={() => setFilter('active')}>活躍 ({all.filter(isActive).length})</button>
         <button className="fchip" aria-pressed={filter === 'out'} onClick={() => setFilter('out')}>堂數用完 ({all.filter(isOut).length})</button>
         <button className="fchip" aria-pressed={filter === 'pay'} onClick={() => setFilter('pay')}>待付款 ({all.filter((s) => s.paymentPending).length})</button>
+        <button className="fchip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>全部 ({all.length})</button>
       </div>
       {students.isPending ? <ListSkeleton rows={6} /> : (
         <section className="card sr-card">

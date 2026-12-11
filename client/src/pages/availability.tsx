@@ -37,7 +37,7 @@ export function AvailabilityPage() {
       <div className="av" role="tabpanel" id={`av-panel-${tab}`} aria-labelledby={`av-tab-${tab}`}>
         {av.isPending ? <PageSkeleton blocks={[420]} /> : av.isError ? <ErrorCard error={av.error} retry={av.refetch} /> : (
           <>
-            {tab === 'weekly' && <Weekly av={av.data} onGo={go} />}
+            {tab === 'weekly' && <Weekly av={av.data} />}
             {tab === 'dates' && <Dates av={av.data} />}
             {tab === 'settings' && <Settings s={av.data.settings} />}
           </>
@@ -48,11 +48,11 @@ export function AvailabilityPage() {
   );
 }
 
-function Weekly({ av, onGo }: { av: Availability; onGo: (t: Tab) => void }) {
+function Weekly({ av }: { av: Availability }) {
   const save = useSaveWeekly();
   const toast = useToast();
   const fail = useFail();
-  const { lessonMinutes, gapMinutes, advanceDays } = av.settings;
+  const { lessonMinutes, gapMinutes } = av.settings;
   const update = (weekday: number, change: (d: WeeklyDay) => WeeklyDay, text: string) => {
     const before = av.weekly;
     save.mutate(av.weekly.map((d) => (d.weekday === weekday ? change(d) : d)), {
@@ -60,66 +60,52 @@ function Weekly({ av, onGo }: { av: Availability; onGo: (t: Tab) => void }) {
       onError: fail,
     });
   };
-  const today = studioToday();
-  const upcomingOverrides = av.overrides.filter((o) => o.date >= today).length;
   const example = startsInRange({ start: '10:00', end: '13:00' }, lessonMinutes, gapMinutes);
   return (
-    <>
-      <section className="av-card" aria-labelledby="av-weekly-h">
-        <h2 className="av-h" id="av-weekly-h">每週可預約時間</h2>
-        <p className="av-sub">設定每週固定的上課時段，學生會依此預約。</p>
-        <ul className="av-days">
-          {WEEK_ORDER.map((wd) => {
-            const day = av.weekly.find((d) => d.weekday === wd)!;
-            const slots = day.ranges.flatMap((r) => startsInRange(r, lessonMinutes, gapMinutes));
-            const problems = day.enabled ? rangeProblems(day.ranges, lessonMinutes) : [];
-            const name = WEEKDAY_LABEL[wd];
-            return (
-              <li key={wd} className={`av-day${day.enabled ? '' : ' off'}`}>
-                <div className="av-day-head">
-                  <span className="av-day-name" id={`av-d-${wd}`}>{name}</span>
-                  <button className="switch" role="switch" aria-checked={day.enabled} aria-labelledby={`av-d-${wd}`}
-                    onClick={() => update(wd, (d) => ({ ...d, enabled: !d.enabled, ranges: !d.enabled && d.ranges.length === 0 ? [{ start: '10:00', end: '18:00' }] : d.ranges }),
-                      `${name}${day.enabled ? '不開放預約' : '開放預約'}`)} />
-                </div>
-                {day.enabled ? (
-                  <div className="av-day-body">
-                    <div className="av-ranges">
-                      {day.ranges.map((r, i) => (
-                        <span className="av-range" key={`${r.start}-${r.end}`}>
-                          <Link to={`range/${wd}/${i}`} className="av-range-edit" aria-label={`編輯${name} ${rangeText(r)}`}>{rangeText(r)}</Link>
-                          <button className="av-range-del" aria-label={`刪除${name} ${rangeText(r)}`}
-                            onClick={() => update(wd, (d) => ({ ...d, ranges: d.ranges.filter((_, j) => j !== i), enabled: d.ranges.length > 1 }), `已刪除 ${name} ${rangeText(r)}`)}>
-                            <Icon name="trash" size={16} />
-                          </button>
-                        </span>
-                      ))}
-                      <Link to={`range/${wd}/new`} className="av-add"><Icon name="plus" size={16} />新增時段</Link>
-                    </div>
-                    {problems.length > 0 ? <p className="av-warn">{problems[0]}</p>
-                      : <p className="av-preview">{slots.length ? `可預約 ${slots.length} 堂：${slots.join('、')}` : '這天排不出任何時段。'}</p>}
+    <section className="av-card" aria-labelledby="av-weekly-h">
+      <h2 className="av-h" id="av-weekly-h">每週可預約時間</h2>
+      <p className="av-sub">設定每週固定的上課時段，學生會依此預約。</p>
+      <ul className="av-days">
+        {WEEK_ORDER.map((wd) => {
+          const day = av.weekly.find((d) => d.weekday === wd)!;
+          const slots = day.ranges.flatMap((r) => startsInRange(r, lessonMinutes, gapMinutes));
+          const problems = day.enabled ? rangeProblems(day.ranges, lessonMinutes) : [];
+          const name = WEEKDAY_LABEL[wd];
+          return (
+            <li key={wd} className={`av-day${day.enabled ? '' : ' off'}`}>
+              <div className="av-day-head">
+                <span className="av-day-name" id={`av-d-${wd}`}>{name}</span>
+                <button className="switch" role="switch" aria-checked={day.enabled} aria-labelledby={`av-d-${wd}`}
+                  onClick={() => update(wd, (d) => ({ ...d, enabled: !d.enabled, ranges: !d.enabled && d.ranges.length === 0 ? [{ start: '10:00', end: '18:00' }] : d.ranges }),
+                    `${name}${day.enabled ? '不開放預約' : '開放預約'}`)} />
+              </div>
+              {day.enabled ? (
+                <div className="av-day-body">
+                  <div className="av-ranges">
+                    {day.ranges.map((r, i) => (
+                      <span className="av-range" key={`${r.start}-${r.end}`}>
+                        <Link to={`range/${wd}/${i}`} className="av-range-edit" aria-label={`編輯${name} ${rangeText(r)}`}>{rangeText(r)}</Link>
+                        <button className="av-range-del" aria-label={`刪除${name} ${rangeText(r)}`}
+                          onClick={() => update(wd, (d) => ({ ...d, ranges: d.ranges.filter((_, j) => j !== i), enabled: d.ranges.length > 1 }), `已刪除 ${name} ${rangeText(r)}`)}>
+                          <Icon name="trash" size={16} />
+                        </button>
+                      </span>
+                    ))}
+                    <Link to={`range/${wd}/new`} className="av-add"><Icon name="plus" size={16} />新增時段</Link>
                   </div>
-                ) : <p className="av-off">不開放預約</p>}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="av-info">
-          <Icon name="info" size={16} />
-          <span>系統依「每堂課時長」與「課程間隔」自動產生時段，已被預約的時間不會出現。例如 10:00 – 13:00（每堂 {lessonMinutes} 分鐘、間隔 {gapMinutes} 分鐘）→ {example.join('、') || '排不進課'}。</span>
-        </p>
-      </section>
-      <button className="av-link-card" onClick={() => onGo('settings')}>
-        <Icon name="gear" size={22} />
-        <span><b>預約設定</b><small>每堂課 {lessonMinutes} 分鐘 · 間隔 {gapMinutes} 分鐘 · 可約 {advanceDays} 天內</small></span>
-        <Icon name="chev" size={18} />
-      </button>
-      <button className="av-link-card" onClick={() => onGo('dates')}>
-        <Icon name="calendar" size={22} />
-        <span><b>特殊日期</b><small>{upcomingOverrides ? `已設定 ${upcomingOverrides} 天` : '設定例外的日期（休息或調整時段）'}</small></span>
-        <Icon name="chev" size={18} />
-      </button>
-    </>
+                  {problems.length > 0 ? <p className="av-warn">{problems[0]}</p>
+                    : <p className="av-preview">{slots.length ? `可預約 ${slots.length} 堂：${slots.join('、')}` : '這天排不出任何時段。'}</p>}
+                </div>
+              ) : <p className="av-off">不開放預約</p>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="av-info">
+        <Icon name="info" size={16} />
+        <span>系統依「每堂課時長」與「課程間隔」自動產生時段，已被預約的時間不會出現。例如 10:00 – 13:00（每堂 {lessonMinutes} 分鐘、間隔 {gapMinutes} 分鐘）→ {example.join('、') || '排不進課'}。</span>
+      </p>
+    </section>
   );
 }
 

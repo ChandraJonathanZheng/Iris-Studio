@@ -179,6 +179,8 @@ h3, h4, .h3 { font-weight: 700; line-height: 1.45; }
 .seg button:hover:not([aria-selected=true]), .av-tabs button:hover:not([aria-selected=true]) { background: color-mix(in srgb, var(--color-primary) 6%, transparent) !important; }
 .seg button[aria-selected=true], .av-tabs button[aria-selected=true] { color: var(--color-base); }
 .av-tabs button[aria-selected=true]:after { display: none; }
+/* stays in view while the panel scrolls */
+.av-tabs { position: sticky; top: var(--s3); z-index: 20; }
 .mpill {
   position: absolute;
   inset: 0;
