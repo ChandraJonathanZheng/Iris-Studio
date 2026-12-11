@@ -432,6 +432,16 @@ export function Book() {
   return (
     <>
       <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} back />
+      {me.credits <= 0 && (
+        <div className="sh-todo-card buy bk-empty" role="alert">
+          <span className="sh-todo-ic" aria-hidden="true"><Icon name="receipt" size={22} /></span>
+          <div>
+            <p className="sh-todo-h">堂數已經用完了</p>
+            <p className="sh-todo-p">購買新方案，老師確認收據後就可以預約。</p>
+          </div>
+          <Link to="/app/quota#pay" className="btn primary sh-todo-btn" viewTransition>購買新方案</Link>
+        </div>
+      )}
       <div className="bk-mode" role="tablist" aria-label="預約方式">
         <button role="tab" aria-selected={mode === 'free'} aria-controls="bk-panel" onClick={() => setMode('free')}>
           <Icon name="calendar" size={18} /><span><b>自由預約</b></span>
@@ -448,24 +458,23 @@ export function Book() {
         </section>
         <div className="stack g4">
           {/* nothing picked yet: the button below already says 請選擇時段 */}
-          {(date && time) || me.credits <= 0 ? (
-            <section className={`card bk-sum${date && time ? ' is-ready' : ''}`} aria-live="polite">
+          {date && time && (
+            <section className="card bk-sum is-ready" aria-live="polite">
               <p className="overline">預約明細</p>
-              {date && time && (
-                <>
-                  <p className="bk-when">{fmtSlot(date, time)}</p>
-                  <p className="bk-meta">{fmtDuration(minutes)} · {LESSON_TYPE_LABEL.private}</p>
-                  <p className="bk-left">預約後剩餘 <b>{Math.max(me.credits - 1, 0)}</b> 堂</p>
-                </>
-              )}
-              {me.credits <= 0 && <p className="caption" style={{ color: 'var(--bad)' }}>堂數已用完，請先<Link to="/app/quota">購買新方案</Link>。</p>}
+              <p className="bk-when">{fmtSlot(date, time)}</p>
+              <p className="bk-meta">{fmtDuration(minutes)} · {LESSON_TYPE_LABEL.private}</p>
+              {me.credits > 0 && <p className="bk-left">預約後剩餘 <b>{me.credits - 1}</b> 堂</p>}
             </section>
-          ) : null}
+          )}
           <div className="notice quiet bk-warn"><Icon name="warning" /><span>上課前 24 小時以上取消，使用的堂數將退回。</span></div>
           <div className="sticky-cta">
-            <button className="btn primary block" disabled={!ready} onClick={() => navigate(`confirm?date=${date}&time=${time}`)}>
-              <Icon name="book" size={18} />{me.credits <= 0 ? '堂數已用完' : ready ? '確認預約' : '請選擇時段'}
-            </button>
+            {me.credits <= 0
+              ? <Link to="/app/quota#pay" className="btn primary block" viewTransition><Icon name="receipt" size={18} />購買新方案</Link>
+              : (
+                <button className="btn primary block" disabled={!ready} onClick={() => navigate(`confirm?date=${date}&time=${time}`)}>
+                  <Icon name="book" size={18} />{ready ? '確認預約' : '請選擇時段'}
+                </button>
+              )}
           </div>
         </div>
       </div>
@@ -789,27 +798,8 @@ export function QuotaPage() {
   return (
     <>
       <PageHead title="堂數與付款" back />
-      <div className="split">
-        <div className="stack g4">
-          <QuotaCard me={me} />
-          <section className="card">
-            <p className="overline">付款紀錄</p>
-            {payments.isPending ? <ListSkeleton rows={2} /> : payments.data?.length ? (
-              <div className="list">
-                {payments.data.map((p) => (
-                  <div className="li" key={p.id}>
-                    <div className="grow stack g1">
-                      <p className="t">{p.trial ? '單堂課 · ' : ''}{p.packageSize} 堂 · {fmtMoney(p.amount)}</p>
-                      {p.feeAmount > 0 && <p className="caption">含取消費 {fmtMoney(p.feeAmount)}</p>}
-                      <p className="caption">{fmtRelative(p.uploadedAt)} 上傳{p.rejectReason ? ` · 退回原因：${p.rejectReason}` : ''}</p>
-                    </div>
-                    <Tag tone={p.status === 'Confirmed' ? 'ok' : p.status === 'Rejected' ? 'bad' : 'warn'}>{{ Confirmed: '已確認', Rejected: '已退回', Pending: '確認中' }[p.status]}</Tag>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="caption">還沒有付款紀錄。</p>}
-          </section>
-        </div>
+      <div className="stack g4 qp">
+        <QuotaCard me={me} />
         <form className="card" id="pay" tabIndex={-1} onSubmit={submit}>
           <p className="overline">{me.trialAvailable ? '購買單堂課' : '購買新方案'}</p>
           <p className="caption">{me.trialAvailable ? '第一次上課：1 堂單堂課，老師確認收據後就可以預約。' : '隨時都可以購買，老師確認後，堂數會加在目前剩餘的堂數上。'}</p>
@@ -858,6 +848,23 @@ export function QuotaPage() {
           </button>
           {!canBuy && <p className="caption">已經有一張收據在等老師確認，確認後就可以再購買。</p>}
         </form>
+        <section className="card">
+          <p className="overline">付款紀錄</p>
+          {payments.isPending ? <ListSkeleton rows={2} /> : payments.data?.length ? (
+            <div className="list">
+              {payments.data.map((p) => (
+                <div className="li" key={p.id}>
+                  <div className="grow stack g1">
+                    <p className="t">{p.trial ? '單堂課 · ' : ''}{p.packageSize} 堂 · {fmtMoney(p.amount)}</p>
+                    {p.feeAmount > 0 && <p className="caption">含取消費 {fmtMoney(p.feeAmount)}</p>}
+                    <p className="caption">{fmtRelative(p.uploadedAt)} 上傳{p.rejectReason ? ` · 退回原因：${p.rejectReason}` : ''}</p>
+                  </div>
+                  <Tag tone={p.status === 'Confirmed' ? 'ok' : p.status === 'Rejected' ? 'bad' : 'warn'}>{{ Confirmed: '已確認', Rejected: '已退回', Pending: '確認中' }[p.status]}</Tag>
+                </div>
+              ))}
+            </div>
+          ) : <p className="caption">還沒有付款紀錄。</p>}
+        </section>
       </div>
     </>
   );

@@ -1137,8 +1137,17 @@ textarea.input {
     gap: var(--s5);
     align-items: start;
   }
+  /* 預約課程 reads top to bottom: dates, times, 預約明細, then the button */
   .split.bk-split {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+  }
+  .bk-split .dstrip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    overflow: visible;
+    margin: 0;
+    padding: var(--s1) 0 var(--s2);
   }
 }
 @media (max-width: 899px) {
@@ -6042,6 +6051,12 @@ p.au-next,
 .sh-todo-p {margin:2px 0 0;font:400 14px/1.5 var(--font);color:#55665a}
 .sh-todo-btn {grid-column:1/-1;margin-top:8px;justify-self:stretch}
 @media (min-width:560px) {.sh-todo-card {grid-template-columns:auto 1fr auto} .sh-todo-btn {grid-column:auto;margin-top:0;justify-self:end}}
+/* 堂數與付款 reads top to bottom: quota, the purchase form, then past payments */
+.qp {max-width:760px}
+/* #pay is focused from 上傳收據 / 購買新方案 links to move the reader there, not as a control */
+#pay:focus {outline:none}
+.bk-empty {margin:0 0 16px}
+.bk-empty .sh-todo-h {font-size:17px}
 .sh-todo-empty {margin:0;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:16px;border:1px dashed #E2D7BD;font:500 14.5px/1.4 var(--font);color:#55665a}
 .sh-todo-empty svg {color:var(--forest)}
 /* 改時間申請 (Iris proposes a new time) */
