@@ -17,6 +17,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_ENVIRONMENT=Production
+# Run as the image's non-root user (app, uid $APP_UID). Uploads, lesson notes and data-protection keys live in
+# App_Data, so that one folder is handed to it; the app code stays read-only.
+RUN mkdir -p /app/App_Data && chown -R $APP_UID:$APP_UID /app/App_Data
+USER $APP_UID
 # Hosts like Render/Railway tell the app which port to use through $PORT; fall back to 8080.
 EXPOSE 8080
 CMD ["sh", "-c", "ASPNETCORE_HTTP_PORTS=${PORT:-8080} exec dotnet IrisStudio.Api.dll"]

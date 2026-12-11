@@ -95,3 +95,24 @@ public static class Input
         });
     }
 }
+
+public static class SecurityHeaders
+{
+    /// <summary>
+    /// Netlify adds the page headers (CSP with the inline-script hash, HSTS) to the site; these cover the API itself.
+    /// API responses are data, never pages: the strict CSP keeps an uploaded file (a receipt, an avatar) from running
+    /// script if someone opens its URL directly.
+    /// </summary>
+    public static void UseSecurityHeaders(this WebApplication app) =>
+        app.Use((ctx, next) =>
+        {
+            var h = ctx.Response.Headers;
+            h.XContentTypeOptions = "nosniff";
+            h.XFrameOptions = "DENY";
+            h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+            if (ctx.Request.Path.StartsWithSegments("/api"))
+                h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'; sandbox";
+            return next(ctx);
+        });
+}

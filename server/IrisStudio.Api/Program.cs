@@ -167,13 +167,13 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     o.OnRejected = async (ctx, ct) => await Problems.Of(429, "rate_limited", "操作太頻繁，請稍後再試。").ExecuteAsync(ctx.HttpContext);
-    o.AddPolicy("consult", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+    o.AddPolicy("consult", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
-    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
-    o.AddPolicy("password-recovery", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+    o.AddPolicy("password-recovery", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(1) }));
-    o.AddPolicy("password-reset", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+    o.AddPolicy("password-reset", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
@@ -191,6 +191,7 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
                      | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
                      | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost,
 });
+app.UseNetlifyProxyCheck(cfg["Server:ProxySecret"]);
 
 // Hosted behind Netlify: the browser talks to https://<site>.netlify.app and Netlify forwards /api/* here.
 // The app itself sees its own host (e.g. *.onrender.com), so the same-origin check would reject every write and
@@ -207,6 +208,8 @@ if (!string.IsNullOrWhiteSpace(publicOrigin))
     });
 }
 
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseSecurityHeaders();
 app.UseProblemHandler();
 app.UseSameOriginWrites();
 app.UseStatusCodePages(async ctx =>

@@ -33,5 +33,13 @@ services:
         sync: false
       - key: Line__MessagingAccessToken
         sync: false
+      - key: Server__ProxySecret
+        sync: false            # same value as API_PROXY_SECRET on Netlify (see netlify.toml)
+      - key: Notifications__FromEmail
+        sync: false
+      - key: Notifications__ContactEmail
+        sync: false
+      - key: Notifications__Smtp__Username
+        sync: false
       - key: Notifications__Smtp__Password
         sync: false            # Gmail app password

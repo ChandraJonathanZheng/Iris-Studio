@@ -1,10 +1,13 @@
-# Netlify serves the React client. The .NET API runs elsewhere (see render.yaml / server/Dockerfile).
+# Netlify serves the React client. The .NET API runs on Render (see render.yaml / server/Dockerfile).
 #
-# Set API_ORIGIN in Netlify → Project configuration → Environment variables, e.g.
-#   API_ORIGIN = https://iris-studio-api.onrender.com
-# The build writes a proxy rule so the browser only ever talks to the Netlify domain:
-#   https://iris-studio-sit.netlify.app/api/*  →  $API_ORIGIN/api/*
-# Same origin for the browser = the HttpOnly login cookie just works, and no CORS setup is needed.
+# Netlify forwards https://iris-studio-sit.netlify.app/api/* to the API, so the browser only ever talks to the
+# Netlify domain: the HttpOnly login cookie just works and no CORS setup is needed.
+#
+# Each forwarded request is signed (header x-nf-sign, HS256) with the API_PROXY_SECRET environment variable.
+# Set the same random value (at least 32 characters) in:
+#   Netlify → Project configuration → Environment variables → API_PROXY_SECRET   (scope must include Runtime)
+#   Render  → iris-studio-api → Environment → Server__ProxySecret
+# The API then refuses requests that did not come through Netlify, and rate-limits by the visitor's IP.
 
 [build]
   base    = "client"
@@ -13,6 +16,33 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Proxy rules live here, not in a _redirects file: only netlify.toml rules can be signed.
+# Order matters: the first matching rule wins, so /api/* must come before the app-shell rule.
+[[redirects]]
+  from   = "/api/*"
+  to     = "https://iris-studio-api.onrender.com/api/:splat"
+  status = 200
+  force  = true
+  signed = "API_PROXY_SECRET"
+
+# Every other path is a React Router route → serve the app shell.
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# Security headers for every page. script-src lists the hash of the one inline script in index.html;
+# scripts/check-csp.mjs fails the build if that script changes and the hash here is not updated.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-VPmRGNwLnGAHMHzjfTc/6hOA459AdjdneegwzYDarUM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://www.instagram.com; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
 
 # Vite puts a content hash in every asset file name, so these can be cached forever.
 [[headers]]

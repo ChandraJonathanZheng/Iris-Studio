@@ -70,6 +70,8 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected virtual bool UseLineLogin => false;
     /// <summary>Email tests turn delivery on; everything else keeps it off.</summary>
     protected virtual bool NotificationsEnabled => false;
+    /// <summary>Proxy tests require Netlify's signature; everything else talks to the API directly.</summary>
+    protected virtual string? ProxySecret => null;
     public TestEmailSender Email { get; } = new();
     public const string JwtSigningKey = "iris-integration-tests-only-signing-secret-64-characters-minimum-key";
     private readonly string _database = $"iris_test_{Guid.NewGuid():N}";
@@ -99,6 +101,7 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Notifications:EmailProvider"] = "Smtp",
             ["Logging:LogLevel:Default"] = "Error",
             ["Jwt:SigningKey"] = JwtSigningKey,
+            ["Server:ProxySecret"] = ProxySecret,
         }));
         builder.ConfigureTestServices(services =>
         {
