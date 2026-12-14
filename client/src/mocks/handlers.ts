@@ -62,6 +62,7 @@ function meDto(u: MUser): Me {
     classType: u.classType ?? 'private', trialAvailable: trialAvailable(u),
     emailVerified: u.emailVerified ?? false, emailUpdates: u.emailUpdates ?? true, emailReminders: u.emailReminders ?? true,
     fixedSlot: u.fixedSlot ?? null,
+    praise: u.praise ?? null, praiseAt: u.praiseAt ?? null,
   };
 }
 const consultDto = (c: MConsult): Consult => ({ ...c, scheduledDate: c.scheduledDate ?? null, scheduledTime: c.scheduledTime ?? null, scheduleNote: c.scheduleNote ?? null });
@@ -621,7 +622,7 @@ export const handlers = [
     const u = userById(params.id as string); if (!u || u.role !== 'Student') return problem(404, '找不到學生。');
     const mine = db.lessons.filter((l) => l.studentId === u.id).sort(compareSlot);
     const d: StudentDetail = {
-      ...summary(u), consultationCompleted: u.consultationCompleted ?? false, email: u.email, phone: u.phone, grade: u.grade, goal: u.goal, packageSize: u.packageSize,
+      ...summary(u), consultationCompleted: u.consultationCompleted ?? false, praise: u.praise ?? null, praiseAt: u.praiseAt ?? null, email: u.email, phone: u.phone, grade: u.grade, goal: u.goal, packageSize: u.packageSize,
       attended: mine.filter((l) => l.status === 'Attended').length,
       upcoming: mine.filter((l) => l.status === 'Booked' && !slotPast(l.date, l.time)).map(teacherLessonDto),
       past: mine.filter((l) => l.status === 'Attended').reverse().map(teacherLessonDto),
@@ -686,6 +687,18 @@ export const handlers = [
     const { consultationCompleted } = (await request.json()) as { consultationCompleted: boolean };
     if (typeof consultationCompleted !== 'boolean') return problem(400, '資料格式不正確。', 'validation');
     u.consultationCompleted = consultationCompleted;
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.put('/api/teacher/students/:id/praise', async ({ params, request }) => {
+    await delay(250);
+    const r = requireUser('Teacher'); if (r.err) return r.err;
+    const u = userById(params.id as string); if (!u || u.role !== 'Student') return problem(404, '找不到學生。');
+    const text = (((await request.json()) as { text?: string }).text ?? '').trim();
+    if (text.length > 120) return problem(400, '鼓勵最多 120 個字。', 'validation');
+    if (text === (u.praise ?? '')) return new HttpResponse(null, { status: 204 });
+    u.praise = text || null;
+    u.praiseAt = text ? new Date().toISOString() : null;
+    if (text) addAlert(u.id, 'praise', 'Iris 給你一句鼓勵', text, `praise:${u.id}:${Date.now()}`);
     return new HttpResponse(null, { status: 204 });
   }),
   http.patch('/api/teacher/students/:id/class-type', async ({ params, request }) => {

@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import { newIdempotencyKey } from '../lib/api';
 import { addDays, CLASS_TYPE_LABEL, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, studioToday } from '../lib/date';
 import {
-  useAdjustCredits, useDays, useProposals, useSendReminder, useSetClassType, useSetConsultationCompleted, useStudent, useStudents, useStudio, useTeacherBook,
+  useAdjustCredits, useDays, useProposals, useSendReminder, useSetClassType, useSetConsultationCompleted, useSetPraise, useStudent, useStudents, useStudio, useTeacherBook,
 } from '../lib/queries';
 import type { ClassType, Lesson, PaymentStatus, StudentDetail, StudentSummary } from '../lib/types';
 import { Icon } from '../components/Icon';
@@ -134,6 +134,8 @@ export function StudentDetailPage() {
           </div>
         </section>
 
+        <PraiseCard s={s} />
+
         <LessonsBlock s={s} />
 
         <section className="sd-card" aria-labelledby="sd-pay-h">
@@ -151,6 +153,58 @@ export function StudentDetailPage() {
       </div>
       <Outlet />
     </>
+  );
+}
+
+const PRAISE_IDEAS = ['這週練習很認真，看得出來！', '高音越來越穩了，繼續保持', '氣息支撐進步很多', '咬字清楚很多，好聽！'];
+
+/** 給學生的鼓勵: one line on the student's 首頁; saving a new line also notifies them. */
+function PraiseCard({ s }: { s: StudentDetail }) {
+  const save = useSetPraise(s.id);
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(s.praise ?? '');
+  const open = () => { setText(s.praise ?? ''); setEditing(true); };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = text.trim();
+    save.mutateAsync(t)
+      .then(() => { setEditing(false); toast({ text: t ? `已送出，${s.name} 的首頁會看到這句話` : '已移除鼓勵' }); })
+      .catch((err: Error) => toast({ text: err.message, kind: 'error' }));
+  };
+  return (
+    <section className="sd-card" aria-labelledby="sd-praise-h">
+      <div className="sd-head">
+        <h2 className="overline" id="sd-praise-h">給學生的鼓勵</h2>
+        {!editing && s.praise && <button type="button" className="sd-link" onClick={open}>修改</button>}
+      </div>
+      {editing ? (
+        <form className="pr-form" onSubmit={submit}>
+          <label className="sr-only" htmlFor="pr-t">給 {s.name} 的鼓勵</label>
+          <textarea id="pr-t" className="input" rows={3} maxLength={120} value={text} onChange={(e) => setText(e.target.value)}
+            placeholder="例如：這週練習很認真，高音越來越穩了！" autoFocus />
+          <div className="pr-meta">
+            <div className="pr-ideas" role="group" aria-label="快速填入">
+              {PRAISE_IDEAS.map((x) => <button key={x} type="button" className="pr-idea" onClick={() => setText(x)}>{x}</button>)}
+            </div>
+            <span className="pr-count" aria-live="polite">{text.length}/120</span>
+          </div>
+          <div className="pr-act">
+            <button type="button" className="btn ghost" onClick={() => setEditing(false)} disabled={save.isPending}>取消</button>
+            <button className="btn primary" disabled={save.isPending || text.trim() === (s.praise ?? '')}>
+              {save.isPending ? '送出中…' : text.trim() ? '送出鼓勵' : '移除'}
+            </button>
+          </div>
+        </form>
+      ) : s.praise ? (
+        <figure className="pr-quote">
+          <blockquote>{s.praise}</blockquote>
+          {s.praiseAt && <figcaption>{fmtRelative(s.praiseAt)} 寫的</figcaption>}
+        </figure>
+      ) : (
+        <button type="button" className="pr-empty" onClick={open}><Icon name="sparkle" size={18} />寫一句鼓勵給 {s.name}</button>
+      )}
+    </section>
   );
 }
 

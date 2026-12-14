@@ -10,7 +10,7 @@ public enum PaymentStatus { Pending, Confirmed, Rejected }
 /// <summary>Stored as text (see AppDbContext.ConfigureConventions). Reminder = Iris's manual 通知學生繳學費.</summary>
 /// <summary>課堂筆記: rich text or one screenshot — one or the other, never both.</summary>
 public enum LessonNoteKind { Text, Image }
-public enum AlertKind { Moved, Approved, Declined, Payment, Added, Welcome, Cancelled, Reminder, Proposal, Report }
+public enum AlertKind { Moved, Approved, Declined, Payment, Added, Welcome, Cancelled, Reminder, Proposal, Report, Praise }
 /// <summary>Who asked for the time change: the student (Iris approves) or Iris (the student accepts).</summary>
 public enum ChangeBy { Student, Teacher }
 
@@ -42,6 +42,10 @@ public class User
     public LessonType ClassType { get; set; } = LessonType.Trial;
     /// <summary>Iris confirmed a completed consultation or interview. Required for the one-time single lesson.</summary>
     public bool ConsultationCompleted { get; set; }
+    /// <summary>給學生的鼓勵: one line (≤ 120) Iris writes for this student; shown on their 首頁. Null = none.</summary>
+    public string? Praise { get; set; }
+    /// <summary>When Iris last changed Praise (shown under it on the student's 首頁).</summary>
+    public DateTime? PraiseAtUtc { get; set; }
     public bool Declined { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     /// <summary>When Iris approved/declined the application (for the undo window).</summary>

@@ -512,4 +512,27 @@ public class BackendTests(StudioFactory app) : IClassFixture<StudioFactory>, IAs
         Assert.Equal("Grade 3", await app.Db(db => db.Users.Where(u => u.Id == id).Select(u => u.Grade).SingleAsync()));
     }
 
+    [Fact]
+    public async Task Teacher_praise_shows_on_the_student_home_alerts_once_and_can_be_removed()
+    {
+        var (id, student) = await app.Student(2); using var teacher = await app.Login();
+        var url = $"/api/teacher/students/{id}/praise";
+        Assert.Equal(HttpStatusCode.BadRequest, (await teacher.PutAsJsonAsync(url, new { text = new string('好', 121) })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await teacher.PutAsJsonAsync($"/api/teacher/students/{Guid.NewGuid()}/praise", new { text = "很好" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await student.PutAsJsonAsync(url, new { text = "自己誇自己" })).StatusCode);
+
+        (await teacher.PutAsJsonAsync(url, new { text = "  高音越來越穩了  " })).EnsureSuccessStatusCode();
+        (await teacher.PutAsJsonAsync(url, new { text = "高音越來越穩了" })).EnsureSuccessStatusCode(); // same text: no second alert
+        var me = await Json(await student.GetAsync("/api/me"));
+        Assert.Equal("高音越來越穩了", me["praise"]!.GetValue<string>());
+        Assert.NotNull(me["praiseAt"]);
+        Assert.Equal("高音越來越穩了", (await Json(await teacher.GetAsync($"/api/teacher/students/{id}")))["praise"]!.GetValue<string>());
+        Assert.Equal(1, await app.Db(db => db.Alerts.CountAsync(a => a.UserId == id && a.Kind == AlertKind.Praise)));
+
+        (await teacher.PutAsJsonAsync(url, new { text = "" })).EnsureSuccessStatusCode();
+        me = await Json(await student.GetAsync("/api/me"));
+        Assert.Null(me["praise"]);
+        Assert.Null(me["praiseAt"]);
+    }
+
 }

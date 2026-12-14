@@ -38,6 +38,9 @@ export interface Me {
   emailReminders: boolean;
   /** 固定時間: the weekly slot new credits are booked into; null = 自由預約 */
   fixedSlot: FixedSlot | null;
+  /** 給學生的鼓勵: one line Iris wrote for this student (shown on 首頁) */
+  praise?: string | null;
+  praiseAt?: string | null;
 }
 
 /** weekday 0 = Sunday; since = the date it was set (YYYY-MM-DD) */
@@ -133,7 +136,7 @@ export interface Day { date: string; state: DayState }
 export type SlotState = 'free' | 'full' | 'past';
 export interface Slot { time: string; state: SlotState }
 
-export type AlertKind = 'moved' | 'approved' | 'declined' | 'payment' | 'added' | 'welcome' | 'cancelled' | 'reminder' | 'proposal' | 'report';
+export type AlertKind = 'moved' | 'approved' | 'declined' | 'payment' | 'added' | 'welcome' | 'cancelled' | 'reminder' | 'proposal' | 'report' | 'praise';
 export interface AlertItem {
   id: string;
   kind: AlertKind;
@@ -183,6 +186,8 @@ export interface StudentSummary {
 export interface StudentDetail extends StudentSummary {
   /** Iris confirmed a completed consultation or interview. */
   consultationCompleted: boolean;
+  praise?: string | null;
+  praiseAt?: string | null;
   email: string | null;
   phone: string | null;
   grade: string | null;

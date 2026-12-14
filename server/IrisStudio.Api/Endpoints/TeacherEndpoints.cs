@@ -85,7 +85,8 @@ public static class TeacherEndpoints
                 RemindChannel(u),
                 await db.Alerts.Where(a => a.UserId == id && a.Kind == AlertKind.Reminder).MaxAsync(a => (DateTime?)a.CreatedAtUtc, ct) is { } last
                     ? DateTime.SpecifyKind(last, DateTimeKind.Utc) : null,
-                await consents.SummaryAsync(id, ct), u.ConsultationCompleted));
+                await consents.SummaryAsync(id, ct), u.ConsultationCompleted,
+                u.Praise, u.PraiseAtUtc is { } pa ? DateTime.SpecifyKind(pa, DateTimeKind.Utc) : null));
         });
 
         // 通知學生繳學費 — manual payment reminder. It goes through the normal outbox: queued for the usual
@@ -138,6 +139,21 @@ public static class TeacherEndpoints
             var n = await db.Users.Where(u => u.Id == id && u.Role == Role.Student)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.ConsultationCompleted, r.ConsultationCompleted), ct);
             return n == 0 ? Problems.Of(404, "not_found", "找不到學生。") : Results.NoContent();
+        });
+
+        // 給學生的鼓勵: one line on the student's 首頁. A new or changed line also reaches them as an alert (LINE / 通知).
+        t.MapPut("/students/{id:guid}/praise", async (Guid id, PraiseRequest r, AppDbContext db, AlertService alerts, StudioClock clock, CancellationToken ct) =>
+        {
+            var text = (r.Text ?? "").Trim();
+            if (text.Length > 120) return Problems.Of(400, "validation", "鼓勵最多 120 個字。");
+            var u = await db.Users.FirstOrDefaultAsync(x => x.Id == id && x.Role == Role.Student, ct);
+            if (u is null) return Problems.Of(404, "not_found", "找不到學生。");
+            if (text == (u.Praise ?? "")) return Results.NoContent();
+            u.Praise = text.Length == 0 ? null : text;
+            u.PraiseAtUtc = text.Length == 0 ? null : clock.UtcNow;
+            if (text.Length > 0) alerts.Add(u.Id, AlertKind.Praise, "Iris 給你一句鼓勵", text, source: $"praise:{u.Id}:{clock.UtcNow.Ticks}");
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
         });
 
         t.MapPatch("/students/{id:guid}/grade", async (Guid id, GradeRequest r, AppDbContext db, CancellationToken ct) =>

@@ -302,6 +302,7 @@ SELECT "CreatedAtUtc", "Delta", "Reason" FROM "CreditLogs" WHERE "StudentId" = @
 | New columns since the first draft | `ChangeRequests.ProposedBy`, `Payments.IsTrial` — included in the committed Initial migration |
 | 回報 tables | `LessonReports`, `CancellationFees`, `Lessons.CancelledByReport` — `dotnet ef migrations add LessonReports` (both providers) |
 | Password reset | `PasswordResetTokens`, `PasswordHistories` — `dotnet ef migrations add PasswordReset` (both providers) |
+| 給學生的鼓勵 | `Users.Praise` (≤ 120, null = none), `Users.PraiseAtUtc` — `dotnet ef migrations add StudentPraise` (both providers). Set by `PUT /api/teacher/students/{id}/praise`; a new line adds an `Alerts` row with Kind `Praise` |
 | Phase 2 | `Homework`, `HomeworkSubmissions`, `Events`, `EventInvites` |
 
 ## 8. Added 8 Nov (later): teacher profile, consents, privacy requests

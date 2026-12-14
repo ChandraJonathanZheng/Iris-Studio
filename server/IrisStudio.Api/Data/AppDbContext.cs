@@ -130,6 +130,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.LineId).HasMaxLength(30);
             e.Property(x => x.StatusLabel).HasMaxLength(12);
             e.Property(x => x.StatusMessage).HasMaxLength(60);
+            e.Property(x => x.Praise).HasMaxLength(120);
             e.HasIndex(x => x.Email).IsUnique().HasFilter(sqlServer ? "[Email] IS NOT NULL" : "\"Email\" IS NOT NULL");
             e.HasIndex(x => x.LineUserId).IsUnique().HasFilter(sqlServer ? "[LineUserId] IS NOT NULL" : "\"LineUserId\" IS NOT NULL");
             e.ToTable(t => t.HasCheckConstraint("CK_User_Credits", sqlServer ? "[Credits] >= 0" : "\"Credits\" >= 0"));

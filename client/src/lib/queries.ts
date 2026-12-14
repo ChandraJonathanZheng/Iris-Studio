@@ -361,6 +361,15 @@ export function useSetClassType(studentId: string) {
   });
 }
 
+/** 給學生的鼓勵: empty text removes it. */
+export function useSetPraise(studentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => api.put(`/api/teacher/students/${studentId}/praise`, { text }),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.student(studentId) }),
+  });
+}
+
 export function useSetConsultationCompleted(studentId: string) {
   const qc = useQueryClient();
   return useMutation({

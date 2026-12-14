@@ -250,6 +250,12 @@ export function StudentHome() {
             <Icon name="bell" />{me.unreadAlerts > 0 && <span className="sh-dot" aria-hidden="true" />}
           </Link>
         )} />
+      {me.praise && (
+        <figure className="sh-praise" aria-label={`${teacherName} 老師給你的鼓勵`}>
+          <blockquote>{me.praise}</blockquote>
+          <figcaption>{teacherName} 老師{me.praiseAt ? ` · ${fmtRelative(me.praiseAt)}` : ''}</figcaption>
+        </figure>
+      )}
       <StudentMenu me={me} moveTo={next && !next.change && canMove ? `/app/lessons/${next.id}/move` : null} lineId={teacher?.lineId ?? null} />
       {lessons.isPending ? <PageSkeleton blocks={[160, 200]} /> : lessons.isError ? <ErrorCard error={lessons.error} retry={lessons.refetch} /> : (
         <div className="sh">

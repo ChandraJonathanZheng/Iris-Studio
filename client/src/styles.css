@@ -6018,6 +6018,25 @@ p.au-next,
   font: 400 12px/16px var(--font);
   color: var(--muted);
 }
+/* 給學生的鼓勵: on the student's 首頁, and Iris's editor on the student page */
+.sh-praise {margin:4px 0 18px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#e9b44c29,#e9b44c0d);border:1px solid rgba(233,180,76,.35)}
+.sh-praise blockquote {margin:0;font:italic 500 16px/1.6 var(--font);color:var(--forest)}
+.sh-praise figcaption {margin-top:4px;font:500 13px/18px var(--font);color:#55665a}
+.pr-quote {margin:0;padding:12px 16px;border:1px solid rgba(233,180,76,.35);background:#e9b44c14;border-radius:12px}
+.pr-quote blockquote {margin:0;font:italic 500 15.5px/1.6 var(--font);color:var(--forest)}
+.pr-quote figcaption {margin-top:4px;font-size:12.5px;color:#55665a}
+.pr-empty {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px dashed #D9CFB6;background:#fffdf8;color:var(--forest);font:700 14px/1 var(--font);cursor:pointer}
+.pr-empty:hover {background:var(--gold-soft)}
+.pr-empty svg {color:var(--gold-700)}
+.pr-form {display:flex;flex-direction:column;gap:10px}
+.pr-form textarea {min-height:88px}
+.pr-meta {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pr-ideas {display:flex;flex-wrap:wrap;gap:6px}
+.pr-idea {min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #E2D7BD;background:#fffdf8;font:500 13px/1 var(--font);color:var(--forest);cursor:pointer}
+.pr-idea:hover {background:var(--gold-soft)}
+.pr-count {flex:none;font:500 12.5px/32px var(--font);color:#55665a;font-variant-numeric:tabular-nums}
+.pr-act {display:flex;justify-content:flex-end;gap:8px}
+button.sd-link {background:none;border:0;cursor:pointer}
 /* 首頁 選單 */
 .sm {margin:0 0 20px}
 .sm-t {margin:0 0 10px;font:900 18px/1.3 var(--font);color:var(--forest)}

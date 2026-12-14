@@ -8,7 +8,8 @@ namespace IrisStudio.Api.Contracts;
 
 public record MeDto(Guid Id, string Name, string Role, string Status, string? Email, string? Phone, string? LineId, bool LineLinked,
     string? VoiceType, string? Goal, string? Grade, string? AvatarUrl, int Credits, int Booked, int Attended, int PackageSize, int UnreadAlerts,
-    string ClassType, bool TrialAvailable, bool EmailVerified, bool EmailUpdates, bool EmailReminders, FixedSlotDto? FixedSlot = null);
+    string ClassType, bool TrialAvailable, bool EmailVerified, bool EmailUpdates, bool EmailReminders, FixedSlotDto? FixedSlot = null,
+    string? Praise = null, DateTime? PraiseAt = null);
 /// <summary>固定時間: Weekday 0 = Sunday, like JavaScript.</summary>
 public record FixedSlotDto(int Weekday, string Time, string Since);
 
@@ -26,7 +27,8 @@ public record NextLessonDto(string Date, string Time);
 public record StudentSummaryDto(Guid Id, string Name, string Status, string ClassType, int Credits, int Booked, NextLessonDto? NextLesson, bool PaymentPending, string? LineId, string? VoiceType);
 public record StudentDetailDto(Guid Id, string Name, string Status, string ClassType, int Credits, int Booked, NextLessonDto? NextLesson, bool PaymentPending, string? LineId, string? VoiceType,
     string? Email, string? Phone, string? Grade, string? Goal, int Attended, int PackageSize, LessonDto[] Upcoming, LessonDto[] Past, PaymentDto[] Payments,
-    string? RemindChannel, DateTime? LastRemindedAt, StudentConsentDto Consent, bool ConsultationCompleted);
+    string? RemindChannel, DateTime? LastRemindedAt, StudentConsentDto Consent, bool ConsultationCompleted,
+    string? Praise = null, DateTime? PraiseAt = null);
 public record RemindRequest(string Message);
 public record RemindResult(Guid Id, string Channel);
 public record ChangeRequestDto(Guid Id, Guid LessonId, Guid StudentId, string StudentName, string FromDate, string FromTime, string ToDate, string ToTime, string Reason, bool SlotFree, DateTime CreatedAt);
@@ -98,6 +100,8 @@ public record NotificationPrefsDto(bool EmailUpdates, bool EmailReminders);
 public record ClassTypeRequest(string ClassType);
 public record ConsultationCompletedRequest(bool ConsultationCompleted);
 public record GradeRequest(string? Grade);
+/// <summary>給學生的鼓勵. Empty or null removes it.</summary>
+public record PraiseRequest(string? Text);
 
 public static class Map
 {

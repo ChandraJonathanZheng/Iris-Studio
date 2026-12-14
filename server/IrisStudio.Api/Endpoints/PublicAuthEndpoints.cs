@@ -98,7 +98,8 @@ public static class PublicAuthEndpoints
             return Results.Json<MeDto?>(new MeDto(u.Id, u.Name, u.Role.ToString(), u.Status.ToString(), u.Email, u.Phone, u.LineId, u.LineUserId != null,
                 u.VoiceType, u.Goal, u.Grade, u.AvatarUrl, u.Credits, booked, attended, u.PackageSize, unread,
                 u.ClassType.Camel(), trialAvailable, u.EmailVerified, u.EmailUpdates, u.EmailReminders,
-                u is { FixedWeekday: { } wd, FixedTime: { } ft, FixedSince: { } since } ? new FixedSlotDto(wd, Map.T(ft), Map.D(since)) : null));
+                u is { FixedWeekday: { } wd, FixedTime: { } ft, FixedSince: { } since } ? new FixedSlotDto(wd, Map.T(ft), Map.D(since)) : null,
+                u.Praise, u.PraiseAtUtc is { } pa ? DateTime.SpecifyKind(pa, DateTimeKind.Utc) : null));
         });
 
         auth.MapPut("/me/notifications", async (NotificationPrefsDto r, HttpContext http, AppDbContext db, CancellationToken ct) =>
