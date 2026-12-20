@@ -31,7 +31,7 @@ export interface MUser {
   id: string; name: string; role: 'Student' | 'Teacher'; status: 'Pending' | 'Active';
   email: string | null; password?: string; phone: string | null; lineId: string | null; lineLinked: boolean;
   voiceType: string | null; goal: string | null; grade: string | null;
-  credits: number; packageSize: number; createdAt: string; declined?: boolean; classType?: 'private' | 'group' | 'trial';
+  credits: number; packageSize: number; createdAt: string; declined?: boolean; classType?: 'private' | 'group';
   // teacher profile (教師個人資料)
   avatarUrl?: string | null; lineIdPublic?: boolean;
   teacherStatus?: 'normal' | 'vacation' | 'noNewStudents' | 'custom'; statusLabel?: string | null; statusMessage?: string | null;
@@ -85,7 +85,7 @@ function seed() {
     { id: 's3', classType: 'group', name: '陳雅婷', role: 'Student', status: 'Active', email: 'yating@demo.local', password: 'demo1234', phone: null, lineId: 'yating', lineLinked: true, voiceType: '女中音', goal: null, grade: 'Grade 3', credits: 1, packageSize: 4, createdAt: nowIso() },
     { id: 's4', name: '張家豪', role: 'Student', status: 'Active', email: 'jiahao@demo.local', password: 'demo1234', phone: null, lineId: 'jiahao', lineLinked: true, voiceType: '男中音', goal: null, grade: 'Grade 5', credits: 5, packageSize: 8, createdAt: nowIso() },
     { id: 's5', name: '李思涵', role: 'Student', status: 'Active', email: 'sihan@demo.local', password: 'demo1234', phone: null, lineId: 'sihan', lineLinked: true, voiceType: '女高音', goal: null, grade: 'Grade 1', credits: 0, packageSize: 4, createdAt: nowIso() },
-    { id: 's6', classType: 'trial', name: '吳詠晴', role: 'Student', status: 'Pending', email: 'yongqing@demo.local', password: 'demo1234', phone: null, lineId: 'yongqing', lineLinked: true, voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: nowIso() },
+    { id: 's6', name: '吳詠晴', role: 'Student', status: 'Pending', email: 'yongqing@demo.local', password: 'demo1234', phone: null, lineId: 'yongqing', lineLinked: true, voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: nowIso() },
   ];
   const t2 = nextOpen(2), t7 = nextOpen(7), t3 = nextOpen(3), t5 = nextOpen(5);
   const lessons: MLesson[] = [

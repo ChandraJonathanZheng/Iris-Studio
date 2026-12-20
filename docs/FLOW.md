@@ -148,7 +148,7 @@ Iris's settings page shows the exact same result as a preview (`可預約 6 堂�
 1. Student opens 預約 → `GET /api/slots/days?from=…` + `GET /api/slots?date=…`.
 2. Picks a time → confirm sheet → `POST /api/student/lessons` with `Idempotency-Key`.
 3. Server transaction: idempotency row → `EnsureValidSlotAsync` (in availability, future, within AdvanceDays) → per-date advisory lock → `IsTakenAsync` (overlap) → credits ≥ 1 → insert lesson (DurationMinutes = setting) → credits −1.
-4. The lesson's `Type` is copied from the student's class type (一對一 / 團體課; older students may still be 單堂課 until Iris changes them).
+4. The lesson's `Type` is copied from the student's class type (一對一 / 團體課; students who signed up as 單堂課 were moved to 一對一 when it stopped).
 5. If this booking used the **last credit**, an automatic 繳費提醒 is queued (see 4.8b).
 6. 409 `slot_taken` if someone was faster: "沒有扣堂數，請選其他時段" and the slots refresh.
 7. **Iris books for a student**: 學生詳細 → ＋ 預約課程 → same slot picker → `POST /api/teacher/lessons?studentId=` (idempotent). Same rules and transaction, uses one of the student's credits, student gets 老師新增了一堂課 (+10 s).

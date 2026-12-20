@@ -72,7 +72,7 @@ erDiagram
 | VoiceType, Goal, Grade, AvatarUrl | text | ✓ | profile; Grade set by Iris |
 | Credits | int | | lesson credits not yet booked — **check `Credits >= 0`** |
 | PackageSize | int | | size of the last package (for the quota boxes) |
-| ClassType | text(16) | | Private / Group / Trial — new sign-ups = Private; Trial survives only on students who signed up before 單堂課 stopped; labels 一對一 / 團體課 / 單堂課 |
+| ClassType | text(16) | | Private / Group — new sign-ups = Private; students still on Trial (單堂課) were moved to Private by migration `TrialStudentsToPrivate`; labels 一對一 / 團體課 |
 | ConsultationCompleted | bool | | Legacy column, no longer read (it once gated buying 單堂課); the column stays, no migration |
 | Declined | bool | | application declined |
 | CreatedAtUtc | timestamp | | |
@@ -302,6 +302,7 @@ SELECT "CreatedAtUtc", "Delta", "Reason" FROM "CreditLogs" WHERE "StudentId" = @
 | 回報 tables | `LessonReports`, `CancellationFees`, `Lessons.CancelledByReport` — `dotnet ef migrations add LessonReports` (both providers) |
 | Password reset | `PasswordResetTokens`, `PasswordHistories` — `dotnet ef migrations add PasswordReset` (both providers) |
 | 給學生的鼓勵 | `Users.Praise` (≤ 120, null = none), `Users.PraiseAtUtc` — `dotnet ef migrations add StudentPraise` (both providers). Set by `PUT /api/teacher/students/{id}/praise`; a new line adds an `Alerts` row with Kind `Praise` |
+| 單堂課 students → 一對一 | Data only, no schema change: `Users.ClassType` Trial → Private — `dotnet ef migrations add TrialStudentsToPrivate` (both providers, hand-written `UPDATE`). Past 單堂課 lessons and payments keep their label. Down changes nothing (which students were 單堂課 is not kept) |
 | Phase 2 | `Homework`, `HomeworkSubmissions`, `Events`, `EventInvites` |
 
 ## 8. Added 8 Nov (later): teacher profile, consents, privacy requests

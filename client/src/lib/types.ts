@@ -159,8 +159,8 @@ export interface Payment {
   packageAmount: number;
 }
 
-/** What kind of student this is (set by Iris): private = 一對一, group = 團體課, trial = 單堂課 */
-export type ClassType = 'private' | 'group' | 'trial';
+/** What kind of student this is (set by Iris): private = 一對一, group = 團體課. 單堂課 students were moved to 一對一 (migration TrialStudentsToPrivate). */
+export type ClassType = 'private' | 'group';
 
 export interface StudentSummary {
   id: string;

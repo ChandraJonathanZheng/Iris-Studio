@@ -19,6 +19,6 @@ public class MigrationModelTests
                 .UseNpgsql("Host=localhost;Database=iris_migration_model;Username=unused").Options);
 
         Assert.False(db.Database.HasPendingModelChanges());
-        Assert.EndsWith("_StudentPraise", db.Database.GetMigrations().Last());
+        Assert.EndsWith("_TrialStudentsToPrivate", db.Database.GetMigrations().Last());
     }
 }
