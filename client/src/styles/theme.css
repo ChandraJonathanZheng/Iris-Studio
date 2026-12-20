@@ -1,0 +1,67 @@
+/* Taman Pagi theme: exact values from the plan's Global Constraints. */
+@theme {
+  --color-*: initial;
+  --color-forest: #24452F;
+  --color-gold: #E9B44C;
+  --color-cream: #FBF6EA;
+  --color-danger: #B64E4E;
+  --color-line-green: #06C755;
+  /* 朱紅 stamp ink: only for the 我的額度 stamps and underline */
+  --color-seal: #B8462B;
+  --color-muted: color-mix(in srgb, var(--color-forest) 76%, var(--color-cream));
+  --color-line: color-mix(in srgb, var(--color-forest) 16%, var(--color-cream));
+  --color-control: color-mix(in srgb, var(--color-forest) 55%, var(--color-cream));
+  --color-tint: color-mix(in srgb, var(--color-forest) 8%, var(--color-cream));
+  --color-wash: color-mix(in srgb, var(--color-forest) 6%, var(--color-cream));
+  --color-gold-soft: color-mix(in srgb, var(--color-gold) 24%, var(--color-cream));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 10%, var(--color-cream));
+  /* the one card surface */
+  --color-paper: color-mix(in srgb, var(--color-cream) 40%, white);
+
+  --text-*: initial;
+  --text-over: 12px;
+  --text-over--line-height: 16px;
+  --text-over--letter-spacing: .16em;
+  --text-caption: 13px;
+  --text-caption--line-height: 20px;
+  --text-sm: 14px;
+  --text-sm--line-height: 22px;
+  --text-base: 16px;
+  --text-base--line-height: 1.85;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-count: 48px;
+  --text-count--line-height: 1;
+
+  --radius-*: initial;
+  --radius-inner: 8px;
+  --radius-card: 12px;
+  --radius-icon: 14px;
+  --radius-button: 16px;
+
+  --shadow-*: initial;
+  --shadow-soft: 0 1px 2px rgb(36 69 47 / .05), 0 2px 8px -2px rgb(36 69 47 / .06);
+  --shadow-raised: 0 1px 2px rgb(36 69 47 / .04), 0 8px 24px -8px rgb(36 69 47 / .08);
+  --shadow-nav: 0 0 0 1px var(--color-line), 0 10px 30px -12px rgb(36 69 47 / .28);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 420px;
+  --breakpoint-nav: 900px;
+  --breakpoint-wide: 1200px;
+
+  --font-*: initial;
+  --font-sans: "DM Sans", "Noto Sans TC", sans-serif;
+  /* every H1/H2 app-wide, weight 700 */
+  --font-serif: "Noto Serif TC", serif;
+
+  --ease-button: cubic-bezier(.2, 0, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* h1 / h2 read per-breakpoint vars that base.css sets */
+@theme inline {
+  --text-h1: var(--h1-size);
+  --text-h1--line-height: var(--h1-line);
+  --text-h2: var(--h2-size);
+  --text-h2--line-height: var(--h2-line);
+}

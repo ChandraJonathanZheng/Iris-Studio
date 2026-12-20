@@ -1,0 +1,32 @@
+@layer base {
+  :root {
+    --h1-size: 32px;
+    --h1-line: 40px;
+    --h2-size: 24px;
+    --h2-line: 32px;
+  }
+  @media (width < 900px) {
+    :root {
+      --h1-size: 28px;
+      --h1-line: 36px;
+      --h2-size: 20px;
+      --h2-line: 28px;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-forest);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-forest);
+    outline-offset: 3px;
+  }
+
+  /* reduced-motion kill switch (same as taman-pagi.css) */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; filter: none; }
+  }
+}

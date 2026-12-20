@@ -5,8 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { routes } from './App';
 import { ToastProvider } from './components/Toast';
 import { makeQueryClient } from './lib/queries';
-import './styles.css';
-import './taman-pagi.css'; // Taman Pagi button/motion layer — must load last
+import './app.css';
 
 async function start() {
   const proto = import.meta.env.MODE === 'proto';

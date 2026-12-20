@@ -1,0 +1,30 @@
+/* Gaps that Tailwind's preflight fills and the legacy CSS never set (it relied on browser defaults).
+   Every selector is wrapped in :where() so it has zero specificity and never beats a legacy rule.
+   Each block names the visual diff it fixes. DELETED IN P6, together with the legacy CSS. */
+
+/* Preflight sets border-style:solid; legacy set only border-width/colour in places. Fixes 1px border diffs on book, quota, profile, students. */
+*, ::before, ::after { border-style: none; }
+
+/* Preflight resets headings to inherit and zeroes margins. Fixes heading size and page-height diffs on landing and teacher home. */
+:where(h1) { font-size: 2em; font-weight: 700; margin: .67em 0; }
+:where(h2) { font-size: 1.5em; font-weight: 700; margin: .83em 0; }
+:where(h3) { font-size: 1.17em; font-weight: 700; margin: 1em 0; }
+:where(h4) { font-size: 1em; font-weight: 700; margin: 1.33em 0; }
+:where(h5) { font-size: .83em; font-weight: 700; margin: 1.67em 0; }
+:where(h6) { font-size: .67em; font-weight: 700; margin: 2.33em 0; }
+:where(p, blockquote, dl, dd, figure, pre) { margin: revert; }
+:where(ol, ul, menu) { list-style: revert; margin: revert; padding: revert; }
+
+/* Preflight makes media display:block / vertical-align:middle. Fixes icon alignment diffs everywhere (svg.ic). */
+:where(svg, video, canvas, audio, iframe, embed, object) { display: inline; vertical-align: baseline; }
+:where(img) { vertical-align: baseline; }
+
+/* Preflight makes links inherit decoration. Fixes underline diffs on register/legal. */
+:where(a) { text-decoration: revert; }
+
+/* Preflight zeroes dialog margin and recolours hr. Fixes consult help dialog position and hr colour. */
+:where(dialog) { margin: auto; }
+:where(hr) { color: gray; }
+
+/* Preflight zeroes margin/padding on everything; form controls and fieldset had browser defaults. Fixes button sizes and the quota/students/profile input diffs. */
+:where(button, input, select, textarea, option, optgroup, fieldset, legend, progress) { margin: revert; padding: revert; }

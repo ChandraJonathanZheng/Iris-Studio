@@ -8,7 +8,6 @@ import { PASSWORD_RULES, passwordOk } from '../lib/password';
 import type { ConsentInput, Me } from '../lib/types';
 import { Icon } from '../components/Icon';
 import { IrisLogo } from '../components/IrisLogo';
-import './Register.css';
 
 /** Demo accounts and the fake LINE login exist only in the mock / prototype builds. */
 const DEMO = import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'proto';

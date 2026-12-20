@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 // In development Vite forwards /api to the .NET API (one origin → the auth cookie just works, no CORS).
 // `npm run dev:mock` uses the in-browser mock API instead (src/mocks), so the UI runs without .NET.
@@ -9,7 +10,8 @@ export default defineConfig(({ mode }) => {
   // scripts/demo-entry.mjs renames index.html after the build.
   const proto = mode === 'proto';
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
+    resolve: { alias: { '@': '/src' } },
     base: proto ? './' : '/',
     server: {
       port: 5173,

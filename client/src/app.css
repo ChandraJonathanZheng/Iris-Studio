@@ -1,0 +1,13 @@
+/* Single stylesheet entry. Tailwind v4 sits beside the legacy CSS; the legacy files are wrapped in the
+   `legacy` layer, which sits below `utilities`, so a utility class always beats a legacy rule. */
+@layer theme, base, legacy, components, utilities;
+@import "tailwindcss" source(none);
+@import "./styles/theme.css";
+@import "./styles/base.css";
+@import "./styles.css" layer(legacy);
+@import "./taman-pagi.css" layer(legacy);
+@import "./pages/Register.css" layer(legacy);
+@import "./styles/legacy-fixes.css" layer(legacy);
+@source "./";
+@source not "./**/*.css";
+@source not inline("{overline,block}"); /* legacy class names (eyebrow text, .btn.block); the utilities are not used in new markup */
