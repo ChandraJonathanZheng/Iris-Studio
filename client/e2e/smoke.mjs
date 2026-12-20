@@ -309,12 +309,15 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.getByRole('link', { name: /王小明/ }).click();
     await p.getByRole('link', { name: '通知學生繳學費' }).waitFor();
   });
-  await check('adjust credits: reason required before saving', async () => {
+  await check('adjust credits: reason required before saving; the toast has no 復原', async () => {
     await p.goto(BASE + '/teacher/students/s1/adjust');
     const d = p.getByRole('dialog', { name: '調整堂數' }); await d.waitFor();
     assert(await d.getByRole('button', { name: '儲存調整' }).isDisabled(), 'reason required');
     await d.getByRole('radio', { name: '補課' }).click();
     assert(await d.getByRole('button', { name: '儲存調整' }).isEnabled(), 'should enable after a reason');
+    await d.getByRole('button', { name: '儲存調整' }).click();
+    const toast = p.locator('.toast', { hasText: '已記錄並通知' }); await toast.waitFor();
+    assert(await toast.getByRole('button', { name: '復原' }).count() === 0, 'no 復原 on a credit adjustment');
   });
   await check('availability: toggle a weekday shows a toast with 復原', async () => {
     await p.goto(BASE + '/teacher/availability');

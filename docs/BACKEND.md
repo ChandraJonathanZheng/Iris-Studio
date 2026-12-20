@@ -113,7 +113,7 @@ Confirmation emails commit in the same transaction as the schedule. New confirma
 
 For this one-teacher workload, authenticated write requests acquire one transaction-owned application lock before reading mutable state: `sp_getapplock` on SQL Server and `pg_advisory_xact_lock` on PostgreSQL. BookingService uses the same lock when invoked outside an endpoint. This serializes studio writes across app instances, preventing stale credit updates and conflicting decisions. It is intended for a small studio, not high-throughput multi-tenant workloads. Per-date booking locks and unique/check constraints are enforced on both providers.
 
-Booking, refunds, payments and manual adjustments append credit audit records. Manual adjustment returns `{credits, id, undoUntil}`; `POST /api/teacher/credit-adjustments/{id}/undo` reverses that record once, within 30 seconds. The client and mock API use this contract.
+Booking, refunds, payments and manual adjustments append credit audit records. Manual adjustment returns `{credits}` and cannot be undone; the audit record stays. The client and mock API use this contract.
 
 Idempotency records commit with their mutation. Hashes include bound request values, teacher booking student ID, form fields and actual receipt bytes. Successful retries preserve status, JSON values and Location. Failed actions roll back their records and changes. Replay JSON is stored as `nvarchar(max)` on SQL Server and `jsonb` on PostgreSQL; JSONB may normalize JSON whitespace and object key order.
 

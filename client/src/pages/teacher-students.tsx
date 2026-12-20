@@ -427,7 +427,7 @@ export function RemindSheet() {
 
 const ADJUST_REASONS = ['補課', '贈送', '修正錯誤', '其他'];
 
-/** 調整堂數: ±1–4 with a required reason; logged, the student is told, 30 s undo on the server. */
+/** 調整堂數: ±1–4 with a required reason; logged and the student is told. */
 export function AdjustCreditsSheet() {
   const { id = '' } = useParams();
   const student = useStudent(id);
@@ -448,7 +448,7 @@ export function AdjustCreditsSheet() {
   const save = () => {
     const name = s.name;
     adjust.mutateAsync({ delta, reason: fullReason })
-      .then((r) => toast({ text: `${name} ${delta > 0 ? '+' : '−'}${Math.abs(delta)} 堂（已記錄並通知）`, undo: () => adjust.undo(r.id) }))
+      .then(() => toast({ text: `${name} ${delta > 0 ? '+' : '−'}${Math.abs(delta)} 堂（已記錄並通知）` }))
       .catch((e: Error) => toast({ text: e.message, kind: 'error' }));
     close();
   };

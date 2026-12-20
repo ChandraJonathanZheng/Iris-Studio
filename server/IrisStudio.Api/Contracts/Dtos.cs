@@ -62,7 +62,6 @@ public record FixedPreviewDto(NextLessonDto[] Lessons, FixedSkipDto[] Skipped, i
 public record FixedResultDto(int Booked, FixedSkipDto[] Skipped, int CreditsLeft, FixedSlotDto FixedSlot);
 public record FixedReleaseDto(int Released, int CreditsLeft);
 public record CreditsDto(int Credits);
-public record CreditAdjustmentDto(int Credits, Guid Id, DateTime UndoUntil);
 
 // requests
 public record LoginRequest(string Email, string Password);

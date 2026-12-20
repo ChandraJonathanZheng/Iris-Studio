@@ -222,18 +222,18 @@ public class BackendTests(StudioFactory app) : IClassFixture<StudioFactory>, IAs
     }
 
     [Fact]
-    public async Task Credit_adjustment_requires_reason_and_undo_uses_audit_record_once()
+    public async Task Credit_adjustment_requires_reason_and_is_audited()
     {
         var (id, _) = await app.Student(2);
         using var teacher = await app.Login();
         Assert.Equal(HttpStatusCode.BadRequest, (await Post(teacher, $"/api/teacher/students/{id}/credits", new { delta = 1 })).StatusCode);
         var adjusted = await Json(await Post(teacher, $"/api/teacher/students/{id}/credits", new { delta = 2, reason = "補課" }, Guid.NewGuid()));
+        Assert.Equal(4, adjusted["credits"]!.GetValue<int>());
         Assert.Equal(4, await Credits(id));
-        (await teacher.PostAsync($"/api/teacher/credit-adjustments/{adjusted["id"]}/undo", null)).EnsureSuccessStatusCode();
-        Assert.Equal(2, await Credits(id));
-        Assert.Equal(HttpStatusCode.Conflict, (await teacher.PostAsync($"/api/teacher/credit-adjustments/{adjusted["id"]}/undo", null)).StatusCode);
-        Assert.Equal(0, await app.Db(db => db.Alerts.CountAsync()));
-        Assert.Equal(0, await app.Db(db => db.CreditLogs.SumAsync(l => l.Delta)));
+        var audit = await app.Db(db => db.CreditLogs.SingleAsync(l => l.StudentId == id && l.Reason.StartsWith("manual:")));
+        Assert.Equal(2, audit.Delta);
+        Assert.Equal(HttpStatusCode.NotFound, (await teacher.PostAsync($"/api/teacher/credit-adjustments/{audit.Id}/undo", null)).StatusCode);
+        Assert.Equal(4, await Credits(id));
     }
 
     private static byte[] Image(SKEncodedImageFormat format = SKEncodedImageFormat.Png, uint color = 0xffabcdef)

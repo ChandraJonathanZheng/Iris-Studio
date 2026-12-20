@@ -457,22 +457,6 @@ public partial class BookingService(AppDbContext db, StudioClock clock, AlertSer
         return log;
     }, ct);
 
-    public Task<int> UndoCreditsAsync(Guid logId, Guid byUserId, CancellationToken ct) => InTx(async () =>
-    {
-        var log = await db.CreditLogs.FirstOrDefaultAsync(x => x.Id == logId && x.ByUserId == byUserId && x.Reason.StartsWith("manual:"), ct)
-            ?? throw new BizException(404, "not_found", "找不到調整紀錄。");
-        if (log.UndoneAtUtc is not null || clock.UtcNow - log.CreatedAtUtc > _o.UndoWindow)
-            throw new BizException(409, "undo_expired", "已超過可以復原的時間。");
-        var student = await db.Users.SingleAsync(u => u.Id == log.StudentId, ct);
-        if (student.Credits - log.Delta < 0) throw new BizException(409, "credits_used", "堂數已經被用掉，無法復原。");
-        student.Credits -= log.Delta;
-        log.UndoneAtUtc = clock.UtcNow;
-        db.CreditLogs.Add(new CreditLog { StudentId = student.Id, Delta = -log.Delta, Reason = $"undo-credits:{log.Id}", ByUserId = byUserId, CreatedAtUtc = clock.UtcNow });
-        await alerts.DropQueuedAsync($"credits:{log.Id}", ct);
-        await db.SaveChangesAsync(ct);
-        return student.Credits;
-    }, ct);
-
     private void EnsureUpcoming(Lesson lesson)
     {
         if (lesson.Status != LessonStatus.Booked || clock.IsPast(lesson.Date, lesson.Time))

@@ -117,14 +117,12 @@ public static class TeacherEndpoints
             return removed > 0 ? Results.Ok() : Problems.Of(409, "undo_expired", "提醒已送出或已經復原，無法再收回。");
         });
 
-        t.MapPost("/students/{id:guid}/credits", async (Guid id, DeltaRequest r, HttpContext http, BookingService booking, AppDbContext db, StudioClock clock, IOptions<StudioOptions> o, CancellationToken ct) =>
+        t.MapPost("/students/{id:guid}/credits", async (Guid id, DeltaRequest r, HttpContext http, BookingService booking, AppDbContext db, CancellationToken ct) =>
         {
-            var log = await booking.AdjustCreditsAsync(id, r.Delta, r.Reason, http.User.UserId(), ct);
+            await booking.AdjustCreditsAsync(id, r.Delta, r.Reason, http.User.UserId(), ct);
             var credits = await db.Users.Where(u => u.Id == id).Select(u => u.Credits).SingleAsync(ct);
-            return Results.Ok(new CreditAdjustmentDto(credits, log.Id, clock.UtcNow.Add(o.Value.UndoWindow)));
+            return Results.Ok(new CreditsDto(credits));
         }).AddEndpointFilter<IdempotencyFilter>();
-        t.MapPost("/credit-adjustments/{id:guid}/undo", async (Guid id, HttpContext http, BookingService booking, CancellationToken ct) =>
-            Results.Ok(new CreditsDto(await booking.UndoCreditsAsync(id, http.User.UserId(), ct))));
 
         t.MapPatch("/students/{id:guid}/class-type", async (Guid id, ClassTypeRequest r, AppDbContext db, CancellationToken ct) =>
         {

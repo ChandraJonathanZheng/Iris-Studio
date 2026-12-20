@@ -12,7 +12,6 @@ import {
   newId, reportOpen, slotPast, teacherLessonDto, userById, validSlot, type MUser,
 } from './db';
 
-const creditAdjustments = new Map<string, { studentId: string; delta: number; createdAt: number; undone: boolean }>();
 const SESSION = 'iris-mock-session';
 const memory = new Map<string, string>();
 const store = {
@@ -660,23 +659,9 @@ export const handlers = [
       if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 4 || !reason?.trim() || reason.trim().length > 200) return problem(400, '請填寫調整數量和原因。', 'validation');
       if (u.credits + delta < 0) return problem(409, '堂數不能小於 0。', 'negative');
       u.credits += delta;
-      const id = newId();
-      creditAdjustments.set(id, { studentId: u.id, delta, createdAt: Date.now(), undone: false });
-      addAlert(u.id, 'added', '老師調整了你的堂數', `現在剩餘 ${u.credits} 堂。`, `credits:${id}`);
-      return HttpResponse.json({ credits: u.credits, id, undoUntil: new Date(Date.now() + UNDO_MS).toISOString() });
+      addAlert(u.id, 'added', '老師調整了你的堂數', `現在剩餘 ${u.credits} 堂。`, `credits:${newId()}`);
+      return HttpResponse.json({ credits: u.credits });
     });
-  }),
-  http.post('/api/teacher/credit-adjustments/:id/undo', async ({ params }) => {
-    await lag();
-    const r = requireUser('Teacher'); if (r.err) return r.err;
-    const log = creditAdjustments.get(params.id as string);
-    if (!log) return problem(404, '找不到調整紀錄。');
-    if (log.undone || Date.now() - log.createdAt > UNDO_MS) return problem(409, '已超過可以復原的時間。', 'undo_expired');
-    const u = userById(log.studentId)!;
-    if (u.credits - log.delta < 0) return problem(409, '堂數已經被用掉，無法復原。', 'credits_used');
-    u.credits -= log.delta; log.undone = true;
-    dropQueuedAlerts(`credits:${params.id}`);
-    return HttpResponse.json({ credits: u.credits });
   }),
   http.patch('/api/teacher/students/:id/consultation', async ({ params, request }) => {
     await delay(250);

@@ -305,8 +305,7 @@ All responses JSON; errors are `application/problem+json` with a Chinese `detail
 | POST | `/api/teacher/lessons?studentId=` | teacher | book for a student (idempotent) |
 | POST | `/api/teacher/lessons/{id}/proposals` · `/api/teacher/proposals/{id}/withdraw` | teacher | propose a new time / take it back |
 | GET | `/api/teacher/students` · `/students/{id}` | teacher | list / detail (+ remindChannel, lastRemindedAt) |
-| POST | `/api/teacher/students/{id}/credits` | teacher | 調整堂數 {delta, reason}; returns {credits, id, undoUntil}; idempotent |
-| POST | `/api/teacher/credit-adjustments/{id}/undo` | teacher | undo a specific manual adjustment once, within 30 s |
+| POST | `/api/teacher/students/{id}/credits` | teacher | 調整堂數 {delta, reason}; returns {credits}; idempotent; no undo |
 | PATCH | `/api/teacher/students/{id}/class-type` · `/grade` | teacher | 編輯 |
 | POST | `/api/teacher/students/{id}/remind` · DELETE `/reminders/{rid}` | teacher | 通知學生繳學費 / undo |
 | GET | `/api/teacher/requests` | teacher | 改時間 (student requests) + 新學生 + proposals |

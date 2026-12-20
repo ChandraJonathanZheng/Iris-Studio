@@ -314,7 +314,7 @@ export function useDecidePayment() {
 export function useAdjustCredits(studentId: string) {
   const qc = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (v: { delta: number; reason: string }) => api.post<{ credits: number; id: string; undoUntil: string }>(`/api/teacher/students/${studentId}/credits`, v, { idempotencyKey: newIdempotencyKey() }),
+    mutationFn: (v: { delta: number; reason: string }) => api.post<{ credits: number }>(`/api/teacher/students/${studentId}/credits`, v, { idempotencyKey: newIdempotencyKey() }),
     // Credits stay server-authoritative: optimistic changes would apply the delta twice in an open preview.
     onMutate: () => qc.cancelQueries({ queryKey: qk.student(studentId) }),
     onSuccess: ({ credits }) => {
@@ -322,12 +322,7 @@ export function useAdjustCredits(studentId: string) {
     },
     onSettled: () => { qc.invalidateQueries({ queryKey: qk.student(studentId) }); qc.invalidateQueries({ queryKey: qk.students }); },
   });
-  const undo = async (adjustmentId: string) => {
-    await api.post(`/api/teacher/credit-adjustments/${adjustmentId}/undo`);
-    qc.invalidateQueries({ queryKey: qk.student(studentId) });
-    qc.invalidateQueries({ queryKey: qk.students });
-  };
-  return { ...mutation, undo };
+  return mutation;
 }
 
 export function useSetClassType(studentId: string) {
