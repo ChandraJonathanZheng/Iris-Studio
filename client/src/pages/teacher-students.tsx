@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import { newIdempotencyKey } from '../lib/api';
 import { addDays, CLASS_TYPE_LABEL, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, studioToday } from '../lib/date';
 import {
-  useAdjustCredits, useDays, useProposals, useSendReminder, useSetClassType, useSetConsultationCompleted, useSetPraise, useStudent, useStudents, useStudio, useTeacherBook,
+  useAdjustCredits, useDays, useProposals, useSendReminder, useSetClassType, useSetPraise, useStudent, useStudents, useStudio, useTeacherBook,
 } from '../lib/queries';
 import type { ClassType, Lesson, PaymentStatus, StudentDetail, StudentSummary } from '../lib/types';
 import { Icon } from '../components/Icon';
@@ -391,7 +391,7 @@ export function RemindSheet() {
   const [edited, setEdited] = useState<string | null>(null);
   const s = student.data;
   if (!s) return null;
-  const packages = (studio.data?.packages ?? []).filter((p) => !p.trial);
+  const packages = studio.data?.packages ?? [];
   const message = edited ?? [
     `嗨 ${s.name}，你目前剩 ${s.credits} 堂課。`,
     `想繼續上課的話，可以購買新的堂數${packages.length ? `（${packages.map((p) => `${p.size} 堂 ${fmtMoney(p.price)}`).join(' / ')}）` : ''}。`,
@@ -483,25 +483,21 @@ export function AdjustCreditsSheet() {
   );
 }
 
-/** 編輯: class type + 已完成諮詢／面談 (unlocks the one-time 單堂課 for this student). */
+/** 編輯: class type (一對一 / 團體課). */
 export function EditStudentSheet() {
   const { id = '' } = useParams();
   const student = useStudent(id);
   const setClassType = useSetClassType(id);
-  const setConsultation = useSetConsultationCompleted(id);
   const toast = useToast();
   const close = useSheetClose(`/teacher/students/${id}`);
   const [type, setType] = useState<ClassType | null>(null);
-  const [consulted, setConsulted] = useState<boolean | null>(null);
   const s = student.data;
   if (!s) return null;
   const t = type ?? s.classType;
-  const c = consulted ?? !!s.consultationCompleted;
-  const unchanged = t === s.classType && c === !!s.consultationCompleted;
+  const unchanged = t === s.classType;
   const save = () => {
     const name = s.name;
     (t === s.classType ? Promise.resolve() : setClassType.mutateAsync(t))
-      .then(() => (c === !!s.consultationCompleted ? null : setConsultation.mutateAsync(c)))
       .then(() => toast({ text: `${name} 已更新` }))
       .catch((e: Error) => toast({ text: e.message, kind: 'error' }));
     close();
@@ -511,14 +507,10 @@ export function EditStudentSheet() {
       <fieldset className="adj-field">
         <legend>課程類型</legend>
         <div className="fchips" role="radiogroup" aria-label="課程類型">
-          {(['private', 'group', 'trial'] as const).map((v) => <button key={v} role="radio" aria-checked={t === v} className="fchip" onClick={() => setType(v)}>{CLASS_TYPE_LABEL[v]}</button>)}
+          {(['private', 'group'] as const).map((v) => <button key={v} role="radio" aria-checked={t === v} className="fchip" onClick={() => setType(v)}>{CLASS_TYPE_LABEL[v]}</button>)}
         </div>
       </fieldset>
-      <label className="au-ck">
-        <input type="checkbox" checked={c} onChange={(e) => setConsulted(e.target.checked)} />
-        <span>已完成諮詢／面談（可購買一次單堂課 NT$ 1,500）</span>
-      </label>
-      <button className="btn primary block" disabled={unchanged || setClassType.isPending || setConsultation.isPending} onClick={save}>儲存</button>
+      <button className="btn primary block" disabled={unchanged || setClassType.isPending} onClick={save}>儲存</button>
       <button className="btn ghost block" onClick={() => close()}>取消</button>
     </RouteSheet>
   );

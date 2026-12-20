@@ -38,9 +38,9 @@ public class User
     public int? FixedWeekday { get; set; }
     public TimeOnly? FixedTime { get; set; }
     public DateOnly? FixedSince { get; set; }
-    /// <summary>Student class type set by Iris: Private = 一對一, Group = 團體課, Trial = 單堂課 (same labels as lessons). New sign-ups start as Trial.</summary>
-    public LessonType ClassType { get; set; } = LessonType.Trial;
-    /// <summary>Iris confirmed a completed consultation or interview. Required for the one-time single lesson.</summary>
+    /// <summary>Student class type set by Iris: Private = 一對一, Group = 團體課, Trial = 單堂課 (same labels as lessons). New sign-ups start as Private; Trial survives only on students who signed up before 單堂課 stopped.</summary>
+    public LessonType ClassType { get; set; } = LessonType.Private;
+    /// <summary>Legacy: once gated 單堂課 purchase. The column stays; nothing reads it.</summary>
     public bool ConsultationCompleted { get; set; }
     /// <summary>給學生的鼓勵: one line (≤ 120) Iris writes for this student; shown on their 首頁. Null = none.</summary>
     public string? Praise { get; set; }

@@ -357,9 +357,7 @@ function QuotaCard({ me, withBook }: { me: Me; withBook?: boolean }) {
             <div className="stack g2 qc-book-wrap">
               <button className="btn primary qc-book" disabled>預約課程</button>
               <p className="caption">
-                {me.trialAvailable
-                  ? <>先購買單堂課，就可以預約。<Link to="/app/quota">購買單堂課</Link></>
-                  : <>堂數已用完。<Link to="/app/quota">上傳匯款證明購買新方案</Link></>}
+                堂數已用完。<Link to="/app/quota">上傳匯款證明購買新方案</Link>
               </p>
             </div>
           )}
@@ -778,7 +776,7 @@ export function QuotaPage() {
   const feeTotal = unpaid.reduce((s, f) => s + f.amount, 0);
   const upload = useUploadReceipt();
   const toast = useToast();
-  const packages = studio.data?.packages.filter((p) => !p.trial || me.trialAvailable) ?? [];
+  const packages = studio.data?.packages ?? [];
   const [chosen, setChosen] = useState<number | null>(null);
   const size = chosen ?? packages[0]?.size ?? 4;
   const price = packages.find((p) => p.size === size)?.price ?? 0;
@@ -806,14 +804,14 @@ export function QuotaPage() {
       <div className="stack g4 qp">
         <QuotaCard me={me} />
         <form className="card" id="pay" tabIndex={-1} onSubmit={submit}>
-          <p className="overline">{me.trialAvailable ? '購買單堂課' : '購買新方案'}</p>
-          <p className="caption">{me.trialAvailable ? '第一次上課：1 堂單堂課，老師確認收據後就可以預約。' : '隨時都可以購買，老師確認後，堂數會加在目前剩餘的堂數上。'}</p>
+          <p className="overline">購買新方案</p>
+          <p className="caption">隨時都可以購買，老師確認後，堂數會加在目前剩餘的堂數上。</p>
           <div className="list">
             {packages.map((p) => (
               <label className="li" key={p.size} style={{ cursor: canBuy ? 'pointer' : 'default' }}>
                 <input type="radio" name="pkg" value={p.size} checked={size === p.size} disabled={!canBuy} onChange={() => setChosen(p.size)}
                   style={{ width: 22, height: 22, accentColor: 'var(--sage-700)' }} />
-                <span className="grow t">{p.trial ? `單堂課 · ${p.size} 堂` : `${p.size} 堂`}</span>
+                <span className="grow t">{p.size} 堂</span>
                 <span className="t">{fmtMoney(p.price)}</span>
               </label>
             ))}

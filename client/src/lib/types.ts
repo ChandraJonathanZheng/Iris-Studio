@@ -29,8 +29,6 @@ export interface Me {
   unreadAlerts: number;
   /** what kind of student this is (set by Iris) — decides the lesson type when booking */
   classType: LessonType;
-  /** Iris confirmed a consultation/interview and the one-time 單堂課 has not been purchased */
-  trialAvailable: boolean;
   /** 固定時間: the weekly slot new credits are booked into; null = 自由預約 */
   fixedSlot: FixedSlot | null;
   /** 給學生的鼓勵: one line Iris wrote for this student (shown on 首頁) */
@@ -178,8 +176,6 @@ export interface StudentSummary {
 }
 
 export interface StudentDetail extends StudentSummary {
-  /** Iris confirmed a completed consultation or interview. */
-  consultationCompleted: boolean;
   praise?: string | null;
   praiseAt?: string | null;
   email: string | null;
@@ -256,8 +252,7 @@ export interface StudioInfo {
   reportDays: number;
   /** 取消費 for an approved 回報, NT$ (500) */
   cancelFee: number;
-  /** trial = the 1-lesson 單堂課, only offered while me.trialAvailable */
-  packages: { size: number; price: number; trial?: boolean }[];
+  packages: { size: number; price: number }[];
   bank: { name: string; account: string; holder: string };
   /** what students may see about Iris (lineId only when she made it public) */
   teacher: TeacherPublic;

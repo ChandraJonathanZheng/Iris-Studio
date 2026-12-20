@@ -58,14 +58,12 @@ function meDto(u: MUser): Me {
     packageSize: u.packageSize,
     reported: db.reports.filter((x) => x.studentId === u.id && x.status === 'Approved').length,
     unreadAlerts: db.alerts.filter((a) => a.userId === u.id && !a.read && a.sendAfter <= Date.now()).length,
-    classType: u.classType ?? 'private', trialAvailable: trialAvailable(u),
+    classType: u.classType ?? 'private',
     fixedSlot: u.fixedSlot ?? null,
     praise: u.praise ?? null, praiseAt: u.praiseAt ?? null,
   };
 }
 const consultDto = (c: MConsult): Consult => ({ ...c, scheduledDate: c.scheduledDate ?? null, scheduledTime: c.scheduledTime ?? null, scheduleNote: c.scheduleNote ?? null });
-/** A completed consultation/interview unlocks 單堂課 once (a rejected receipt does not count). */
-const trialAvailable = (u: MUser) => u.role === 'Student' && u.status === 'Active' && !!u.consultationCompleted && !db.payments.some((p) => p.studentId === u.id && p.trial && p.status !== 'Rejected');
 function summary(u: MUser): StudentSummary {
   const up = db.lessons.filter((l) => l.studentId === u.id && l.status === 'Booked' && !slotPast(l.date, l.time)).sort(compareSlot);
   return {
@@ -239,7 +237,7 @@ export const handlers = [
     if ((b.password ?? '').length < 8) return problem(400, '密碼至少 8 個字元。', 'validation');
     if (db.users.some((u) => u.email === email)) return problem(409, '這個 Email 已經註冊過了，請直接登入。', 'email_taken');
     const u: MUser = { id: newId(), name: b.name.trim(), role: 'Student', status: 'Pending', email, password: b.password, phone: b.phone, lineId: null, lineLinked: false,
-      voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: new Date().toISOString(), classType: 'trial' };
+      voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: new Date().toISOString(), classType: 'private' };
     db.users.push(u);
     recordConsents(u.id, b.consents, 'register');
     store.setItem(SESSION, u.id);
@@ -291,7 +289,7 @@ export const handlers = [
     await lag();
     const n = db.users.filter((u) => u.name.startsWith('LINE 新同學')).length + 1;
     const u: MUser = { id: newId(), name: `LINE 新同學 ${n}`, role: 'Student', status: 'Pending', email: null, phone: null, lineId: null, lineLinked: true,
-      voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: new Date().toISOString(), classType: 'trial' };
+      voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: new Date().toISOString(), classType: 'private' };
     db.users.push(u);
     store.setItem(SESSION, u.id);
     return HttpResponse.json(meDto(u), { status: 201 });
@@ -469,8 +467,8 @@ export const handlers = [
       if (db.payments.some((p) => p.studentId === r.u.id && p.status === 'Pending')) return problem(409, '已經有一張收據在等老師確認。', 'pending_exists');
       const form = await request.clone().formData();
       const size = Number(form.get('packageSize'));
-      const pkg = STUDIO.packages.find((p) => p.size === size); if (!pkg) return problem(400, '請選擇方案。');
-      if (pkg.trial && !trialAvailable(r.u)) return problem(409, '單堂課限已完成諮詢或面談的學生購買一次。', 'trial_not_available');
+      const pkg = (STUDIO.packages as { size: number; price: number; trial?: boolean }[]).find((p) => p.size === size); if (!pkg) return problem(400, '請選擇方案。');
+      if (pkg.trial) return problem(409, '已停止提供單堂課。', 'trial_removed');
       const file = form.get('receipt'); if (!(file instanceof File) || file.size === 0) return problem(400, '請上傳收據圖片。');
       if (file.size > 5 * 1024 * 1024) return problem(400, '圖片不能超過 5 MB。');
       // every unpaid 取消費 rides on this receipt: the amount to transfer is package + fees
@@ -619,7 +617,7 @@ export const handlers = [
     const u = userById(params.id as string); if (!u || u.role !== 'Student') return problem(404, '找不到學生。');
     const mine = db.lessons.filter((l) => l.studentId === u.id).sort(compareSlot);
     const d: StudentDetail = {
-      ...summary(u), consultationCompleted: u.consultationCompleted ?? false, praise: u.praise ?? null, praiseAt: u.praiseAt ?? null, email: u.email, phone: u.phone, grade: u.grade, goal: u.goal, packageSize: u.packageSize,
+      ...summary(u), praise: u.praise ?? null, praiseAt: u.praiseAt ?? null, email: u.email, phone: u.phone, grade: u.grade, goal: u.goal, packageSize: u.packageSize,
       attended: mine.filter((l) => l.status === 'Attended').length,
       upcoming: mine.filter((l) => l.status === 'Booked' && !slotPast(l.date, l.time)).map(teacherLessonDto),
       past: mine.filter((l) => l.status === 'Attended').reverse().map(teacherLessonDto),
@@ -662,15 +660,6 @@ export const handlers = [
       addAlert(u.id, 'added', '老師調整了你的堂數', `現在剩餘 ${u.credits} 堂。`, `credits:${newId()}`);
       return HttpResponse.json({ credits: u.credits });
     });
-  }),
-  http.patch('/api/teacher/students/:id/consultation', async ({ params, request }) => {
-    await delay(250);
-    const r = requireUser('Teacher'); if (r.err) return r.err;
-    const u = userById(params.id as string); if (!u || u.role !== 'Student') return problem(404, '找不到學生。');
-    const { consultationCompleted } = (await request.json()) as { consultationCompleted: boolean };
-    if (typeof consultationCompleted !== 'boolean') return problem(400, '資料格式不正確。', 'validation');
-    u.consultationCompleted = consultationCompleted;
-    return new HttpResponse(null, { status: 204 });
   }),
   http.put('/api/teacher/students/:id/praise', async ({ params, request }) => {
     await delay(250);

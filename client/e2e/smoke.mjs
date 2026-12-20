@@ -184,11 +184,11 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.getByRole('button', { name: '撤回' }).first().click();
     await p.getByText('已撤回回報').waitFor();
   });
-  await check('quota page: bank details, single lesson hidden before consultation', async () => {
+  await check('quota: no 單堂課 package', async () => {
     await p.goto(BASE + '/app/quota');
     await p.getByText('匯款帳號').waitFor();
     await p.getByRole('radio', { name: /^4 堂/ }).waitFor();
-    assert(await p.getByRole('radio', { name: /單堂課/ }).count() === 0, 'single lesson must be hidden before consultation');
+    assert(await p.getByRole('radio', { name: /單堂課/ }).count() === 0, '單堂課 must not be offered');
   });
   await check('calendar, alerts, profile: axe is clean', async () => {
     for (const path of ['/app/calendar', '/app/alerts', '/app/profile']) { await p.goto(BASE + path); await p.waitForTimeout(400); await axe(p, path); }
@@ -352,35 +352,24 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
   await p.context().close();
 }
 
-/* ---------- consultation-qualified single lesson ---------- */
+/* ---------- 單堂課 is no longer sold ---------- */
 {
   const p = await newPage({ width: 1280, height: 900 });
-  await check('single lesson: Iris ticks 已完成諮詢／面談; student then sees 單堂課 NT$1,500 and buys it once', async () => {
+  await check('single lesson is gone', async () => {
     await login(p, '老師 Iris', '**/teacher');
     await p.goto(BASE + '/teacher/students/s1/edit');
     const dialog = p.getByRole('dialog', { name: '編輯 王小明' });
-    const completed = dialog.getByRole('checkbox', { name: /已完成諮詢／面談/ });
-    await completed.waitFor();
-    assert(!await completed.isChecked(), 'consultation must default to unconfirmed');
-    await completed.check();
-    await dialog.getByRole('button', { name: '儲存' }).click();
-    await p.getByText('王小明 已更新').waitFor();
-    assert((await p.evaluate(() => fetch('/api/teacher/students/s1').then((r) => r.json()))).consultationCompleted, 'teacher confirmation not persisted');
-    await dialog.waitFor({ state: 'detached' });
+    await dialog.getByRole('radio', { name: '一對一' }).waitFor();
+    await dialog.getByRole('radio', { name: '團體課' }).waitFor();
+    assert(await dialog.getByRole('radio').count() === 2, 'edit sheet must offer only 一對一 and 團體課');
+    assert(await dialog.getByRole('checkbox', { name: /已完成諮詢/ }).count() === 0, '已完成諮詢 checkbox must be gone');
+    await dialog.getByRole('button', { name: '取消' }).click();
     await switchUser(p, async () => { await p.getByRole('button', { name: '學生 王小明', exact: true }).click(); await p.waitForURL('**/app'); });
     await spaGo(p, '/app/quota');
-    const single = p.getByRole('radio', { name: /單堂課 · 1 堂/ });
-    const four = p.getByRole('radio', { name: /^4 堂/ });
-    await single.waitFor(); await four.waitFor();
-    assert((await p.locator('label.li', { has: single }).innerText()).includes('1,500'), 'single lesson price must be NT$1,500');
-    await single.check();
-    await axe(p, 'qualified quota');
-    await p.setInputFiles('#rc', { name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64') });
-    const response = p.waitForResponse((r) => r.url().endsWith('/api/student/payments') && r.request().method() === 'POST');
-    await p.getByRole('button', { name: '上傳匯款證明' }).click();
-    const receipt = await (await response).json();
-    assert(receipt.packageSize === 1 && receipt.amount === 1500 && receipt.trial, 'wrong package or amount');
-    assert(!(await me(p)).trialAvailable, 'pending purchase must consume single lesson availability');
+    await p.getByRole('radio', { name: /^4 堂/ }).waitFor();
+    const labels = await p.getByRole('radio').evaluateAll((els) => els.map((e) => e.closest('label')?.querySelector('.grow')?.textContent?.trim()));
+    assert(JSON.stringify(labels) === JSON.stringify(['4 堂', '8 堂']), 'quota radios must be exactly 4 堂 and 8 堂, got ' + labels);
+    assert((await me(p)).trialAvailable === undefined, 'me must not carry trialAvailable');
   });
   await p.context().close();
 }

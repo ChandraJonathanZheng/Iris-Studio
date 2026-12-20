@@ -72,6 +72,8 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected virtual bool NotificationsEnabled => false;
     /// <summary>Proxy tests require Netlify's signature; everything else talks to the API directly.</summary>
     protected virtual string? ProxySecret => null;
+    /// <summary>Extra configuration a test class layers on top of the defaults.</summary>
+    protected virtual IReadOnlyDictionary<string, string?> ExtraConfig => new Dictionary<string, string?>();
     public TestEmailSender Email { get; } = new();
     public const string JwtSigningKey = "iris-integration-tests-only-signing-secret-64-characters-minimum-key";
     private readonly string _database = $"iris_test_{Guid.NewGuid():N}";
@@ -86,7 +88,7 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>(ExtraConfig.Concat(new Dictionary<string, string?>
         {
             ["Database:Provider"] = _provider,
             ["ConnectionStrings:Db"] = _connection,
@@ -102,7 +104,7 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Logging:LogLevel:Default"] = "Error",
             ["Jwt:SigningKey"] = JwtSigningKey,
             ["Server:ProxySecret"] = ProxySecret,
-        }));
+        }))));
         builder.ConfigureTestServices(services =>
         {
             // Test configuration is applied after Program chooses its context registration.

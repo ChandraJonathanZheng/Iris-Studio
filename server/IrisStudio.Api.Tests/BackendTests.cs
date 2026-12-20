@@ -294,73 +294,51 @@ public class BackendTests(StudioFactory app) : IClassFixture<StudioFactory>, IAs
         Assert.Equal(0, await app.Db(db => db.Alerts.CountAsync()));
     }
 
-    [Theory]
-    [InlineData(LessonType.Private)]
-    [InlineData(LessonType.Group)]
-    [InlineData(LessonType.Trial)]
-    public async Task Single_lesson_requires_teacher_confirmed_consultation_regardless_of_class_type(LessonType type)
+    [Fact]
+    public async Task Unknown_package_size_is_400()
     {
-        var (id, student) = await app.Student(0, type);
-        using var teacher = await app.Login();
-        var route = $"/api/teacher/students/{id}/consultation";
-        Assert.False((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        var blocked = await Upload(student, Image(), size: 1);
-        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
-        Assert.Equal("trial_not_available", (await blocked.Content.ReadFromJsonAsync<JsonObject>())!["code"]!.GetValue<string>());
-        Assert.Equal(HttpStatusCode.Forbidden, (await student.PatchAsJsonAsync(route, new { consultationCompleted = true })).StatusCode);
-        using var anonymous = app.Anonymous();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PatchAsJsonAsync(route, new { consultationCompleted = true })).StatusCode);
-
-        (await teacher.PatchAsJsonAsync(route, new { consultationCompleted = true })).EnsureSuccessStatusCode();
-        Assert.True((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        Assert.True((await Json(await teacher.GetAsync($"/api/teacher/students/{id}")))["consultationCompleted"]!.GetValue<bool>());
-        (await teacher.PatchAsJsonAsync(route, new { consultationCompleted = false })).EnsureSuccessStatusCode();
-        Assert.False((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        Assert.Equal(HttpStatusCode.Conflict, (await Upload(student, Image(), size: 1)).StatusCode);
-        // Regular packages remain available both before and after the consultation.
-        var regular = await Json(await Upload(student, Image(), size: 4));
-        (await Post(teacher, $"/api/teacher/payments/{regular["id"]}/reject", new { reason = "更換方案" })).EnsureSuccessStatusCode();
-        (await teacher.PatchAsJsonAsync(route, new { consultationCompleted = true })).EnsureSuccessStatusCode();
-        regular = await Json(await Upload(student, Image(), size: 4));
-        (await Post(teacher, $"/api/teacher/payments/{regular["id"]}/reject", new { reason = "更換方案" })).EnsureSuccessStatusCode();
-
-        var first = await Json(await Upload(student, Image(), size: 1));
-        Assert.Equal(1500, first["amount"]!.GetValue<int>());
-        Assert.True(first["trial"]!.GetValue<bool>());
-        Assert.False((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        (await Post(teacher, $"/api/teacher/payments/{first["id"]}/reject", new { reason = "請重新上傳" })).EnsureSuccessStatusCode();
-        Assert.True((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        var second = await Json(await Upload(student, Image(), size: 1));
-        (await Post(teacher, $"/api/teacher/payments/{second["id"]}/confirm", new { })).EnsureSuccessStatusCode();
-        Assert.Equal(1, await Credits(id));
-        Assert.False((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        Assert.Equal(HttpStatusCode.Conflict, (await Upload(student, Image(), size: 1)).StatusCode);
-        (await Upload(student, Image(), size: 4)).EnsureSuccessStatusCode();
+        var (_, student) = await app.Student();
+        var response = await Upload(student, Image(), size: 1);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("請選擇方案。", (await response.Content.ReadFromJsonAsync<JsonObject>())!["detail"]!.GetValue<string>());
     }
 
     [Fact]
-    public async Task Consultation_form_and_account_approval_do_not_unlock_single_lesson()
+    public async Task Trial_class_type_student_can_be_set_to_private_and_keeps_past_single_lessons()
     {
-        var (id, student) = await app.Student(0, LessonType.Trial, active: false);
+        var (id, _) = await app.Student(2, LessonType.Trial);
         using var teacher = await app.Login();
-        var email = await app.Db(db => db.Users.Where(u => u.Id == id).Select(u => u.Email).SingleAsync());
-        (await Post(student, "/api/public/consults", new { name = "學生", contactType = "email", contact = email, preferredTime = "any", topic = "" })).EnsureSuccessStatusCode();
-        (await teacher.PostAsync($"/api/teacher/applications/{id}/approve", null)).EnsureSuccessStatusCode();
-        Assert.False((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        Assert.Equal(HttpStatusCode.Conflict, (await Upload(student, Image(), size: 1)).StatusCode);
+        await app.Db(async db =>
+        {
+            db.Lessons.Add(new Lesson { StudentId = id, Date = DateOnly.Parse(Date), Time = new TimeOnly(9, 30), Type = LessonType.Trial });
+            return await db.SaveChangesAsync();
+        });
+        Assert.Equal("trial", (await Json(await teacher.GetAsync($"/api/teacher/students/{id}")))["classType"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.NoContent, (await teacher.PatchAsJsonAsync($"/api/teacher/students/{id}/class-type", new { classType = "private" })).StatusCode);
+        var detail = await Json(await teacher.GetAsync($"/api/teacher/students/{id}"));
+        Assert.Equal("private", detail["classType"]!.GetValue<string>());
+        var lessons = detail["upcoming"]!.AsArray().Concat(detail["past"]!.AsArray()).ToList();
+        Assert.Equal("trial", Assert.Single(lessons)!["type"]!.GetValue<string>());
     }
 
     [Fact]
-    public async Task Pending_student_cannot_buy_even_after_consultation_is_confirmed()
+    public async Task Consultation_endpoint_is_gone()
     {
-        var (id, student) = await app.Student(0, LessonType.Trial, active: false);
+        var (id, _) = await app.Student();
         using var teacher = await app.Login();
-        (await teacher.PatchAsJsonAsync($"/api/teacher/students/{id}/consultation", new { consultationCompleted = true })).EnsureSuccessStatusCode();
-        Assert.False((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        Assert.Equal(HttpStatusCode.Forbidden, (await Upload(student, Image(), size: 1)).StatusCode);
-        (await teacher.PostAsync($"/api/teacher/applications/{id}/approve", null)).EnsureSuccessStatusCode();
-        Assert.True((await Json(await student.GetAsync("/api/me")))["trialAvailable"]!.GetValue<bool>());
-        (await Upload(student, Image(), size: 1)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await teacher.PatchAsJsonAsync($"/api/teacher/students/{id}/consultation", new { consultationCompleted = true })).StatusCode);
+    }
+
+    [Fact]
+    public async Task New_sign_up_defaults_to_private()
+    {
+        var client = app.Anonymous();
+        var email = $"{Guid.NewGuid():N}@test.local";
+        (await client.PostAsJsonAsync("/api/auth/register", new {
+            name = "學生", email, password = "Student-password123!",
+            consents = new { version = "2026-11-08", terms = true, media = false, marketing = false, minor = false, guardian = (object?)null }
+        })).EnsureSuccessStatusCode();
+        Assert.Equal(LessonType.Private, await app.Db(db => db.Users.Where(u => u.Email == email).Select(u => u.ClassType).SingleAsync()));
     }
 
     [Fact]
@@ -535,4 +513,30 @@ public class BackendTests(StudioFactory app) : IClassFixture<StudioFactory>, IAs
         Assert.Null(me["praiseAt"]);
     }
 
+}
+
+public sealed class StaleTrialConfigFactory : StudioFactory
+{
+    protected override IReadOnlyDictionary<string, string?> ExtraConfig => new Dictionary<string, string?>
+    {
+        ["Studio:Packages:2:Size"] = "1", ["Studio:Packages:2:Price"] = "1500", ["Studio:Packages:2:Trial"] = "true",
+    };
+}
+
+public class StaleTrialConfigTests(StaleTrialConfigFactory app) : IClassFixture<StaleTrialConfigFactory>, IAsyncLifetime
+{
+    public Task InitializeAsync() => app.ResetAsync();
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact]
+    public async Task Single_lesson_is_refused_even_if_config_still_lists_it()
+    {
+        var (_, student) = await app.Student();
+        using var form = new MultipartFormDataContent { { new StringContent("1"), "packageSize" } };
+        var response = await student.PostAsync("/api/student/payments", form);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal("trial_removed", problem["code"]!.GetValue<string>());
+        Assert.Equal("已停止提供單堂課。", problem["detail"]!.GetValue<string>());
+    }
 }

@@ -321,9 +321,9 @@ export function PackagesSheet() {
     <RouteSheet title="課程方案" parent="/teacher/more">
       <ul className="mo-pk">
         {studio.data?.packages.map((p) => (
-          <li key={p.size + String(p.trial)}>
-            <span className="mo-t">{p.trial ? '單堂課 · ' : ''}{p.size} 堂</span>
-            <span className="mo-s">{p.trial ? '只限體驗學生，一次' : `每堂 ${fmtMoney(Math.round(p.price / p.size))}`}</span>
+          <li key={p.size}>
+            <span className="mo-t">{p.size} 堂</span>
+            <span className="mo-s">{`每堂 ${fmtMoney(Math.round(p.price / p.size))}`}</span>
             <b>{fmtMoney(p.price)}</b>
           </li>
         ))}
