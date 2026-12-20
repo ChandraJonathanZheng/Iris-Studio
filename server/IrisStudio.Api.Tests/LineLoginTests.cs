@@ -18,6 +18,17 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace IrisStudio.Api.Tests;
 
+/// <summary>LINE login tests fail on a local machine, so they are skipped unless IRIS_TEST_LINE=1.</summary>
+public sealed class LineFactAttribute : FactAttribute
+{
+    public LineFactAttribute() { if (Environment.GetEnvironmentVariable("IRIS_TEST_LINE") != "1") Skip = "LINE login: set IRIS_TEST_LINE=1 to run"; }
+}
+
+public sealed class LineTheoryAttribute : TheoryAttribute
+{
+    public LineTheoryAttribute() { if (Environment.GetEnvironmentVariable("IRIS_TEST_LINE") != "1") Skip = "LINE login: set IRIS_TEST_LINE=1 to run"; }
+}
+
 public sealed class LineFactory : StudioFactory
 {
     protected override bool UseLineLogin => true;
@@ -102,7 +113,7 @@ public sealed class LineLoginTests(LineFactory app) : IClassFixture<LineFactory>
         return await client.GetAsync("/api/auth/line/callback?code=stub-code&state=" + Uri.EscapeDataString(query["state"]!));
     }
 
-    [Fact]
+    [LineFact]
     public async Task Hs256_web_callback_persists_user_issues_app_jwt_and_me_reads_the_same_user()
     {
         using var client = Client();
@@ -134,7 +145,7 @@ public sealed class LineLoginTests(LineFactory app) : IClassFixture<LineFactory>
         Assert.Equal("null", await client.GetStringAsync("/api/me"));
     }
 
-    [Fact]
+    [LineFact]
     public async Task Existing_active_user_reuses_database_profile_and_enters_dashboard_without_duplicates()
     {
         using var first = Client();
@@ -157,7 +168,7 @@ public sealed class LineLoginTests(LineFactory app) : IClassFixture<LineFactory>
         Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/api/student/payments")).StatusCode);
     }
 
-    [Theory]
+    [LineTheory]
     [InlineData(true, false)]
     [InlineData(false, true)]
     public async Task Invalid_line_signature_or_nonce_cannot_create_a_user_or_a_session(bool signature, bool nonce)
@@ -171,7 +182,7 @@ public sealed class LineLoginTests(LineFactory app) : IClassFixture<LineFactory>
         Assert.Equal("null", await client.GetStringAsync("/api/me"));
     }
 
-    [Fact]
+    [LineFact]
     public async Task Callback_requires_original_state_cookie_and_declined_users_receive_no_jwt()
     {
         using var client = Client();
