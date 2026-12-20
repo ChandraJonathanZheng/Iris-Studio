@@ -88,7 +88,8 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>(ExtraConfig.Concat(new Dictionary<string, string?>
+        builder.ConfigureAppConfiguration((_, config) => {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Database:Provider"] = _provider,
             ["ConnectionStrings:Db"] = _connection,
@@ -104,7 +105,9 @@ public class StudioFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Logging:LogLevel:Default"] = "Error",
             ["Jwt:SigningKey"] = JwtSigningKey,
             ["Server:ProxySecret"] = ProxySecret,
-        }))));
+        });
+            config.AddInMemoryCollection(ExtraConfig); // after the defaults, so an extra can override one
+        });
         builder.ConfigureTestServices(services =>
         {
             // Test configuration is applied after Program chooses its context registration.

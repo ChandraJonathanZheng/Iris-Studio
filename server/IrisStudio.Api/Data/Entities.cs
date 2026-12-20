@@ -52,7 +52,7 @@ public class User
     public DateTime? DecidedAtUtc { get; set; }
 
     // ---- teacher profile (教師個人資料). Only used on the teacher account. ----
-    /// <summary>Login email is confirmed. Changing it sets this back to false until the link is clicked.</summary>
+    /// <summary>Legacy: once marked a confirmed login email. The column stays; nothing reads or resets it.</summary>
     public bool EmailVerified { get; set; }
     /// <summary>Show LineId (the contact ID) to students. Separate from LineUserId, which is only for signing in.</summary>
     public bool LineIdPublic { get; set; }
@@ -62,10 +62,10 @@ public class User
     /// <summary>Short note students see, e.g. 放假中，明天回覆.</summary>
     public string? StatusMessage { get; set; }
 
-    // ---- email preferences (account, security and payment emails are always sent) ----
-    /// <summary>Booking, reschedule and credit updates (teacher: new students, receipts, requests, consults).</summary>
+    // ---- legacy email preferences: the columns stay, nothing reads them (every email is sent) ----
+    /// <summary>Legacy: once switched booking, reschedule and credit update emails off. No longer read.</summary>
     public bool EmailUpdates { get; set; } = true;
-    /// <summary>24-hour class reminders, low-credit and payment reminders.</summary>
+    /// <summary>Legacy: once switched 24-hour class, low-credit and payment reminders off. No longer read.</summary>
     public bool EmailReminders { get; set; } = true;
     /// <summary>Part of every session JWT ("sv"). A password reset bumps it, so all older sessions stop working.</summary>
     public int SessionVersion { get; set; }

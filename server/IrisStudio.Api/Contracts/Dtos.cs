@@ -94,7 +94,7 @@ public record ScheduleConsultRequest(string Date, string Time, string? Note);
 public record EmailOnlyRequest(string? Email);
 public record TokenRequest(string? Token);
 public record ResetPasswordRequest(string? Token, string? Password);
-/// <summary>Email preferences. Account, security and payment emails can't be turned off.</summary>
+/// <summary>Teacher sets a student's class type: private or group (trial is refused).</summary>
 public record ClassTypeRequest(string ClassType);
 public record GradeRequest(string? Grade);
 /// <summary>給學生的鼓勵. Empty or null removes it.</summary>

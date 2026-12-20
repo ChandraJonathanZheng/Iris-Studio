@@ -126,7 +126,7 @@ public static class TeacherEndpoints
 
         t.MapPatch("/students/{id:guid}/class-type", async (Guid id, ClassTypeRequest r, AppDbContext db, CancellationToken ct) =>
         {
-            if (!Enum.TryParse<LessonType>(r.ClassType, ignoreCase: true, out var type) || !Enum.IsDefined(type)) return Problems.Of(400, "validation", "類型不正確。");
+            if (!Enum.TryParse<LessonType>(r.ClassType, ignoreCase: true, out var type) || !Enum.IsDefined(type) || type == LessonType.Trial) return Problems.Of(400, "validation", "類型不正確。");
             var n = await db.Users.Where(u => u.Id == id && u.Role == Role.Student).ExecuteUpdateAsync(s => s.SetProperty(u => u.ClassType, type), ct);
             return n == 0 ? Problems.Of(404, "not_found", "找不到學生。") : Results.NoContent();
         });

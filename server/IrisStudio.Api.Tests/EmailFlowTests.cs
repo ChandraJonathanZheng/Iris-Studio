@@ -47,6 +47,14 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
         var p = new Payment { StudentId = studentId, PackageSize = 4, Amount = 3200, ReceiptPath = "x.jpg", ContentType = "image/jpeg", UploadedAtUtc = app.Clock.GetUtcNow().UtcDateTime };
         db.Payments.Add(p); await db.SaveChangesAsync(); return p.Id;
     });
+    private async Task RunReminders()
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await ClassReminders.QueueAsync(db, scope.ServiceProvider.GetRequiredService<StudioClock>(), scope.ServiceProvider.GetRequiredService<AlertService>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<StudioOptions>>().Value, default);
+        await db.SaveChangesAsync();
+    }
     private async Task Queue(Func<AlertService, Task> work)
     {
         using var scope = app.Services.CreateScope();
@@ -151,14 +159,6 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
     {
         var (_, student) = await app.Student();
         var lesson = await Book(student);
-        async Task RunReminders()
-        {
-            using var scope = app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await ClassReminders.QueueAsync(db, scope.ServiceProvider.GetRequiredService<StudioClock>(), scope.ServiceProvider.GetRequiredService<AlertService>(),
-                scope.ServiceProvider.GetRequiredService<IOptions<StudioOptions>>().Value, default);
-            await db.SaveChangesAsync();
-        }
         await RunReminders();
         Assert.Empty(await Emails("class-reminder")); // 49.5 h ahead: too early
         app.Clock.Advance(TimeSpan.FromHours(26));
@@ -193,18 +193,12 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
             u.EmailUpdates = false; u.EmailReminders = false;
             return await db.SaveChangesAsync();
         });
-        var lesson = await Book(student);
+        await Book(student);
         var payment = await PendingPayment(id);
         using var teacher = await app.Login();
         (await Post(teacher, $"/api/teacher/payments/{payment}/confirm", key: true)).EnsureSuccessStatusCode();
         app.Clock.Advance(TimeSpan.FromHours(26));
-        using (var scope = app.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await ClassReminders.QueueAsync(db, scope.ServiceProvider.GetRequiredService<StudioClock>(), scope.ServiceProvider.GetRequiredService<AlertService>(),
-                scope.ServiceProvider.GetRequiredService<IOptions<StudioOptions>>().Value, default);
-            await db.SaveChangesAsync();
-        }
+        await RunReminders();
         await Dispatch();
         Assert.Equal(EmailStatus.Sent, (await Single("booking-confirmed")).Status);
         Assert.Equal(EmailStatus.Sent, (await Single("class-reminder")).Status);
@@ -244,6 +238,40 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
         var last = await Single("registration-pending");
         Assert.Equal((EmailStatus.Failed, EmailDelivery.MaxAttempts), (last.Status, last.Attempts));
         Assert.DoesNotContain("@", last.Outcome);
+    }
+
+    [Fact]
+    public async Task Failed_password_reset_keeps_no_link_and_no_address_in_the_database()
+    {
+        var (id, _) = await app.Student();
+        var email = await EmailOf(id);
+        app.Email.Fail = true;
+        Assert.Equal(HttpStatusCode.Accepted, (await Post(app.Anonymous(), "/api/auth/forgot-password", new { email })).StatusCode);
+        // the backoff outlasts the 30-minute link, so start from the last allowed attempt
+        await app.Db(async db =>
+        {
+            await db.EmailMessages.Where(m => m.Template == "password-reset").ExecuteUpdateAsync(u => u.SetProperty(m => m.Attempts, EmailDelivery.MaxAttempts - 1));
+            return 0;
+        });
+        Assert.Contains("reset-password", (await Single("password-reset")).Data);
+        await Dispatch();
+        var last = await Single("password-reset");
+        Assert.Equal(EmailStatus.Failed, last.Status);
+        Assert.Equal("{}", last.Data);
+        Assert.DoesNotContain("@", last.Outcome);
+    }
+
+    [Fact]
+    public async Task Teacher_changing_email_saves_and_queues_no_verification()
+    {
+        using var teacher = await app.Login();
+        var before = (await Emails()).Count;
+        var email = "teacher-" + Guid.NewGuid().ToString("N")[..6] + "@test.local";
+        var res = await teacher.PutAsJsonAsync("/api/teacher/account/email", new { email, password = "test-teacher-Password12!" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(email, await app.Db(db => db.Users.Where(u => u.Role == Role.Teacher).Select(u => u.Email!).SingleAsync()));
+        Assert.DoesNotContain(await Emails(), m => m.Template == "verify-email");
+        Assert.Equal(before, (await Emails()).Count);
     }
 
     [Fact]

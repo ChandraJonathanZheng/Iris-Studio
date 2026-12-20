@@ -22,7 +22,6 @@ export const routes: RouteObject[] = [
   { path: '/pending', Component: Pending },
   { path: '/forgot-password', Component: ForgotPassword },
   { path: '/reset-password', Component: ResetPassword },
-  // links from emails (their own small chunk)
   // legal & privacy documents (+ cookie settings, 個資權利申請) — public, their own chunk
   { path: '/legal/:slug', lazy: async () => ({ Component: (await import('./pages/Legal')).LegalPage }) },
   {

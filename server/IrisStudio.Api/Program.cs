@@ -29,7 +29,10 @@ switch (cfg.GetValue("Database:Provider", "PostgreSql"))
     default:
         throw new InvalidOperationException("Set Database:Provider to SqlServer or PostgreSql.");
 }
-builder.Services.Configure<StudioOptions>(cfg.GetSection("Studio"));
+builder.Services.AddOptions<StudioOptions>().Bind(cfg.GetSection("Studio"))
+    .Validate(o => o.Packages.All(p => p.Size >= 1 && p.Price > 0), "Studio:Packages: every package needs a Size of at least 1 and a Price above 0.")
+    .Validate(o => o.Packages.Select(p => p.Size).Distinct().Count() == o.Packages.Length, "Studio:Packages: package sizes must be unique.")
+    .ValidateOnStart();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<StudioClock>();
 builder.Services.AddScoped<AlertService>();

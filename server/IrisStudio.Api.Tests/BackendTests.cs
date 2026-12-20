@@ -322,6 +322,36 @@ public class BackendTests(StudioFactory app) : IClassFixture<StudioFactory>, IAs
     }
 
     [Fact]
+    public async Task Class_type_cannot_be_set_to_trial()
+    {
+        var (id, _) = await app.Student(2, LessonType.Trial);
+        using var teacher = await app.Login();
+        var res = await teacher.PatchAsJsonAsync($"/api/teacher/students/{id}/class-type", new { classType = "trial" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal("validation", (await res.Content.ReadFromJsonAsync<JsonObject>())!["code"]!.GetValue<string>());
+        Assert.Equal(LessonType.Trial, await app.Db(db => db.Users.Where(u => u.Id == id).Select(u => u.ClassType).SingleAsync()));
+        // a non-trial student is untouched too
+        var (other, _) = await app.Student(2, LessonType.Private);
+        Assert.Equal(HttpStatusCode.BadRequest, (await teacher.PatchAsJsonAsync($"/api/teacher/students/{other}/class-type", new { classType = "trial" })).StatusCode);
+        Assert.Equal(LessonType.Private, await app.Db(db => db.Users.Where(u => u.Id == other).Select(u => u.ClassType).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Past_single_lesson_payment_still_reads_as_trial()
+    {
+        var (id, student) = await app.Student();
+        await app.Db(async db =>
+        {
+            db.Payments.Add(new Payment { StudentId = id, PackageSize = 1, Amount = 1500, IsTrial = true, Status = PaymentStatus.Confirmed, ReceiptPath = "x.jpg", ContentType = "image/jpeg", UploadedAtUtc = app.Clock.GetUtcNow().UtcDateTime });
+            return await db.SaveChangesAsync();
+        });
+        var list = (await student.GetFromJsonAsync<JsonArray>("/api/student/payments"))!;
+        var row = Assert.Single(list)!;
+        Assert.True(row["trial"]!.GetValue<bool>());
+        Assert.Equal(1, row["packageSize"]!.GetValue<int>());
+    }
+
+    [Fact]
     public async Task Consultation_endpoint_is_gone()
     {
         var (id, _) = await app.Student();
@@ -521,6 +551,46 @@ public sealed class StaleTrialConfigFactory : StudioFactory
     {
         ["Studio:Packages:2:Size"] = "1", ["Studio:Packages:2:Price"] = "1500", ["Studio:Packages:2:Trial"] = "true",
     };
+}
+
+public sealed class BadPackageSizeFactory : StudioFactory
+{
+    protected override IReadOnlyDictionary<string, string?> ExtraConfig => new Dictionary<string, string?>
+    {
+        ["Studio:Packages:2:Size"] = "0", ["Studio:Packages:2:Price"] = "100",
+    };
+}
+
+public sealed class DuplicatePackageSizeFactory : StudioFactory
+{
+    protected override IReadOnlyDictionary<string, string?> ExtraConfig => new Dictionary<string, string?>
+    {
+        ["Studio:Packages:2:Size"] = "4", ["Studio:Packages:2:Price"] = "100",
+    };
+}
+
+public class PackageConfigValidationTests
+{
+    private static async Task<Exception> StartFailure(StudioFactory app)
+    {
+        // the host is built (and validated) while the fixture initialises
+        try { return await Assert.ThrowsAnyAsync<Exception>(async () => await ((IAsyncLifetime)app).InitializeAsync()); }
+        finally { await ((IAsyncLifetime)app).DisposeAsync(); }
+    }
+
+    [Fact]
+    public async Task Package_with_size_zero_stops_the_host_from_starting()
+    {
+        var ex = await StartFailure(new BadPackageSizeFactory());
+        Assert.Contains("Size of at least 1", ex.ToString());
+    }
+
+    [Fact]
+    public async Task Duplicate_package_sizes_stop_the_host_from_starting()
+    {
+        var ex = await StartFailure(new DuplicatePackageSizeFactory());
+        Assert.Contains("sizes must be unique", ex.ToString());
+    }
 }
 
 public class StaleTrialConfigTests(StaleTrialConfigFactory app) : IClassFixture<StaleTrialConfigFactory>, IAsyncLifetime

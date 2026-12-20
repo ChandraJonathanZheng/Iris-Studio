@@ -10,7 +10,7 @@ namespace IrisStudio.Api.Services;
 
 /// <summary>
 /// Sends one due outbox email per call (AlertDispatcher calls it in a loop). Before sending it re-checks the business
-/// state (EmailGuard fields, preferences, consent), so a cancelled class gets no reminder and a paid student no
+/// state (EmailGuard fields, consent), so a cancelled class gets no reminder and a paid student no
 /// payment reminder. Failures retry with backoff, then the row is marked Failed. Logs carry ids and template keys only.
 /// </summary>
 public sealed class EmailDelivery(AppDbContext db, StudioClock clock, IEmailSender sender, EmailRenderer renderer,

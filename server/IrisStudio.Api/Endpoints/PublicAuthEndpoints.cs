@@ -88,7 +88,7 @@ public static class PublicAuthEndpoints
         });
 
         // Always the same answer, whether the email exists or not (no account discovery).
-        // A verified contact address on a LINE-only account is not an email/password login.
+        // A contact address on a LINE-only account is not an email/password login.
         auth.MapPost("/auth/forgot-password", async (EmailOnlyRequest r, HttpContext http, AppDbContext db, AccountTokens tokens, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";

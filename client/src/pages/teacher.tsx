@@ -547,7 +547,7 @@ function SignInMethods({ p }: { p: TeacherProfile }) {
       {editing && (
         <form className="tp-email" onSubmit={(e) => {
           e.preventDefault();
-          changeEmail.mutateAsync({ email, password }).then(() => { setEditing(false); setPassword(''); toast({ text: '已更新 Email，請到新信箱完成驗證' }); }).catch(fail);
+          changeEmail.mutateAsync({ email, password }).then(() => { setEditing(false); setPassword(''); toast({ text: '已更新 Email' }); }).catch(fail);
         }}>
           <div className="field">
             <label htmlFor="tp-em">新的 Email</label>

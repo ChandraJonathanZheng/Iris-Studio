@@ -678,8 +678,8 @@ export const handlers = [
     const r = requireUser('Teacher'); if (r.err) return r.err;
     const u = userById(params.id as string); if (!u || u.role !== 'Student') return problem(404, '找不到學生。');
     const { classType } = (await request.json()) as { classType: string };
-    if (!['private', 'group', 'trial'].includes(classType)) return problem(400, '類型不正確。', 'validation');
-    u.classType = classType as 'private' | 'group' | 'trial';
+    if (!['private', 'group'].includes(classType)) return problem(400, '類型不正確。', 'validation');
+    u.classType = classType as 'private' | 'group';
     return new HttpResponse(null, { status: 204 });
   }),
   http.get('/api/teacher/requests', async () => {

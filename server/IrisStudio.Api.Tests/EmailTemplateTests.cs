@@ -77,9 +77,12 @@ public class EmailTemplateTests
             Assert.DoesNotContain("取消訂閱", r.Html + r.Text);
             Assert.Contains("服務通知", r.Text);
         }
-        var booking = EmailTemplates.Get("booking-confirmed");
-        var transactional = Renderer().Render(booking, EmailTemplates.Sample(booking));
-        Assert.Contains("通知設定：https://iris.test/app/profile", transactional.Text);
+        // there is no notification-settings page any more, so no footer links to one
+        foreach (var t in EmailTemplates.All)
+        {
+            var r = Renderer().Render(t, EmailTemplates.Sample(t));
+            Assert.DoesNotContain("通知設定", r.Html + r.Text);
+        }
     }
 
     [Fact]

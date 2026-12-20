@@ -52,7 +52,7 @@ export interface MFee { id: string; reportId: string; lessonId: string; studentI
 export interface MAlert extends AlertItem { userId: string; sendAfter: number; source?: string }
 export interface MPayment extends Omit<Payment, 'studentName' | 'feeAmount' | 'packageAmount'> { decidedAt?: number; feeIds?: string[] }
 export interface MConsent { id: string; userId: string; kind: 'terms' | 'privacy' | 'media' | 'marketing' | 'guardian'; granted: boolean; version: string; scope: string; source: 'register' | 'profile' | 'request'; at: string; guardian?: { name: string; relation: string; contact: string } }
-/** 精彩片段. deletedAt = soft delete (row stays so 復原 works), like InstagramReel on the server. */
+/** 精彩片段. deletedAt = soft delete (row stays as a soft delete, mirroring the server's InstagramReel), like InstagramReel on the server. */
 export interface MReel { id: string; url: string; shortcode: string; thumbnailUrl: string; lqip: string | null; sortOrder: number; updatedAt: string; createdAt: number; deletedAt?: number }
 export interface MPrivacyRequest { id: string; name: string; contact: string; type: 'access' | 'copy' | 'correct' | 'stop' | 'delete' | 'withdraw'; detail: string; status: 'open' | 'done'; createdAt: string; handledAt: string | null; note: string | null }
 export interface MConsult { id: string; name: string; contactType: 'line' | 'email'; contact: string; preferredTime: 'weekdayDay' | 'weekdayEvening' | 'weekend' | 'any'; topic: string; createdAt: string; contacted: boolean; scheduledDate?: string | null; scheduledTime?: string | null; scheduleNote?: string | null }

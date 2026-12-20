@@ -141,7 +141,7 @@ public static class EmailTemplates
     public static IReadOnlyDictionary<string, string> Sample(EmailTemplate t) => new Dictionary<string, string>
     {
         ["recipientName"] = t.Audience == EmailAudience.Teacher ? "Iris" : "王小美",
-        ["email"] = "student@example.com", ["expiresIn"] = "48 小時",
+        ["email"] = "student@example.com", ["expiresIn"] = "30 分鐘",
         ["resetUrl"] = "/reset-password?token=preview",
         ["message"] = "你的堂數已經用完了。想繼續上課的話，請到「堂數與付款」上傳匯款證明。", ["credits"] = "1",
         ["packageName"] = "4 堂方案", ["amount"] = "NT$3,200", ["uploadedAt"] = "2026年11月8日 14:30", ["creditsAdded"] = "4",
@@ -249,7 +249,6 @@ public sealed partial class EmailRenderer(IOptions<NotificationOptions> options,
         if (!Uri.TryCreate(cta, UriKind.Absolute, out var ctaUri) || ctaUri.Scheme is not ("https" or "http"))
             throw new InvalidOperationException($"Email template '{t.Key}' produced an invalid link.");
         var note = t.Note is null || Blank(t.Note) ? null : Raw(t.Note);
-        var settings = t.Audience switch { EmailAudience.Student => site + "/app/profile", EmailAudience.Teacher => site + "/teacher/profile", _ => null };
         var privacy = site + "/legal/privacy";
         var year = clock.LocalNow.Year;
         var contact = string.Join(" · ", new[] { o.ContactEmail is { Length: > 0 } e ? $"Email {e}" : null, o.ContactLine is { Length: > 0 } l ? $"LINE {l}" : null }.Where(x => x is not null));
@@ -326,9 +325,7 @@ public sealed partial class EmailRenderer(IOptions<NotificationOptions> options,
             """);
         if (contact.Length > 0) html.Append($"""<p style="margin:0 0 6px;">{H(contact)}</p>""").Append('\n');
         html.Append($"""<p style="margin:0 0 6px;">{H(why)}</p>""").Append('\n');
-        var links = new List<string> { $"""<a href="{WebUtility.HtmlEncode(privacy)}" style="color:{Muted};">隱私權政策</a>""" };
-        if (settings is not null) links.Add($"""<a href="{WebUtility.HtmlEncode(settings)}" style="color:{Muted};">通知設定</a>""");
-        html.Append($"""<p style="margin:0 0 6px;">{string.Join(" ・ ", links)}</p>""").Append('\n');
+        html.Append($"""<p style="margin:0 0 6px;"><a href="{WebUtility.HtmlEncode(privacy)}" style="color:{Muted};">隱私權政策</a></p>""").Append('\n');
         html.Append($"""
               <p style="margin:0;">© {year} IRIS Studio. All rights reserved.</p>
             </td></tr>
@@ -349,7 +346,6 @@ public sealed partial class EmailRenderer(IOptions<NotificationOptions> options,
         text.AppendLine("——").AppendLine("IRIS 聲樂工作室");
         if (contact.Length > 0) text.AppendLine(contact);
         text.AppendLine(why).AppendLine($"隱私權政策：{privacy}");
-        if (settings is not null) text.AppendLine($"通知設定：{settings}");
         text.Append($"© {year} IRIS Studio");
 
         return new RenderedEmail(subject, html.ToString(), text.ToString());
