@@ -184,18 +184,39 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
     }
 
     [Fact]
-    public async Task Preferences_turn_off_optional_emails_but_never_payment_confirmations()
+    public async Task Optional_emails_ignore_the_old_preference_columns()
     {
         var (id, student) = await app.Student();
-        using var put = new HttpRequestMessage(HttpMethod.Put, "/api/me/notifications") { Content = JsonContent.Create(new { emailUpdates = false, emailReminders = true }) };
-        (await student.SendAsync(put)).EnsureSuccessStatusCode();
-        await Book(student);
+        await app.Db(async db =>
+        {
+            var u = await db.Users.SingleAsync(x => x.Id == id);
+            u.EmailUpdates = false; u.EmailReminders = false;
+            return await db.SaveChangesAsync();
+        });
+        var lesson = await Book(student);
         var payment = await PendingPayment(id);
         using var teacher = await app.Login();
         (await Post(teacher, $"/api/teacher/payments/{payment}/confirm", key: true)).EnsureSuccessStatusCode();
-        Later(); await Dispatch();
-        Assert.Equal("preference", (await Single("booking-confirmed")).Outcome);
+        app.Clock.Advance(TimeSpan.FromHours(26));
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await ClassReminders.QueueAsync(db, scope.ServiceProvider.GetRequiredService<StudioClock>(), scope.ServiceProvider.GetRequiredService<AlertService>(),
+                scope.ServiceProvider.GetRequiredService<IOptions<StudioOptions>>().Value, default);
+            await db.SaveChangesAsync();
+        }
+        await Dispatch();
+        Assert.Equal(EmailStatus.Sent, (await Single("booking-confirmed")).Status);
+        Assert.Equal(EmailStatus.Sent, (await Single("class-reminder")).Status);
         Assert.Contains("新增堂數：4 堂", (await Delivered("payment-confirmed")).Text);
+    }
+
+    [Fact]
+    public async Task Notification_preferences_endpoint_is_gone()
+    {
+        var (_, student) = await app.Student();
+        using var put = new HttpRequestMessage(HttpMethod.Put, "/api/me/notifications") { Content = JsonContent.Create(new { emailUpdates = false, emailReminders = true }) };
+        Assert.Equal(HttpStatusCode.NotFound, (await student.SendAsync(put)).StatusCode);
     }
 
     [Fact]

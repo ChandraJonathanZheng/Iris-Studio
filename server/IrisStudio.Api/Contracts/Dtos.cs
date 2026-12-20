@@ -8,7 +8,7 @@ namespace IrisStudio.Api.Contracts;
 
 public record MeDto(Guid Id, string Name, string Role, string Status, string? Email, string? Phone, string? LineId, bool LineLinked,
     string? VoiceType, string? Goal, string? Grade, string? AvatarUrl, int Credits, int Booked, int Attended, int PackageSize, int UnreadAlerts,
-    string ClassType, bool TrialAvailable, bool EmailUpdates, bool EmailReminders, FixedSlotDto? FixedSlot = null,
+    string ClassType, bool TrialAvailable, FixedSlotDto? FixedSlot = null,
     string? Praise = null, DateTime? PraiseAt = null);
 /// <summary>固定時間: Weekday 0 = Sunday, like JavaScript.</summary>
 public record FixedSlotDto(int Weekday, string Time, string Since);
@@ -96,7 +96,6 @@ public record EmailOnlyRequest(string? Email);
 public record TokenRequest(string? Token);
 public record ResetPasswordRequest(string? Token, string? Password);
 /// <summary>Email preferences. Account, security and payment emails can't be turned off.</summary>
-public record NotificationPrefsDto(bool EmailUpdates, bool EmailReminders);
 public record ClassTypeRequest(string ClassType);
 public record ConsultationCompletedRequest(bool ConsultationCompleted);
 public record GradeRequest(string? Grade);

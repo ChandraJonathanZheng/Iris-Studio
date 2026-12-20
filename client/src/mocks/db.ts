@@ -34,8 +34,6 @@ export interface MUser {
   credits: number; packageSize: number; createdAt: string; declined?: boolean; consultationCompleted?: boolean; classType?: 'private' | 'group' | 'trial';
   // teacher profile (教師個人資料)
   avatarUrl?: string | null; lineIdPublic?: boolean;
-  // email preferences (undefined = on, like the server default)
-  emailUpdates?: boolean; emailReminders?: boolean;
   teacherStatus?: 'normal' | 'vacation' | 'noNewStudents' | 'custom'; statusLabel?: string | null; statusMessage?: string | null;
   /** 固定時間 */
   fixedSlot?: FixedSlot | null;

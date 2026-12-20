@@ -60,7 +60,6 @@ function meDto(u: MUser): Me {
     reported: db.reports.filter((x) => x.studentId === u.id && x.status === 'Approved').length,
     unreadAlerts: db.alerts.filter((a) => a.userId === u.id && !a.read && a.sendAfter <= Date.now()).length,
     classType: u.classType ?? 'private', trialAvailable: trialAvailable(u),
-    emailUpdates: u.emailUpdates ?? true, emailReminders: u.emailReminders ?? true,
     fixedSlot: u.fixedSlot ?? null,
     praise: u.praise ?? null, praiseAt: u.praiseAt ?? null,
   };
@@ -944,13 +943,6 @@ export const handlers = [
     if (c.contactType !== 'email') return problem(400, '對方沒有留下 Email，請透過 LINE 告知對方。', 'validation');
     if (!c.scheduledDate || !c.scheduledTime || slotPast(c.scheduledDate, c.scheduledTime)) return problem(400, '請先安排之後的諮詢時間。', 'validation');
     return new HttpResponse(null, { status: 202 });
-  }),
-  http.put('/api/me/notifications', async ({ request }) => {
-    await delay(200);
-    const r = requireUser(); if (r.err) return r.err;
-    const b = (await request.json()) as { emailUpdates: boolean; emailReminders: boolean };
-    r.u.emailUpdates = b.emailUpdates; r.u.emailReminders = b.emailReminders;
-    return HttpResponse.json(b);
   }),
   // The real server answers 202 with no body. The mock adds demoLink so the demo can open "the email's" link.
   http.post('/api/auth/forgot-password', async ({ request }) => {

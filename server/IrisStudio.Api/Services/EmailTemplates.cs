@@ -7,8 +7,6 @@ using Microsoft.Extensions.Options;
 namespace IrisStudio.Api.Services;
 
 public enum EmailAudience { Student, Teacher, Guest }
-/// <summary>Which user switch can turn a template off. Required = account, security, payment and consult emails.</summary>
-public enum EmailPreference { Required, Updates, Reminders }
 
 /// <summary>
 /// One email. Every text may use {{variables}}; a detail row or paragraph whose variables are all empty is left out.
@@ -17,7 +15,7 @@ public enum EmailPreference { Required, Updates, Reminders }
 public sealed record EmailTemplate(
     string Key, string Group, string Subject, string Heading, string Preheader,
     string[] Paragraphs, (string Label, string Value)[] Details, string Cta, string CtaUrl, string? Note = null,
-    EmailAudience Audience = EmailAudience.Student, EmailPreference Preference = EmailPreference.Required,
+    EmailAudience Audience = EmailAudience.Student,
     EmailCategory Category = EmailCategory.Transactional, bool Sensitive = false);
 
 /// <summary>All IRIS Studio emails (繁體中文). Keys are stored in EmailMessage.Template, so never rename one.</summary>
@@ -47,8 +45,7 @@ public static class EmailTemplates
         new("payment-reminder", "付款", "繳費提醒", "續購課程提醒", "想繼續上課的話，可以先續購方案。",
             ["{{message}}"],
             [("目前剩餘", "{{credits}} 堂")],
-            "前往堂數與付款", "/app/quota", "如果已經匯款，請上傳匯款證明；已上傳的話可以忽略這封信。",
-            Preference: EmailPreference.Reminders),
+            "前往堂數與付款", "/app/quota", "如果已經匯款，請上傳匯款證明；已上傳的話可以忽略這封信。"),
         new("receipt-uploaded", "付款", "已收到你的匯款證明", "匯款證明已送出", "Iris 確認後，堂數會自動加入。",
             ["謝謝你！Iris 會盡快確認，確認後堂數會自動加入你的帳號。"],
             [("方案", "{{packageName}}"), ("金額", "{{amount}}"), ("上傳時間", "{{uploadedAt}}")],
@@ -66,45 +63,43 @@ public static class EmailTemplates
         new("booking-confirmed", "預約", "預約成功｜{{classDate}} {{classTime}}", "預約成功", "{{classDate}} {{classTime}}，期待和你見面。",
             ["{{intro}}"],
             [("日期", "{{classDate}}"), ("時間", "{{classTime}}（{{minutes}} 分鐘）"), ("課程", "{{lessonType}}"), ("地點", "{{room}}"), ("剩餘堂數", "{{credits}} 堂")],
-            "查看我的課程", "/app", "需要取消的話，請在上課 {{cancelHours}} 小時前到預約頁面操作，堂數會退回。",
-            Preference: EmailPreference.Updates),
+            "查看我的課程", "/app", "需要取消的話，請在上課 {{cancelHours}} 小時前到預約頁面操作，堂數會退回。"),
         new("class-reminder", "預約", "上課提醒｜{{classDate}} {{classTime}}", "課程即將開始", "下一堂課將在 24 小時內開始。",
             ["提醒你，下一堂課將在 24 小時內開始。記得多喝溫水，提早幾分鐘到，讓聲音好好暖身。"],
             [("日期", "{{classDate}}"), ("時間", "{{classTime}}（{{minutes}} 分鐘）"), ("課程", "{{lessonType}}"), ("地點", "{{room}}")],
-            "查看課程", "/app", "如果臨時無法上課，請到預約頁面取消。上課前 {{cancelHours}} 小時內取消，堂數將不退回。",
-            Preference: EmailPreference.Reminders),
+            "查看課程", "/app", "如果臨時無法上課，請到預約頁面取消。上課前 {{cancelHours}} 小時內取消，堂數將不退回。"),
         new("reschedule-received", "預約", "已收到你的改時間申請", "改時間申請已送出", "Iris 確認後會通知你結果。",
             ["Iris 確認後會通知你結果。在那之前，原本的時段仍然保留給你。"],
             [("原時段", "{{fromSlot}}"), ("希望改到", "{{toSlot}}"), ("原因", "{{reason}}")],
-            "查看申請", "/app", Preference: EmailPreference.Updates),
+            "查看申請", "/app"),
         new("reschedule-approved", "預約", "改時間成功｜{{toSlot}}", "改時間成功", "新的上課時間：{{toSlot}}",
             ["Iris 已同意你的改時間申請，新的上課時間如下。"],
             [("原時段", "{{fromSlot}}"), ("新時段", "{{toSlot}}"), ("地點", "{{room}}")],
-            "查看我的課程", "/app", Preference: EmailPreference.Updates),
+            "查看我的課程", "/app"),
         new("reschedule-declined", "預約", "改時間申請結果", "這次無法改到這個時段", "原本的課程維持不變。",
             ["很抱歉，Iris 這次無法安排你希望的時段，原本的課程維持不變。"],
             [("原時段（維持）", "{{slot}}"), ("希望改到", "{{toSlot}}"), ("老師留言", "{{teacherMessage}}")],
-            "選擇其他時段", "/app", Preference: EmailPreference.Updates),
+            "選擇其他時段", "/app"),
         new("reschedule-proposed", "預約", "Iris 想和你調整上課時間", "老師提議新的上課時間", "需要你回覆，才會更改時間。",
             ["Iris 想把這堂課調整到新的時段，需要你同意才會更改。"],
             [("原時段", "{{fromSlot}}"), ("提議時段", "{{toSlot}}"), ("老師留言", "{{teacherMessage}}")],
-            "回覆老師", "/app", "在你回覆之前，原本的時段仍然保留給你。", Preference: EmailPreference.Updates),
+            "回覆老師", "/app", "在你回覆之前，原本的時段仍然保留給你。"),
         new("booking-cancelled", "預約", "課程已取消｜{{classDate}} {{classTime}}", "課程已取消", "{{classDate}} {{classTime}} 的課程已取消。",
             ["{{intro}}"],
             [("日期", "{{classDate}}"), ("時間", "{{classTime}}"), ("堂數", "{{refund}}"), ("目前剩餘", "{{credits}} 堂")],
-            "重新預約", "/app/book", Preference: EmailPreference.Updates),
+            "重新預約", "/app/book"),
         new("credits-returned", "預約", "堂數已退回 {{delta}} 堂", "堂數已加回你的帳號", "目前剩餘 {{credits}} 堂。",
             ["Iris 已將 {{delta}} 堂加回你的帳號，可以直接預約課程。"],
             [("退回", "{{delta}} 堂"), ("目前剩餘", "{{credits}} 堂")],
-            "預約課程", "/app/book", Preference: EmailPreference.Updates),
+            "預約課程", "/app/book"),
         new("credits-updated", "預約", "你的堂數已調整", "堂數已調整", "目前剩餘 {{credits}} 堂。",
             ["Iris 調整了你的堂數。如果有任何疑問，歡迎聯絡工作室。"],
             [("調整", "{{delta}} 堂"), ("目前剩餘", "{{credits}} 堂")],
-            "查看堂數", "/app/quota", Preference: EmailPreference.Updates),
+            "查看堂數", "/app/quota"),
         new("credits-low", "預約", "只剩 {{credits}} 堂課囉", "堂數快用完了", "想繼續上課，可以先續購方案。",
             ["你的方案只剩 {{credits}} 堂。想繼續上課的話，可以先續購，付款確認後堂數會直接加入。"],
             [("目前剩餘", "{{credits}} 堂")],
-            "查看方案", "/app/quota", Preference: EmailPreference.Reminders),
+            "查看方案", "/app/quota"),
 
         // ---------- 諮詢 ----------
         new("consult-received", "諮詢", "已收到你的諮詢", "謝謝你的諮詢", "Iris 會依你方便的時段與你聯絡。",
@@ -120,19 +115,19 @@ public static class EmailTemplates
         new("teacher-new-registration", "老師", "新的學生申請：{{studentName}}", "有新的學生申請", "{{studentName}} 正在等待你確認。",
             ["{{studentName}} 建立了帳號，正在等待你確認。"],
             [("姓名", "{{studentName}}"), ("登入方式", "{{contact}}"), ("申請時間", "{{registeredAt}}")],
-            "查看申請", "/teacher/requests", Audience: EmailAudience.Teacher, Preference: EmailPreference.Updates),
+            "查看申請", "/teacher/requests", Audience: EmailAudience.Teacher),
         new("teacher-payment-pending", "老師", "待確認付款：{{studentName}} {{amount}}", "有一筆付款等待確認", "{{studentName}} 上傳了匯款證明。",
             ["{{studentName}} 上傳了匯款證明，確認後堂數會自動加入學生帳號。"],
             [("學生", "{{studentName}}"), ("方案", "{{packageName}}"), ("金額", "{{amount}}"), ("上傳時間", "{{uploadedAt}}")],
-            "確認付款", "/teacher/payments", Audience: EmailAudience.Teacher, Preference: EmailPreference.Updates),
+            "確認付款", "/teacher/payments", Audience: EmailAudience.Teacher),
         new("teacher-reschedule-request", "老師", "改時間申請：{{studentName}}", "有新的改時間申請", "{{studentName}} 想調整上課時間。",
             ["{{studentName}} 想調整上課時間，新時段需要你確認。"],
             [("學生", "{{studentName}}"), ("原時段", "{{fromSlot}}"), ("希望改到", "{{toSlot}}"), ("原因", "{{reason}}")],
-            "處理申請", "/teacher/requests", Audience: EmailAudience.Teacher, Preference: EmailPreference.Updates),
+            "處理申請", "/teacher/requests", Audience: EmailAudience.Teacher),
         new("teacher-new-consult", "老師", "新的諮詢：{{consultName}}", "有人留下了諮詢", "{{consultName}} 想了解課程。",
             ["{{consultName}} 留下了免費諮詢，想了解課程。"],
             [("姓名", "{{consultName}}"), ("聯絡方式", "{{contact}}"), ("方便時段", "{{preferredTime}}"), ("想了解", "{{topic}}")],
-            "查看諮詢", "/teacher/consults", Audience: EmailAudience.Teacher, Preference: EmailPreference.Updates),
+            "查看諮詢", "/teacher/consults", Audience: EmailAudience.Teacher),
     ];
 
     private static readonly Dictionary<string, EmailTemplate> ByKey = All.ToDictionary(t => t.Key);

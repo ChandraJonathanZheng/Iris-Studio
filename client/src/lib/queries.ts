@@ -1,7 +1,7 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, newIdempotencyKey } from './api';
 import type {
-  AlertItem, Availability, BookingSettings, BookResult, DateOverride, CancelResult, ClassType, Consult, ConsultContactType, ConsultTime, Day, Lesson, Me, NotificationPrefs, Overview, Payment, PaymentStatus,
+  AlertItem, Availability, BookingSettings, BookResult, DateOverride, CancelResult, ClassType, Consult, ConsultContactType, ConsultTime, Day, Lesson, Me, Overview, Payment, PaymentStatus,
   FixedDayOptions, FixedPick, FixedPreview, FixedRelease, FixedResult, Requests, Slot, StudentDetail, StudentSummary, StudioInfo, TeacherProfile, ConsentInput, MyConsents, PrivacyRequest, PrivacyRequestType, PublicReel, Reel, CancellationFee, LessonNote,
 } from './types';
 
@@ -157,21 +157,6 @@ export function useMarkAllRead() {
     qc.invalidateQueries({ queryKey: qk.me });
   };
   return { mutation: m, undo };
-}
-
-/** Email preferences (both roles). Optimistic: the switch moves at once and snaps back on error. */
-export function useSaveNotificationPrefs() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: NotificationPrefs) => api.put<NotificationPrefs>('/api/me/notifications', v),
-    onMutate: async (v) => {
-      const snap = await snapshot(qc, qk.me);
-      qc.setQueryData<Me | null>(qk.me, (me) => (me ? { ...me, ...v } : me));
-      return { snap };
-    },
-    onError: (_e, _v, ctx) => restore(qc, ctx?.snap),
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.me }),
-  });
 }
 
 export const useResendConsultConfirmation = () => useMutation({

@@ -193,6 +193,11 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
   await check('calendar, alerts, profile: axe is clean', async () => {
     for (const path of ['/app/calendar', '/app/alerts', '/app/profile']) { await p.goto(BASE + path); await p.waitForTimeout(400); await axe(p, path); }
   });
+  await check('profile: no Email 通知 section', async () => {
+    await p.goto(BASE + '/app/profile');
+    await p.getByRole('heading', { name: '個人資料' }).first().waitFor();
+    assert(await p.getByText('Email 通知').count() === 0, 'Email 通知 card must be gone');
+  });
   await p.context().close();
 }
 

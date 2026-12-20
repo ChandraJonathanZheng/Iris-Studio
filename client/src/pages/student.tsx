@@ -13,7 +13,6 @@ import {
   useMyConsents, useMyFees, useMyPayments, useSaveConsents, useStudio, useUpdateProfile, useUploadReceipt, useWithdrawMove,
 } from '../lib/queries';
 import type { ConsentKind, Lesson, Me } from '../lib/types';
-import { EmailSettings } from '../components/EmailSettings';
 import { FixedSchedule } from './student-fixed';
 import { MovingPill, SaveButton } from '../components/motion';
 import { Icon, type IconName } from '../components/Icon';
@@ -955,7 +954,6 @@ export function Profile() {
         <div className="field"><label htmlFor="p-goal">學習目標</label><textarea id="p-goal" placeholder="例如：想把高音唱穩、準備婚禮獻唱" className="input" value={f.goal} onChange={set('goal')} maxLength={300} /></div>
         <SaveButton className="block" status={save.status} />
       </form>
-      <EmailSettings />
       <ConsentSettings />
       <button className="btn ghost block mobile-only" onClick={() => { navigate('/'); logout.mutate(); }}><Icon name="logout" size={18} />登出</button>
     </>

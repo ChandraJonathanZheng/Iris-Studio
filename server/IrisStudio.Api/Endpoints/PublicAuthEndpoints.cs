@@ -84,17 +84,10 @@ public static class PublicAuthEndpoints
                 && !await db.Payments.AnyAsync(p => p.StudentId == id && p.IsTrial && p.Status != PaymentStatus.Rejected, ct);
             return Results.Json<MeDto?>(new MeDto(u.Id, u.Name, u.Role.ToString(), u.Status.ToString(), u.Email, u.Phone, u.LineId, u.LineUserId != null,
                 u.VoiceType, u.Goal, u.Grade, u.AvatarUrl, u.Credits, booked, attended, u.PackageSize, unread,
-                u.ClassType.Camel(), trialAvailable, u.EmailUpdates, u.EmailReminders,
+                u.ClassType.Camel(), trialAvailable,
                 u is { FixedWeekday: { } wd, FixedTime: { } ft, FixedSince: { } since } ? new FixedSlotDto(wd, Map.T(ft), Map.D(since)) : null,
                 u.Praise, u.PraiseAtUtc is { } pa ? DateTime.SpecifyKind(pa, DateTimeKind.Utc) : null));
         });
-
-        auth.MapPut("/me/notifications", async (NotificationPrefsDto r, HttpContext http, AppDbContext db, CancellationToken ct) =>
-        {
-            var id = http.User.UserId();
-            await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailUpdates, r.EmailUpdates).SetProperty(u => u.EmailReminders, r.EmailReminders), ct);
-            return Results.Ok(r);
-        }).RequireAuthorization();
 
         // Always the same answer, whether the email exists or not (no account discovery).
         // A verified contact address on a LINE-only account is not an email/password login.

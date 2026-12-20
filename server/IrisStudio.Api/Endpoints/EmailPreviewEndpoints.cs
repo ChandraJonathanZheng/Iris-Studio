@@ -31,7 +31,7 @@ public static class EmailPreviewEndpoints
                 html.Append($"<h2>{WebUtility.HtmlEncode(group.Key)}</h2>");
                 foreach (var t in group)
                     html.Append($"""
-                        <h3>{t.Key} · {WebUtility.HtmlEncode(t.Subject)} <small>(<a href="/api/dev/emails/{t.Key}?format=text">純文字</a> · {t.Preference} · {t.Category})</small></h3>
+                        <h3>{t.Key} · {WebUtility.HtmlEncode(t.Subject)} <small>(<a href="/api/dev/emails/{t.Key}?format=text">純文字</a> · {t.Category})</small></h3>
                         <div class="row"><iframe src="/api/dev/emails/{t.Key}" width="640" height="760" title="{t.Key} desktop"></iframe>
                         <iframe src="/api/dev/emails/{t.Key}" width="375" height="760" title="{t.Key} mobile"></iframe></div>
                         """);

@@ -31,10 +31,6 @@ export interface Me {
   classType: LessonType;
   /** Iris confirmed a consultation/interview and the one-time 單堂課 has not been purchased */
   trialAvailable: boolean;
-  /** the email above was confirmed through the link we sent */
-  /** email preferences — account, security and payment emails are always sent */
-  emailUpdates: boolean;
-  emailReminders: boolean;
   /** 固定時間: the weekly slot new credits are booked into; null = 自由預約 */
   fixedSlot: FixedSlot | null;
   /** 給學生的鼓勵: one line Iris wrote for this student (shown on 首頁) */
@@ -59,7 +55,6 @@ export interface FixedPreview {
 export interface FixedResult { booked: number; skipped: FixedPreview['skipped']; creditsLeft: number; fixedSlot: FixedSlot }
 export interface FixedRelease { released: number; creditsLeft: number }
 
-export interface NotificationPrefs { emailUpdates: boolean; emailReminders: boolean }
 
 export type LessonStatus = 'Booked' | 'Attended' | 'Cancelled';
 /** private = 一對一, group = 團體課, trial = 單堂課 */

@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using IrisStudio.Api.Data;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -92,8 +91,6 @@ public sealed class EmailDelivery(AppDbContext db, StudioClock clock, IEmailSend
             if (!string.Equals(u.Email, m.To, StringComparison.OrdinalIgnoreCase)) return "address_changed";
             if (t.Key == "password-reset" && string.IsNullOrWhiteSpace(u.PasswordHash)) return "password_login_unavailable";
             if (t.Key == "password-line-login" && !string.IsNullOrWhiteSpace(u.PasswordHash)) return "password_set";
-            if (t.Preference == EmailPreference.Updates && !u.EmailUpdates) return "preference";
-            if (t.Preference == EmailPreference.Reminders && !u.EmailReminders) return "preference";
             if (t.Category == EmailCategory.Marketing)
             {
                 var consent = await db.ConsentRecords.AsNoTracking().Where(c => c.UserId == u.Id && c.Kind == ConsentKind.Marketing)
