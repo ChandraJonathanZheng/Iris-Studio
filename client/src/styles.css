@@ -8565,10 +8565,11 @@ mark.lg-todo {
   aspect-ratio: auto;
   border-radius: 0;
   z-index: -2;
+  display: block; /* .photo's grid row would grow to a portrait photo's height and ignore object-position */
 }
 .lp-vcard > .photo img {
   object-fit: cover;
-  object-position: 50% 25%;
+  object-position: var(--photo-pos, 50% 25%);
   transition: transform .8s cubic-bezier(.2, .7, .2, 1);
 }
 .lp-vcard:hover > .photo img {
@@ -8594,18 +8595,72 @@ mark.lg-todo {
       color-mix(in srgb, var(--primary) 20%, transparent),
       color-mix(in srgb, var(--primary) 20%, transparent));
 }
+/* 閱讀完整心得: a deeper wash under the existing gradient — text stays AA over the light wall, the photo still shows through */
+.lp-vcard:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 62%, transparent),
+      color-mix(in srgb, var(--primary) 78%, transparent) 18%,
+      color-mix(in srgb, var(--primary) 80%, transparent));
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.lp-vcard[data-open]:before {
+  opacity: 1;
+}
 .lp-vcard figcaption {
   position: absolute;
+  top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 0 22px 24px;
+  padding: 22px 22px 24px;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   text-align: center;
   color: var(--surface);
+}
+.lp-vtext {
+  align-self: stretch;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 5.1em; /* three lines of .lp-vquote */
+  overflow: hidden;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+.lp-vtext[data-more] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.7em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.7em), transparent);
+}
+.lp-vcard[data-open] .lp-vtext {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 6px 0;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--surface) 40%, transparent) transparent;
+}
+.lp-vcard[data-open] .lp-vtext[data-more] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent);
+}
+.lp-vtext:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--surface) 70%, transparent);
+  outline-offset: -2px;
+  border-radius: 8px;
 }
 .lp-vname {
   margin: 0;
@@ -8621,11 +8676,64 @@ mark.lg-todo {
   color: color-mix(in srgb, var(--surface) 96.1%, transparent);
   text-shadow: 0 1px 10px rgba(36, 69, 47, .4);
 }
+.lp-vquote p {
+  margin: 0;
+}
+/* the whole story reads as prose: justified, airier lines, paragraph breaks */
+.lp-vcard[data-open] .lp-vquote {
+  padding: 0 4px;
+  font-weight: 400;
+  line-height: 1.9;
+  text-align: justify;
+}
+.lp-vcard[data-open] .lp-vquote p + p {
+  margin-top: .9em;
+}
 .lp-vmeta {
   margin: 2px 0 0;
   font: 600 12.5px/18px var(--font);
   letter-spacing: .12em;
   color: color-mix(in srgb, var(--surface) 85.9%, transparent);
+}
+.lp-vmore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: -10px 0 -14px; /* 44px to tap, but sits as close to the text as a link */
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--surface);
+  font: 600 13px/1 var(--font);
+  letter-spacing: .12em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, var(--surface) 45%, transparent);
+  cursor: pointer;
+  transition: text-decoration-color .25s ease;
+}
+.lp-vmore:hover {
+  text-decoration-color: var(--surface);
+}
+.lp-vmore:focus-visible {
+  outline: 2px solid var(--surface);
+  outline-offset: 0;
+}
+.lp-vmore .ic {
+  transition: transform .3s ease;
+}
+.lp-vmore[aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-vcard:before,
+  .lp-vmore,
+  .lp-vmore .ic {
+    transition: none;
+  }
 }
 .ft-top {
   display: flex;

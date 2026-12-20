@@ -34,8 +34,47 @@ export const LESSONS = [
 ] as const;
 export type LessonIcon = (typeof LESSONS)[number]['icon'];
 
+export interface Voice {
+  name: string;
+  /** who they are, under the quote: 教會敬拜, 上班族… */
+  job?: string;
+  time?: string;
+  /** the line the card shows; a longer one is cut at three lines and gets 閱讀完整心得 */
+  quote: string;
+  /** the whole testimonial, one string per paragraph, read inside the card via 閱讀完整心得 */
+  fullQuote?: string[];
+  photo: string;
+  /** CSS object-position for the card's crop of the photo (default 50% 25%) */
+  photoPosition?: string;
+}
+
 /** 學生心得 — published only with each student's consent. */
-export const VOICES = [
+export const VOICES: Voice[] = [
+  {
+    name: 'Aaron',
+    job: '教會敬拜',
+    quote: '高音不再需要用力硬推，而是找到對的位置和氣流，自然地唱上去，聲音也輕鬆、穩定很多。',
+    photo: `${import.meta.env.BASE_URL}images/voice-aaron.jpg`,
+    photoPosition: '25% 25%',
+    fullQuote: [
+      '當初在想開始學習唱歌是因為每週都要在教會帶領敬拜，喉嚨的使用強度很高，唱久了聲音越來越不行，高音常常是硬扯上去的，唱完也很累。跟 Iris 上課之後，最大的改變是打開了混聲區的運用。高音不再需要用力硬推，而是找到對的位置和氣流，自然地唱上去，聲音也輕鬆、穩定很多。',
+      'Iris 上課非常細心，她不會只說「放鬆一點」或「再用力一點」，而是會一個一個拆解：呼吸怎麼配合核心、彈唇怎麼讓氣流順、舌頭和下巴怎麼放鬆、母音要怎麼調整、共鳴要放在哪裡，甚至一句歌詞裡的重音、尾音要怎麼收、大小聲要怎麼做，她都聽得出來，也會帶著我一遍一遍練。',
+      '我也很喜歡她上課的方式，不只是練發聲練習，而是直接帶著我實際要唱的歌去練，像是敬拜歌和我自己喜歡的歌，練完回家還有作業，錄音回來自己聽，就會更清楚哪裡還可以調整。',
+      '如果你跟我一樣，是需要長時間、高強度用聲音的人，或是覺得自己唱歌卡住了，高音上不去、聲音容易累，真心推薦 Iris。她讓我重新認識自己的聲音，也讓唱歌變成一件比較輕鬆、有選擇的事。',
+    ],
+  },
+  {
+    name: '江江',
+    job: '上班族',
+    quote: '一開始真的很難開口唱歌，也很不習慣接受自己的聲音。',
+    photo: `${import.meta.env.BASE_URL}images/voice-jiangjiang.jpg`,
+    photoPosition: '50% 60%',
+    fullQuote: [
+      '一開始真的很難開口唱歌，也很不習慣接受自己的聲音。',
+      '老師很重視基本練習，也會陪伴一起尋找舒服跟對的發聲位置真的很有幫助，連平常講話的方式也不知不覺有點轉變。',
+      '也很喜歡老師對音樂的表達不會太抽象，哪裡需要轉音或是滑音表達得很具體，對我很有幫助♡',
+    ],
+  },
   { name: '陳小姐', job: '上班族', time: '學了 6 個月', quote: '以前唱高音一定破音，現在知道怎麼用氣息支撐，KTV 終於敢點自己喜歡的歌了。', photo: img('voice-chen') },
   { name: '林先生', job: '準備婚禮獻唱', time: '學了 3 個月', quote: 'Iris 幫我把一首歌拆成小段慢慢練，婚禮當天很穩，太太和家人都很感動。', photo: img('voice-lin') },
   { name: '黃媽媽', job: '孩子國小五年級', time: '學了 1 年', quote: '孩子本來很怕上台，現在每次成果發表會都很期待，自信心進步很多。', photo: img('voice-huang') },

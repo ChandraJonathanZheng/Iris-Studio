@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { usePublicReels, useSendConsult } from '../lib/queries';
 import { CONSULT_TIME_LABEL } from '../lib/date';
 import { FOOTER_LINKS } from '../lib/legal';
 import { reelShortcode } from '../lib/reels';
 import {
-  ABOUT_PHOTOS, EVENTS, HERO, INSTAGRAM_URL, LESSONS, SOCIAL, VOICES, type LessonIcon, type SitePhoto, type SocialIcon, type StudioEvent,
+  ABOUT_PHOTOS, EVENTS, HERO, INSTAGRAM_URL, LESSONS, SOCIAL, VOICES, type LessonIcon, type SitePhoto, type SocialIcon, type StudioEvent, type Voice,
 } from '../lib/landing-content';
 import type { ConsultContactType, ConsultTime, PublicReel } from '../lib/types';
 import { Icon } from '../components/Icon';
@@ -118,18 +118,7 @@ export function Landing() {
       <section id="voices" className="lp-sec lp-voices" aria-labelledby="voi-t">
         <h2 className="lp-big-h lp-big-h-sage" id="voi-t">學生心得</h2>
         <ul className="lp-vcards">
-          {VOICES.map((v) => (
-            <li key={v.name}>
-              <figure className="lp-vcard">
-                <Photo caption={`${v.name}的照片`} src={v.photo} />
-                <figcaption>
-                  <p className="lp-vname">{v.name}</p>
-                  <blockquote className="lp-vquote">{v.quote}</blockquote>
-                  <p className="lp-vmeta">{v.job} · {v.time}</p>
-                </figcaption>
-              </figure>
-            </li>
-          ))}
+          {VOICES.map((v) => <li key={v.name}><VoiceCard v={v} /></li>)}
         </ul>
       </section>
 
@@ -180,6 +169,70 @@ function BrandSection() {
         </button>
       </div>
     </section>
+  );
+}
+
+/** A 學生心得 card. 閱讀完整心得 swaps the highlighted line for the whole testimonial, which scrolls inside the card
+ *  (the card never changes size); a highlight too long for its three lines gets the same button. */
+function VoiceCard({ v }: { v: Voice }) {
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(false); // the highlight runs past its three lines
+  const [more, setMore] = useState(false); // text continues below what's visible → bottom fade
+  const textRef = useRef<HTMLDivElement>(null);
+  const heightBefore = useRef<number | null>(null);
+  const id = useId();
+  const meta = [v.job, v.time].filter(Boolean).join(' · ');
+
+  const measure = useCallback(() => {
+    const el = textRef.current;
+    if (!el) return;
+    setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+    if (!open) setClipped(el.scrollHeight - el.clientHeight > 1);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    if (!open) el.scrollTop = 0;
+    measure();
+    // grow / shrink the text area from its old height instead of jumping (FLIP)
+    const from = heightBefore.current;
+    heightBefore.current = null;
+    if (from !== null && !reducedMotion()) {
+      const to = `${el.getBoundingClientRect().height}px`;
+      el.animate([{ height: `${from}px`, maxHeight: `${from}px` }, { height: to, maxHeight: to }], { duration: 300, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    void document.fonts.ready.then(measure);
+    return () => ro.disconnect();
+  }, [open, measure]);
+
+  const toggle = () => {
+    heightBefore.current = textRef.current?.getBoundingClientRect().height ?? null;
+    setOpen((o) => !o);
+  };
+
+  return (
+    <figure className="lp-vcard" data-open={open || undefined}
+      style={v.photoPosition ? ({ '--photo-pos': v.photoPosition } as CSSProperties) : undefined}>
+      <Photo caption={`${v.name}的照片`} src={v.photo} />
+      <figcaption>
+        <p className="lp-vname">{v.name}</p>
+        <div ref={textRef} id={id} className="lp-vtext" data-more={more || undefined} onScroll={measure}
+          {...(open ? { tabIndex: 0, role: 'region', 'aria-label': `${v.name}的完整心得` } : {})}>
+          <blockquote className="lp-vquote">
+            {(open ? (v.fullQuote ?? [v.quote]) : [v.quote]).map((p) => <p key={p}>{p}</p>)}
+          </blockquote>
+        </div>
+        {meta && <p className="lp-vmeta">{meta}</p>}
+        {(v.fullQuote || clipped) && (
+          <button type="button" className="lp-vmore" aria-expanded={open} aria-controls={id} onClick={toggle}>
+            {open ? '收合心得' : '閱讀完整心得'}<Icon name="chevDown" size={14} weight="bold" />
+          </button>
+        )}
+      </figcaption>
+    </figure>
   );
 }
 
