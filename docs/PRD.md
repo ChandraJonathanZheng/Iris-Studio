@@ -10,7 +10,7 @@
 
 ---
 
-> **Note (12 Nov 2026):** 回報 / 取消費 (ST-10, T-13) and the 忘記密碼 / password rules (AUTH-1, 2, 7, 8) are built in the clickable demo (`docs/demo/iris-studio-demo.html`). Their client + server source is **not in this branch yet**; re-apply them from this spec. **Trial package (decided 12 Nov 2026): the `sprint-1` code wins** — 單堂課 1 堂 NT$ 1,500, offered once after Iris marks 已完成諮詢／面談 (§5). The demo follows the same rule: 學生 → 編輯 has the 已完成諮詢／面談 tick box, and only then does the student see 單堂課 NT$ 1,500 next to the 4 / 8 堂 packages.
+> **Note (12 Nov 2026):** 回報 / 取消費 (ST-10, T-13) and the 忘記密碼 / password rules (AUTH-1, 2, 7, 8) are built in the clickable demo (`docs/demo/iris-studio-demo.html`). Their client + server source is **not in this branch yet**; re-apply them from this spec. **單堂課 is no longer sold** (phase R, following the 7 Dec demo): there is no 已完成諮詢／面談 tick box and students only see the 4 / 8 堂 packages. Past 單堂課 payments and lessons still display with that label.
 
 ## 1. Problem
 
@@ -114,7 +114,7 @@ Priority: **P0** = launch, **P1** = soon after, **P2** = later. Full feature lis
 | T-11 | **教師個人資料**: name, contact LINE ID + "show to students" switch, avatar (≤ 2 MB), 目前狀態 + 狀態訊息 with live preview of the student card, 儲存; separate 登入方式 card (email change needs password, LINE unlink only if another login exists). |
 | T-12 | **個資權利申請**: list with due date (15 / 30 days, overdue red); 標為已處理 needs a note. |
 | T-13 | **回報 審核** (申請 → 回報, status 待審核): card = student, lesson date/time, when it was reported, reason, effect line; lesson becomes 已取消（回報） on 同意; **這次免收取消費** tick box; 同意 (+1 堂, fee added to the student's next receipt) / 婉拒 (reason required); undo 30 s, blocked once the fee is on a receipt. Receipt modal lists 方案 + 取消費 separately. |
-| T-10 | Every decision (approve, decline, confirm, cancel, adjust, remind) has **undo**; the student's alert is held back 10 s so a reversed decision is never seen. |
+| T-10 | Every decision (approve, decline, confirm, cancel, remind) has **undo**, except 調整堂數 and deleting a Reel (decided 2026-12-11); the student's alert is held back 10 s so a reversed decision is never seen. |
 
 ## 5. Business rules
 

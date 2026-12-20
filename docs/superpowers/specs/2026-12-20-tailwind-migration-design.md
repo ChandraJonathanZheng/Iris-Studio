@@ -311,7 +311,7 @@ One commit per phase (P4 has one per sub-phase) on `feat/tailwind-ui`. Each phas
 |---|---|
 | **R Removals** | Features the user decided to drop on 2026-12-11 because the 7 Dec demo lacks them. They are still in the code. Removed before any styling work so none of it is wasted. Details below. |
 | **P0 Foundation** | Dependencies, `app.css`, theme, legacy layer, preflight regressions fixed, `cn`, shadcn config, visual-baseline script. No visible change. |
-| **P1 Primitives + Auth** | Component layer (5.4) and formatters. Auth migrated: Login, Register (deletes `Register.css`), Forgot, Reset, Pending, AccountLinks. |
+| **P1 Primitives + Auth** | Component layer (5.4) and formatters. Auth migrated: Login, Register (deletes `Register.css`), Forgot, Reset, Pending. |
 | **P2 Shell + overlays** | Sidebar, bottom nav + 更多 menu, ⌘K, Toast, RouteSheet, Dialog primitive, PageHead/back, page blur swap. Shared by both apps, so it goes before them. |
 | **P3 Student** | Home, book + confirm, move, cancel, calendar, quota (the 6.4 stamp card), alerts, profile, 固定時間. |
 | **P4a Teacher home + 行事曆** | |

@@ -42,7 +42,8 @@ Law references used (checked against published texts, Nov 2026): 個資法 §3, 
 - Breach response plan + PDPC notification once the 2025 amendment takes effect.
 - Account deletion flow (today: via 個人資料權利申請, handled by Iris).
 - Self-host the Google Font (stops sending visitors' IP to Google).
-- Verification email for changed login email (Resend not connected).
+
+Dropped (not deferred): a verification email for a changed login email. It is not in the 7 Dec demo, so the app no longer verifies email addresses.
 
 ## 4. Owner (Iris) must fill in
 

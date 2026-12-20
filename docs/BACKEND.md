@@ -49,7 +49,7 @@ Production has no database connection or teacher password in `appsettings.json`.
 | `ConnectionStrings__Db` | connection string for the selected database provider |
 | `Studio__TeacherEmail`, `Studio__TeacherPassword`, `Studio__TeacherName` | initial teacher account |
 | `Studio__Bank__Name`, `Studio__Bank__Account`, `Studio__Bank__Holder` | bank transfer information |
-| `Studio__Packages__0__Price` (and subsequent indices) | package prices (4 堂 NT$3,200, 8 堂 NT$6,200; 單堂課 is no longer sold) |
+| `Studio__Packages__0__Price` (and subsequent indices) | package prices (4 堂 NT$3,200, 8 堂 NT$6,200; 單堂課 is no longer sold). In Phase R the 單堂課 entry was removed, so indices are now 0 = 4 堂, 1 = 8 堂; any environment overriding `Studio__Packages__N__*` must be re-checked. Startup fails if a package has Size < 1, Price ≤ 0 or a duplicate Size. |
 | `Studio__ReceiptsFolder` | persistent private receipt directory; must be outside `wwwroot` |
 | `Line__ChannelId`, `Line__ChannelSecret` | LINE Login, callback `/api/auth/line/callback` |
 | `Jwt__SigningKey` | required application JWT secret: a random value of at least 32 bytes, separate from the LINE Channel Secret |
@@ -97,7 +97,7 @@ The email login form links to `/forgot-password`, preserving the entered address
 
 `POST /api/auth/reset-password/validate` accepts `{ token }`, checks the link without consuming it, and returns `204` or `400 invalid_token`. The reset page checks this before showing password fields and offers a retry for connection errors. `POST /api/auth/reset-password` accepts `{ token, password }`; it permits 8–128 characters and atomically consumes the token, updates the password, revokes other reset tokens and increments the user's session version. Existing cookies and bearer tokens are then rejected. Validation and reset share a separate limit of ten requests per IP per minute, independent of normal login.
 
-Tokens use 32 cryptographically random bytes, expire after 60 minutes, and are stored hashed in `AuthTokens`. The email outbox temporarily holds the raw link until delivery; sensitive email payloads are cleared after delivery. Email links use the configured `Notifications:BaseUrl`, never the request Host header. Set this to the public **frontend** URL when using separate development tunnels. The frontend removes link tokens from the address bar, sends them in request bodies, and sets `no-referrer`. All recovery API responses disable caching. No schema change is needed beyond the existing EmailNotifications migrations.
+Tokens use 32 cryptographically random bytes, expire after 30 minutes, and are stored hashed in `AuthTokens`. The email outbox temporarily holds the raw link until delivery; sensitive email payloads are cleared after delivery. Email links use the configured `Notifications:BaseUrl`, never the request Host header. Set this to the public **frontend** URL when using separate development tunnels. The frontend removes link tokens from the address bar, sends them in request bodies, and sets `no-referrer`. All recovery API responses disable caching. No schema change is needed beyond the existing EmailNotifications migrations.
 
 The UI uses Traditional Chinese to match the app: inline validation, visible sending/updating states, a neutral delivery confirmation, a two-minute resend countdown, email correction, password confirmation, expired-link recovery, and an explicit return to email login after success. Resetting a password does not automatically sign the user in.
 

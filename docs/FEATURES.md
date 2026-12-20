@@ -79,7 +79,7 @@ Priorities match `PRD.md` (P0 launch · P1 soon · P2 later).
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| E1 | Undo everywhere | ✅ | 30 s server window, toast 5 s |
+| E1 | Undo everywhere | ✅ | 30 s server window, toast 5 s. Exceptions: 調整堂數 and deleting a Reel have no undo (decided 2026-12-11) |
 | E2 | Delayed student alerts | ✅ | 10 s outbox |
 | E3 | Optimistic UI + rollback | ✅ | TanStack Query `onMutate` / `onError` |
 | E4 | Idempotency keys | ✅ | book, upload receipt, confirm payment, teacher booking |

@@ -72,8 +72,8 @@ erDiagram
 | VoiceType, Goal, Grade, AvatarUrl | text | ✓ | profile; Grade set by Iris |
 | Credits | int | | lesson credits not yet booked — **check `Credits >= 0`** |
 | PackageSize | int | | size of the last package (for the quota boxes) |
-| ClassType | text(16) | | Private / Group / Trial — new sign-ups = Trial; labels 一對一 / 團體課 / 單堂課 |
-| ConsultationCompleted | bool | | Default false; Iris confirms completed consultation/interview; independent of class type |
+| ClassType | text(16) | | Private / Group / Trial — new sign-ups = Private; Trial survives only on students who signed up before 單堂課 stopped; labels 一對一 / 團體課 / 單堂課 |
+| ConsultationCompleted | bool | | Legacy column, no longer read (it once gated buying 單堂課); the column stays, no migration |
 | Declined | bool | | application declined |
 | CreatedAtUtc | timestamp | | |
 | DecidedAtUtc | timestamp | ✓ | approval/decline time (undo window) |
@@ -118,7 +118,7 @@ Rule in code: a student request needs ≥ `Studio:MoveHours` (12) before the les
 | Id | uuid | | PK |
 | StudentId | uuid | | FK → Users (restrict) |
 | PackageSize | int | | 1 (單堂課) / 4 / 8 |
-| IsTrial | bool | | the one-time 單堂課 package; NT$1,500; allowed once after Iris confirms a consultation/interview (Rejected doesn't count) |
+| IsTrial | bool | | legacy: marks past 單堂課 payments (NT$1,500) so they still display; no new ones are created (a trial purchase is refused with 409 `trial_removed`) |
 | Amount | int | | NT$ |
 | PreviousPackageSize | int | ✓ | last package size before confirmation, restored by undo |
 | Status | text(16) | | Pending / Confirmed / Rejected |
@@ -208,9 +208,9 @@ Indexes: (UserId, CreatedAtUtc) · (DeliveredAtUtc, SendAfterUtc) · (Source).
 | Id | uuid | PK |
 | StudentId | uuid | indexed |
 | Delta | int | +/− |
-| Reason | text | `payment:{id}`, `undo-payment:{id}`, `booking:{id}`, `cancel:{id}`, `undo-cancel:{id}`, `manual: 補課：…`, `undo-credits:{id}` |
+| Reason | text | `payment:{id}`, `undo-payment:{id}`, `booking:{id}`, `cancel:{id}`, `undo-cancel:{id}`, `manual: 補課：…`, `undo-credits:{id}` (legacy, no longer written) |
 | ByUserId | uuid? | FK to Users; who did it |
-| UndoneAtUtc | timestamp? | marks a manual adjustment already undone |
+| UndoneAtUtc | timestamp? | legacy: marked a manual adjustment as undone; adjustments can no longer be undone |
 | CreatedAtUtc | timestamp | |
 
 ### `IdempotencyRecords`
@@ -264,7 +264,6 @@ Ranges are plain text on purpose (simple to read in SQL, no JSON mapping); `Avai
 | Payment pending | any Payment with Status = Pending |
 | Last reminded | max(Alerts.CreatedAtUtc) where Kind = Reminder |
 | Remind channel | `line` if LineUserId, else `email` if Email, else none |
-| Single lesson available (`trialAvailable`) | Active student with ConsultationCompleted and no Payment with IsTrial and Status ≠ Rejected; regular packages remain available |
 
 ## 5. Seed (first start)
 Teacher account from `Studio:TeacherEmail / TeacherPassword` · BookingSettings defaults · WeeklyAvailability Mon–Sat `09:30-12:30;14:00-20:30`, Sunday off · demo students + lessons only when demo seeding is on.
@@ -309,7 +308,7 @@ SELECT "CreatedAtUtc", "Delta", "Reason" FROM "CreditLogs" WHERE "StudentId" = @
 
 | Table / column | Notes |
 |---|---|
-| `Users.EmailVerified`, `LineIdPublic`, `TeacherStatus` (Normal/Vacation/NoNewStudents/Custom), `StatusLabel` (12), `StatusMessage` (60) | teacher profile; `LineId` max 30 |
+| `LineIdPublic`, `TeacherStatus` (Normal/Vacation/NoNewStudents/Custom), `StatusLabel` (12), `StatusMessage` (60) | teacher profile; `LineId` max 30. `Users.EmailVerified` is a legacy column: not exposed, not read |
 | `ConsentRecords` (Id, UserId FK restrict, Kind Terms/Privacy/Media/Marketing/Guardian, Granted, Version 40, Scope 100, Source Register/Profile/Request, GuardianName/Relation/Contact, CreatedAtUtc) | **append-only** consent log; index (UserId, Kind, CreatedAtUtc) |
 | `PrivacyRequests` (Id, Name 80, Contact 120, Type Access/Copy/Correct/Stop/Delete/Withdraw, Detail 1000, Done, Note 500, CreatedAtUtc, HandledAtUtc) | 個資法 §13: due = created + 15 d (Access/Copy) or 30 d |
 | Enum conversions added | `ChangeBy`, `TeacherStatus`, `ConsentKind`, `ConsentSource`, `PrivacyRequestType` stored as text |
@@ -328,7 +327,7 @@ Retention job (`RetentionService`, every 6 h, `Studio:Retention`): idempotency 2
 | Lqip | text null | 16 px blurred preview |
 | SortOrder | int | 1 = first card; gaps allowed |
 | CreatedAtUtc / UpdatedAtUtc | timestamp | |
-| DeletedAtUtc | timestamp null | **soft delete**; a global query filter hides these rows, restore uses `IgnoreQueryFilters()` |
+| DeletedAtUtc | timestamp null | **soft delete**; a global query filter hides these rows; nothing in the app restores them |
 
 Index `(DeletedAtUtc, SortOrder)`. Max 8 visible is enforced in `ReelEndpoints` inside `StudioTransaction` (one writer at a time), not by a DB constraint.
 Migration: `dotnet ef migrations add InstagramReels` (both providers, commands in BACKEND.md). Back up `App_Data/reels` with the DB.
