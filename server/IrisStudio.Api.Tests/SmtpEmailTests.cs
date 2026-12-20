@@ -118,7 +118,7 @@ public sealed class SmtpEmailTests
         Smtp = new SmtpOptions { Host = "localhost", Port = port, Username = "lead938@gmail.com", Password = "test-app-password" },
     };
     private static OutgoingEmail Email(string to = "student@example.test") => new(Guid.NewGuid(), to, "付款已確認", "<p>4 堂已加入。<br>上課見！</p>", "4 堂已加入。\n上課見！",
-        new Dictionary<string, string> { ["List-Unsubscribe"] = "<https://iris.test/api/public/unsubscribe?t=x>" });
+        new Dictionary<string, string> { ["X-Iris-Test"] = "header-value" });
 
     [Fact]
     public async Task Email_uses_starttls_gmail_credentials_and_preserves_unicode_content()
@@ -136,7 +136,7 @@ public sealed class SmtpEmailTests
         Assert.Equal(email.Subject, server.Message.Subject);
         Assert.Equal(email.Text.Replace("\n", "\r\n"), server.Message.TextBody!.TrimEnd('\r', '\n'));
         Assert.Contains("上課見！", server.Message.HtmlBody);
-        Assert.Equal("<https://iris.test/api/public/unsubscribe?t=x>", server.Message.Headers["List-Unsubscribe"]);
+        Assert.Equal("header-value", server.Message.Headers["X-Iris-Test"]);
         Assert.Equal($"iris-email.{email.Id:N}@gmail.com", server.Message.MessageId);
     }
 

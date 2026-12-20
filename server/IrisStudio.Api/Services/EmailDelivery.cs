@@ -15,7 +15,7 @@ namespace IrisStudio.Api.Services;
 /// payment reminder. Failures retry with backoff, then the row is marked Failed. Logs carry ids and template keys only.
 /// </summary>
 public sealed class EmailDelivery(AppDbContext db, StudioClock clock, IEmailSender sender, EmailRenderer renderer,
-    UnsubscribeLinks unsubscribe, IOptions<NotificationOptions> options, ILogger<EmailDelivery> log)
+    IOptions<NotificationOptions> options, ILogger<EmailDelivery> log)
 {
     public const int MaxAttempts = 10;
 
@@ -49,14 +49,8 @@ public sealed class EmailDelivery(AppDbContext db, StudioClock clock, IEmailSend
             }
             else
             {
-                var links = t!.Category == EmailCategory.Marketing ? unsubscribe.For(user!.Id) : default;
-                var r = renderer.Render(t, data, links.Page);
+                var r = renderer.Render(t!, data);
                 var headers = new Dictionary<string, string>();
-                if (links.OneClick is not null)
-                {
-                    headers["List-Unsubscribe"] = $"<{links.OneClick}>";
-                    headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
-                }
                 await sender.SendAsync(new OutgoingEmail(m.Id, m.To, r.Subject, r.Html, r.Text, headers), ct);
                 Finish(m, t, EmailStatus.Sent, null);
                 m.SentAtUtc = clock.UtcNow;
@@ -160,26 +154,6 @@ public static class ClassReminders
             await alerts.EmailAsync(l.Student, "class-reminder", EmailFormat.Lesson(l, o, LessonStatus.Booked),
                 $"reminder:{l.Id}:{EmailFormat.SlotKey(l.Date, l.Time)}", delay: false, ct: ct);
         }
-    }
-}
-
-/// <summary>Signed, non-guessable unsubscribe links for marketing email (no login needed, one click).</summary>
-public sealed class UnsubscribeLinks(IDataProtectionProvider protection, IOptions<NotificationOptions> options)
-{
-    private readonly IDataProtector _protector = protection.CreateProtector("IrisStudio.Unsubscribe.v1");
-
-    public (string? Page, string? OneClick) For(Guid userId)
-    {
-        var token = Uri.EscapeDataString(_protector.Protect(userId.ToString("N")));
-        var site = EmailRenderer.BaseUrl(options.Value);
-        return ($"{site}/unsubscribe?t={token}", $"{site}/api/public/unsubscribe?t={token}");
-    }
-
-    public Guid? Read(string? token)
-    {
-        if (string.IsNullOrWhiteSpace(token) || token.Length > 500) return null;
-        try { return Guid.TryParseExact(_protector.Unprotect(token), "N", out var id) ? id : null; }
-        catch (CryptographicException) { return null; }
     }
 }
 

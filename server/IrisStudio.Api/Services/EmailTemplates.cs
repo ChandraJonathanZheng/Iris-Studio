@@ -133,10 +133,6 @@ public static class EmailTemplates
             ["{{consultName}} 留下了免費諮詢，想了解課程。"],
             [("姓名", "{{consultName}}"), ("聯絡方式", "{{contact}}"), ("方便時段", "{{preferredTime}}"), ("想了解", "{{topic}}")],
             "查看諮詢", "/teacher/consults", Audience: EmailAudience.Teacher, Preference: EmailPreference.Updates),
-
-        // ---------- 行銷（需同意，可一鍵取消訂閱）----------
-        new("studio-news", "行銷", "{{headline}}", "{{headline}}", "{{preheader}}",
-            ["{{body}}"], [], "了解更多", "{{actionPath}}", Category: EmailCategory.Marketing),
     ];
 
     private static readonly Dictionary<string, EmailTemplate> ByKey = All.ToDictionary(t => t.Key);
@@ -162,8 +158,6 @@ public static class EmailTemplates
         ["preferredTime"] = "平日晚上", ["topic"] = "想準備音樂班術科考試", ["consultDate"] = "2026年11月15日（日）", ["consultTime"] = "14:00",
         ["note"] = "線上視訊：https://meet.google.com/abc-defg-hij", ["studentName"] = "王小美", ["contact"] = "student@example.com",
         ["registeredAt"] = "2026年11月8日 14:30", ["consultName"] = "陳先生",
-        ["headline"] = "冬季發聲工作坊開放報名", ["preheader"] = "12 月限定，名額有限。",
-        ["body"] = "12 月我們將舉辦兩場小班發聲工作坊，適合想打好基礎的你。", ["actionPath"] = "/",
     };
 }
 
@@ -237,7 +231,7 @@ public sealed partial class EmailRenderer(IOptions<NotificationOptions> options,
     [GeneratedRegex(@"\{\{(\w+)\}\}")]
     private static partial Regex Placeholder();
 
-    public RenderedEmail Render(EmailTemplate t, IReadOnlyDictionary<string, string> data, string? unsubscribeUrl = null)
+    public RenderedEmail Render(EmailTemplate t, IReadOnlyDictionary<string, string> data)
     {
         var o = options.Value;
         var site = BaseUrl(o);
@@ -339,7 +333,6 @@ public sealed partial class EmailRenderer(IOptions<NotificationOptions> options,
         html.Append($"""<p style="margin:0 0 6px;">{H(why)}</p>""").Append('\n');
         var links = new List<string> { $"""<a href="{WebUtility.HtmlEncode(privacy)}" style="color:{Muted};">隱私權政策</a>""" };
         if (settings is not null) links.Add($"""<a href="{WebUtility.HtmlEncode(settings)}" style="color:{Muted};">通知設定</a>""");
-        if (unsubscribeUrl is not null) links.Add($"""<a href="{WebUtility.HtmlEncode(unsubscribeUrl)}" style="color:{Muted};">取消訂閱</a>""");
         html.Append($"""<p style="margin:0 0 6px;">{string.Join(" ・ ", links)}</p>""").Append('\n');
         html.Append($"""
               <p style="margin:0;">© {year} IRIS Studio. All rights reserved.</p>
@@ -362,7 +355,6 @@ public sealed partial class EmailRenderer(IOptions<NotificationOptions> options,
         if (contact.Length > 0) text.AppendLine(contact);
         text.AppendLine(why).AppendLine($"隱私權政策：{privacy}");
         if (settings is not null) text.AppendLine($"通知設定：{settings}");
-        if (unsubscribeUrl is not null) text.AppendLine($"取消訂閱：{unsubscribeUrl}");
         text.Append($"© {year} IRIS Studio");
 
         return new RenderedEmail(subject, html.ToString(), text.ToString());

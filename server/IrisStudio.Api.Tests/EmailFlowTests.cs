@@ -80,6 +80,12 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
     }
 
     [Fact]
+    public async Task Unsubscribe_endpoint_is_gone()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await app.Anonymous().PostAsync("/api/public/unsubscribe?t=abc", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Verification_endpoints_are_gone()
     {
         var (_, student) = await app.Student();
@@ -202,31 +208,6 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
         (await Post(teacher, $"/api/teacher/payments/{payment}/undo")).EnsureSuccessStatusCode();
         Later(); await Dispatch();
         Assert.Empty(await Emails("payment-confirmed"));
-    }
-
-    [Fact]
-    public async Task Marketing_needs_consent_carries_one_click_unsubscribe_and_the_link_withdraws_consent()
-    {
-        var (id, _) = await app.Student();
-        Dictionary<string, string> News() => new() { ["headline"] = "冬季工作坊", ["preheader"] = "名額有限", ["body"] = "歡迎報名。", ["actionPath"] = "/" };
-        await Queue(a => a.EmailAsync(id, "studio-news", News(), "news:1", delay: false));
-        await Queue(a => a.EmailAsync(id, "studio-news", News(), "news:1", delay: false)); // same event: one row
-        await Dispatch();
-        Assert.Equal("no_consent", (await Single("studio-news")).Outcome);
-
-        await app.Db(db => { db.ConsentRecords.Add(new ConsentRecord { UserId = id, Kind = ConsentKind.Marketing, Granted = true, Version = "v", Source = ConsentSource.Profile }); return db.SaveChangesAsync(); });
-        await Queue(a => a.EmailAsync(id, "studio-news", News(), "news:2", delay: false));
-        await Dispatch();
-        var sent = app.Email.Sent.Single(e => e.Subject == "冬季工作坊");
-        Assert.Equal("List-Unsubscribe=One-Click", sent.Headers["List-Unsubscribe-Post"]);
-        var oneClick = new Uri(sent.Headers["List-Unsubscribe"].Trim('<', '>'));
-        Assert.Contains("取消訂閱", sent.Html);
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await app.Anonymous().PostAsync("/api/public/unsubscribe?t=tampered", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await app.Anonymous().PostAsync(oneClick.PathAndQuery, new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]))).StatusCode);
-        var latest = await app.Db(db => db.ConsentRecords.Where(c => c.UserId == id && c.Kind == ConsentKind.Marketing).OrderByDescending(c => c.CreatedAtUtc).FirstAsync());
-        Assert.False(latest.Granted);
-        Assert.Equal(ConsentSource.Request, latest.Source);
     }
 
     [Fact]

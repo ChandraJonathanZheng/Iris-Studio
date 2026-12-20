@@ -14,7 +14,7 @@ public sealed class SmtpOptions
     public string FromName { get; set; } = "Iris Studio";
 }
 
-/// <summary>A rendered email ready for a provider. Headers carry e.g. List-Unsubscribe for marketing.</summary>
+/// <summary>A rendered email ready for a provider. Headers are optional extras for a provider.</summary>
 public sealed record OutgoingEmail(Guid Id, string To, string Subject, string Html, string Text, IReadOnlyDictionary<string, string> Headers);
 
 public interface IEmailSender

@@ -982,7 +982,6 @@ export const handlers = [
     u.password = b.password; store.removeItem(SESSION);
     return new HttpResponse(null, { status: 204 });
   }),
-  http.post('/api/public/unsubscribe', async () => { await lag(); return new HttpResponse(null, { status: 204 }); }),
   http.post('/api/teacher/consults/:id/contacted', async ({ params, request }) => {
     await delay(200);
     const r = requireUser('Teacher'); if (r.err) return r.err;

@@ -43,7 +43,7 @@ public static class EmailPreviewEndpoints
         {
             if (!EmailTemplates.Exists(key)) return Problems.Of(404, "not_found", "沒有這個模板。");
             var t = EmailTemplates.Get(key);
-            var r = renderer.Render(t, EmailTemplates.Sample(t), t.Category == EmailCategory.Marketing ? "/unsubscribe?t=preview" : null);
+            var r = renderer.Render(t, EmailTemplates.Sample(t));
             return format == "text" ? Results.Text(r.Text, "text/plain; charset=utf-8") : Results.Content(r.Html, "text/html; charset=utf-8");
         });
 

@@ -66,19 +66,6 @@ public static class PublicAuthEndpoints
             return Results.Created();
         }).RequireRateLimiting("consult");
 
-        // One-click unsubscribe from marketing email (RFC 8058: mail apps POST here without a login).
-        // Recorded as a new consent row, like any other withdrawal. Unknown or tampered links get the same answer.
-        pub.MapPost("/unsubscribe", async (string? t, UnsubscribeLinks links, AppDbContext db, ConsentService consents, CancellationToken ct) =>
-        {
-            if (links.Read(t) is not { } id || !await db.Users.AnyAsync(u => u.Id == id, ct)) return Problems.Of(400, "invalid_link", "這個取消訂閱連結無效。");
-            if ((await consents.LatestAsync(id, ConsentKind.Marketing, ct))?.Granted == true)
-            {
-                db.ConsentRecords.Add(new ConsentRecord { UserId = id, Kind = ConsentKind.Marketing, Granted = false, Version = "unsubscribe-link", Scope = "line,email", Source = ConsentSource.Request });
-                await db.SaveChangesAsync(ct);
-            }
-            return Results.NoContent();
-        }).RequireRateLimiting("links");
-
         var auth = app.MapGroup("/api");
 
         auth.MapGet("/me", async (HttpContext http, AppDbContext db, JwtSession sessions, StudioClock clock, CancellationToken ct) =>

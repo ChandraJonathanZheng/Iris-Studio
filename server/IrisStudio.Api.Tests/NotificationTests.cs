@@ -69,14 +69,14 @@ public class NotificationTests
         using var http = new RecordingHttp();
         var sender = new ResendEmailSender(http, Options.Create(new NotificationOptions { ResendApiKey = "test-resend-key", FromEmail = "studio@test.local" }));
         var email = new OutgoingEmail(Guid.NewGuid(), "student@test.local", "付款已確認", "<p>4 堂已加入。</p>", "4 堂已加入。",
-            new Dictionary<string, string> { ["List-Unsubscribe"] = "<https://iris.test/u>" });
+            new Dictionary<string, string> { ["X-Iris-Test"] = "header-value" });
         await sender.SendAsync(email, default);
         Assert.Equal("https://api.resend.com/emails", http.Uri!.ToString());
         Assert.Equal($"iris-email/{email.Id}", http.Headers["Idempotency-Key"]);
         Assert.Equal("student@test.local", http.Body!["to"]![0]!.GetValue<string>());
         Assert.Equal(email.Html, http.Body["html"]!.GetValue<string>());
         Assert.Equal(email.Text, http.Body["text"]!.GetValue<string>());
-        Assert.Equal("<https://iris.test/u>", http.Body["headers"]!["List-Unsubscribe"]!.GetValue<string>());
+        Assert.Equal("header-value", http.Body["headers"]!["X-Iris-Test"]!.GetValue<string>());
     }
 
     [Theory]

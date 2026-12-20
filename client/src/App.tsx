@@ -23,7 +23,6 @@ export const routes: RouteObject[] = [
   { path: '/forgot-password', Component: ForgotPassword },
   { path: '/reset-password', Component: ResetPassword },
   // links from emails (their own small chunk)
-  { path: '/unsubscribe', lazy: async () => ({ Component: (await import('./pages/AccountLinks')).Unsubscribe }) },
   // legal & privacy documents (+ cookie settings, 個資權利申請) — public, their own chunk
   { path: '/legal/:slug', lazy: async () => ({ Component: (await import('./pages/Legal')).LegalPage }) },
   {

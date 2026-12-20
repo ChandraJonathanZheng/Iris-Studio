@@ -54,7 +54,6 @@ builder.Services.AddSingleton<IEmailSender>(sp => emailProvider.ToLowerInvariant
     _ => throw new InvalidOperationException("Notifications:EmailProvider must be Smtp or Resend."),
 });
 builder.Services.AddSingleton<EmailRenderer>();
-builder.Services.AddSingleton<UnsubscribeLinks>();
 builder.Services.AddScoped<EmailDelivery>();
 builder.Services.AddScoped<AccountTokens>();
 builder.Services.AddHttpClient("notifications", c => c.Timeout = TimeSpan.FromSeconds(10));
@@ -175,9 +174,6 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("password-recovery", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy("password-reset", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
-    // Links opened from email without a login (unsubscribe): stops guessing tokens.
-    o.AddPolicy("links", ctx => RateLimitPartition.GetFixedWindowLimiter(NetlifyProxy.ClientIp(ctx),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
     // File uploads cost disk and image processing: per account, since the caller is signed in.
     o.AddPolicy("uploads", ctx => RateLimitPartition.GetFixedWindowLimiter(

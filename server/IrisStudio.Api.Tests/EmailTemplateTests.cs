@@ -17,7 +17,7 @@ public class EmailTemplateTests
     public void Every_template_renders_html_and_plain_text_with_its_sample_data(string key)
     {
         var t = EmailTemplates.Get(key);
-        var r = Renderer().Render(t, EmailTemplates.Sample(t), t.Category == EmailCategory.Marketing ? "https://iris.test/unsubscribe?t=x" : null);
+        var r = Renderer().Render(t, EmailTemplates.Sample(t));
         Assert.DoesNotContain("{{", r.Subject + r.Html + r.Text);
         Assert.StartsWith("<!DOCTYPE html>", r.Html);
         Assert.Contains("max-width:600px", r.Html);
@@ -68,17 +68,17 @@ public class EmailTemplateTests
     }
 
     [Fact]
-    public void Only_marketing_email_carries_an_unsubscribe_link_and_transactional_email_says_why_it_was_sent()
+    public void No_template_is_marketing_and_transactional_email_says_why_it_was_sent()
     {
-        var news = EmailTemplates.Get("studio-news");
-        var marketing = Renderer().Render(news, EmailTemplates.Sample(news), "https://iris.test/unsubscribe?t=abc");
-        Assert.Contains("取消訂閱", marketing.Html);
-        Assert.Contains("取消訂閱：https://iris.test/unsubscribe?t=abc", marketing.Text);
-        Assert.Contains("同意接收", marketing.Text);
+        Assert.DoesNotContain(EmailTemplates.All, t => t.Category == EmailCategory.Marketing);
+        foreach (var t in EmailTemplates.All)
+        {
+            var r = Renderer().Render(t, EmailTemplates.Sample(t));
+            Assert.DoesNotContain("取消訂閱", r.Html + r.Text);
+            Assert.Contains("服務通知", r.Text);
+        }
         var booking = EmailTemplates.Get("booking-confirmed");
         var transactional = Renderer().Render(booking, EmailTemplates.Sample(booking));
-        Assert.DoesNotContain("取消訂閱", transactional.Html);
-        Assert.Contains("服務通知", transactional.Text);
         Assert.Contains("通知設定：https://iris.test/app/profile", transactional.Text);
     }
 
@@ -86,7 +86,7 @@ public class EmailTemplateTests
     public void Only_password_reset_is_sensitive_and_marketing_is_separate()
     {
         Assert.Equal(["password-reset"], EmailTemplates.All.Where(t => t.Sensitive).Select(t => t.Key).Order());
-        Assert.Equal(["studio-news"], EmailTemplates.All.Where(t => t.Category == EmailCategory.Marketing).Select(t => t.Key));
+        Assert.DoesNotContain(EmailTemplates.All, t => t.Category == EmailCategory.Marketing);
         Assert.Equal(EmailTemplates.All.Length, EmailTemplates.All.Select(t => t.Key).Distinct().Count());
         // the request's required set is all present
         string[] required = ["registration-pending", "account-approved", "password-reset", "payment-reminder", "receipt-uploaded",
