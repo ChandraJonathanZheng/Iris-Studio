@@ -11,11 +11,13 @@ import { dirname, join } from 'node:path';
 const BASE = process.env.BASE ?? 'http://localhost:4173';
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
-const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+const die = (m) => { console.error(`visual: ${m}`); process.exit(2); };
+const opt = (n, d) => { const i = args.indexOf(n); if (i < 0) return d; const v = args[i + 1]; if (v === undefined || v.startsWith('--')) die(`${n} needs a value`); return v; };
 const UPDATE = flag('--update');
 const MASK_SHELL = flag('--mask-shell');
-const ONLY = opt('--only', '') ? opt('--only').split(',').map((s) => s.trim()) : null;
+const ONLY = opt('--only', '') ? opt('--only').split(',').map((s) => s.trim()).filter(Boolean) : null;
 const THRESHOLD = Number(opt('--threshold', '0.001'));
+if (!Number.isFinite(THRESHOLD) || THRESHOLD < 0) die(`--threshold must be a number >= 0, got "${opt('--threshold')}"`);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '.visual');
 const dirs = { base: join(root, 'base'), now: join(root, 'now'), diff: join(root, 'diff') };
@@ -38,18 +40,23 @@ const origin = new URL(BASE).origin;
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
 const jobs = []; // {name, w, file}
 
-async function settle(page) {
-  await page.waitForLoadState('networkidle').catch(() => {});
+if (ONLY) { const known = new Set(ROUTES.flatMap((r) => r[2].map((x) => x[0]))); const bad = ONLY.filter((n) => !known.has(n)); if (bad.length) die(`unknown route name(s) for --only: ${bad.join(', ')}`); }
+
+async function settle(page, label) {
+  const idle = () => page.waitForLoadState('networkidle').catch(() => { throw new Error(`${label}: network never went idle`); });
+  await idle();
   // trigger lazy images, then wait until every image has finished
-  await page.evaluate(async () => {
+  const stuck = await page.evaluate(async () => {
     const h = document.documentElement.scrollHeight;
     for (let y = 0; y < h; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); }
     scrollTo(0, 0);
     for (const img of document.images) img.loading = 'eager';
     await Promise.all([...document.images].map((i) => i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 5000); })));
     await document.fonts.ready;
+    return [...document.images].filter((i) => !i.complete).map((i) => i.currentSrc || i.src);
   });
-  await page.waitForLoadState('networkidle').catch(() => {});
+  if (stuck.length) throw new Error(`${label}: images did not load: ${stuck.join(', ')}`);
+  await idle();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
 }
@@ -83,7 +90,9 @@ for (const [w, h] of VIEWPORTS) {
         await page.waitForURL((u) => !u.pathname.startsWith('/login'));
         await page.goto(BASE + path);
       }
-      await settle(page);
+      const here = new URL(page.url()).pathname, want = new URL(path, BASE).pathname;
+      if (here !== want) throw new Error(`${name}@${w}: expected ${want} but the page is at ${here}`);
+      await settle(page, `${name}@${w}`);
       const file = join(UPDATE ? dirs.base : dirs.now, `${name}@${w}.png`);
       await shoot(page, name, w, file);
       jobs.push({ name, w, file });
@@ -93,6 +102,7 @@ for (const [w, h] of VIEWPORTS) {
 }
 await browser.close();
 
+if (!jobs.length) die('no shots were taken');
 let failed = 0;
 for (const { name, w, file } of jobs.sort((a, b) => a.name.localeCompare(b.name) || a.w - b.w)) {
   const label = `${name}@${w}`;
