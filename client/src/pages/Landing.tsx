@@ -442,7 +442,7 @@ function ConsultForm() {
       {send.isError && <div className="notice error" role="alert"><Icon name="info" /><span>{send.error.message}</span></div>}
       <div className="cs-submit">
         <button className="btn primary lp-btn cs-btn" disabled={!ready || send.isPending} aria-describedby={ready ? undefined : 'cs-need'}>
-          {send.isPending ? '送出中…' : ready ? '和 Iris 聊聊' : filled ? '請確認填寫的內容' : '請先填寫資訊'}
+          {send.isPending ? '送出中…' : ready ? '和 Iris 聊聊' : filled ? '請確認填寫的內容' : '先填寫資訊喔！'}
         </button>
         {!ready && <p className="sr-only" id="cs-need">{filled ? '有欄位格式不正確，請修正後再送出。' : '請先填寫名字、聯絡方式和方便聯絡的時間。'}</p>}
         <p className="cs-reassure">免費 15 分鐘・沒有壓力，不需要先決定是否上課</p>

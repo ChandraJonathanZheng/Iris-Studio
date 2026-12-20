@@ -63,7 +63,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.locator('#cc').fill('test_line');
     await p.getByRole('radio', { name: '週末' }).click();
     await p.getByRole('button', { name: '和 Iris 聊聊' }).click();
-    await p.getByRole('heading', { name: '訊息已送出，謝謝你！' }).waitFor();
+    await p.getByRole('heading', { name: '訊息已送出，謝謝你。' }).waitFor();
     const t = await p.locator('.cs-sent').innerText();
     assert(t.includes('週末') && t.includes('LINE'), 'thank-you content');
   });
@@ -127,13 +127,13 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
   const p = await newPage();
   await login(p, '學生 王小明', '**/app');
   await check('student home: proposal card on top, quota card', async () => {
-    await p.getByText('老師想調整上課時間').waitFor();
+    await p.getByRole('heading', { name: /想調整上課時間/ }).waitFor();
     await p.getByText('我的額度').waitFor();
-    assert(await p.getByRole('button', { name: '不方便' }).isVisible(), 'decline button');
+    assert(await p.getByRole('button', { name: '保留原時間' }).isVisible(), 'decline button');
   });
   await check('student: accept proposal removes the card', async () => {
-    await p.getByRole('button', { name: '可以，改到這個時間' }).click();
-    await p.getByText('老師想調整上課時間').waitFor({ state: 'detached' });
+    await p.getByRole('button', { name: '接受新時間' }).click();
+    await p.getByRole('heading', { name: /想調整上課時間/ }).waitFor({ state: 'detached' });
   });
   await check('student home: axe', async () => axe(p, 'student home'));
   await check('book: pick slot, confirm sheet, success, credit used', async () => {
