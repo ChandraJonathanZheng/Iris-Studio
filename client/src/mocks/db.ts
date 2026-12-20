@@ -33,7 +33,7 @@ export interface MUser {
   voiceType: string | null; goal: string | null; grade: string | null;
   credits: number; packageSize: number; createdAt: string; declined?: boolean; consultationCompleted?: boolean; classType?: 'private' | 'group' | 'trial';
   // teacher profile (教師個人資料)
-  avatarUrl?: string | null; emailVerified?: boolean; lineIdPublic?: boolean;
+  avatarUrl?: string | null; lineIdPublic?: boolean;
   // email preferences (undefined = on, like the server default)
   emailUpdates?: boolean; emailReminders?: boolean;
   teacherStatus?: 'normal' | 'vacation' | 'noNewStudents' | 'custom'; statusLabel?: string | null; statusMessage?: string | null;
@@ -80,7 +80,7 @@ function demoReceipt(amount: number, name: string, uploadedAt: string): string {
 function seed() {
   const users: MUser[] = [
     { id: 't1', name: 'Iris', role: 'Teacher', status: 'Active', email: 'iris@studio.local', password: 'change-me-now', phone: null, lineId: 'iris.voice', lineLinked: false, voiceType: null, goal: null, grade: null, credits: 0, packageSize: 0, createdAt: nowIso(),
-      emailVerified: true, lineIdPublic: true, teacherStatus: 'normal', statusLabel: null, statusMessage: null, avatarUrl: null },
+      lineIdPublic: true, teacherStatus: 'normal', statusLabel: null, statusMessage: null, avatarUrl: null },
     { id: 's1', name: '王小明', role: 'Student', status: 'Active', email: 'xiaoming@demo.local', password: 'demo1234', phone: '0912-345-678', lineId: 'xiaoming_w', lineLinked: true, voiceType: '男高音', goal: '想在年底婚禮上唱一首歌，高音更穩定。', grade: 'Grade 4', credits: 5, packageSize: 8, createdAt: nowIso(),
       praise: '這個月換聲區真的順很多，高音也越來越穩了！婚禮那首歌一定沒問題', praiseAt: new Date(Date.now() - 2 * 864e5).toISOString() },
     { id: 's2', name: '林佳穎', role: 'Student', status: 'Active', email: 'jiaying@demo.local', password: 'demo1234', phone: null, lineId: 'jiaying', lineLinked: true, voiceType: '女高音', goal: null, grade: 'Grade 2', credits: 3, packageSize: 4, createdAt: nowIso() },

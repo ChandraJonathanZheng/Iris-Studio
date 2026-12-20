@@ -97,7 +97,7 @@ public static class PublicAuthEndpoints
                 && !await db.Payments.AnyAsync(p => p.StudentId == id && p.IsTrial && p.Status != PaymentStatus.Rejected, ct);
             return Results.Json<MeDto?>(new MeDto(u.Id, u.Name, u.Role.ToString(), u.Status.ToString(), u.Email, u.Phone, u.LineId, u.LineUserId != null,
                 u.VoiceType, u.Goal, u.Grade, u.AvatarUrl, u.Credits, booked, attended, u.PackageSize, unread,
-                u.ClassType.Camel(), trialAvailable, u.EmailVerified, u.EmailUpdates, u.EmailReminders,
+                u.ClassType.Camel(), trialAvailable, u.EmailUpdates, u.EmailReminders,
                 u is { FixedWeekday: { } wd, FixedTime: { } ft, FixedSince: { } since } ? new FixedSlotDto(wd, Map.T(ft), Map.D(since)) : null,
                 u.Praise, u.PraiseAtUtc is { } pa ? DateTime.SpecifyKind(pa, DateTimeKind.Utc) : null));
         });
@@ -108,26 +108,6 @@ public static class PublicAuthEndpoints
             await db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailUpdates, r.EmailUpdates).SetProperty(u => u.EmailReminders, r.EmailReminders), ct);
             return Results.Ok(r);
         }).RequireAuthorization();
-
-        // Resend the verification link to the signed-in user's current email.
-        auth.MapPost("/me/email/verification", async (HttpContext http, AppDbContext db, AccountTokens tokens, CancellationToken ct) =>
-        {
-            var u = await db.Users.FirstAsync(x => x.Id == http.User.UserId(), ct);
-            if (string.IsNullOrWhiteSpace(u.Email)) return Problems.Of(409, "no_email", "請先填寫 Email。");
-            if (u.EmailVerified) return Problems.Of(409, "already_verified", "這個 Email 已經驗證過了。");
-            if (!await tokens.SendVerificationAsync(u, ct)) return Problems.Of(429, "rate_limited", "驗證信剛寄出，請稍候 2 分鐘再試。");
-            await db.SaveChangesAsync(ct);
-            return Results.Accepted();
-        }).RequireAuthorization().RequireRateLimiting("login");
-
-        auth.MapPost("/auth/verify-email", async (TokenRequest r, AppDbContext db, AccountTokens tokens, CancellationToken ct) =>
-        {
-            if (await tokens.ConsumeAsync(r.Token, AuthTokenPurpose.VerifyEmail, ct) is not { } u)
-                return Problems.Of(400, "invalid_token", "驗證連結已失效或已使用過，請重新寄送驗證信。");
-            u.EmailVerified = true;
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(new { email = u.Email });
-        }).RequireRateLimiting("login");
 
         // Always the same answer, whether the email exists or not (no account discovery).
         // A verified contact address on a LINE-only account is not an email/password login.
@@ -210,8 +190,7 @@ public static class PublicAuthEndpoints
             u.PasswordHash = hasher.HashPassword(u, r.Password!);
             db.Users.Add(u);
             await consents.RecordAsync(u.Id, r.Consents!, ct); // one SaveChanges = one transaction: no account without its consent record
-            // ...and its emails: verify the address, "we got your application", and tell Iris
-            await tokens.SendVerificationAsync(u, ct);
+            // ...and its emails: "we got your application", and tell Iris
             await alerts.EmailAsync(u, "registration-pending", new() { ["email"] = email }, $"registered:{u.Id}", delay: false, ct: ct);
             await alerts.EmailTeacherAsync("teacher-new-registration", new()
             {

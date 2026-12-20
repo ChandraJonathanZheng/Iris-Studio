@@ -83,13 +83,13 @@ public class EmailTemplateTests
     }
 
     [Fact]
-    public void Only_verify_and_reset_are_sensitive_and_marketing_is_separate()
+    public void Only_password_reset_is_sensitive_and_marketing_is_separate()
     {
-        Assert.Equal(["password-reset", "verify-email"], EmailTemplates.All.Where(t => t.Sensitive).Select(t => t.Key).Order());
+        Assert.Equal(["password-reset"], EmailTemplates.All.Where(t => t.Sensitive).Select(t => t.Key).Order());
         Assert.Equal(["studio-news"], EmailTemplates.All.Where(t => t.Category == EmailCategory.Marketing).Select(t => t.Key));
         Assert.Equal(EmailTemplates.All.Length, EmailTemplates.All.Select(t => t.Key).Distinct().Count());
         // the request's required set is all present
-        string[] required = ["verify-email", "registration-pending", "account-approved", "password-reset", "payment-reminder", "receipt-uploaded",
+        string[] required = ["registration-pending", "account-approved", "password-reset", "payment-reminder", "receipt-uploaded",
             "payment-confirmed", "receipt-rejected", "booking-confirmed", "class-reminder", "reschedule-received", "reschedule-approved",
             "reschedule-declined", "booking-cancelled", "credits-returned", "credits-low", "consult-received", "consult-scheduled",
             "teacher-new-registration", "teacher-payment-pending", "teacher-reschedule-request", "teacher-new-consult"];

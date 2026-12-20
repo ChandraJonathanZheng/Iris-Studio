@@ -78,7 +78,7 @@ public enum EmailStatus { Queued, Sent, Skipped, Failed }
 /// <summary>
 /// Email outbox + delivery log. Written in the SAME transaction as the business change, so an email exists only
 /// if the change committed. DedupeKey makes each business event email at most once. Data holds the template's
-/// variables; for security emails (verify / reset) it is cleared once the row is final, so no link outlives its use.
+/// variables; for security emails (password reset) it is cleared once the row is final, so no link outlives its use.
 /// </summary>
 public class EmailMessage
 {

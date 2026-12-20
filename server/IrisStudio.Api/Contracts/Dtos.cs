@@ -8,7 +8,7 @@ namespace IrisStudio.Api.Contracts;
 
 public record MeDto(Guid Id, string Name, string Role, string Status, string? Email, string? Phone, string? LineId, bool LineLinked,
     string? VoiceType, string? Goal, string? Grade, string? AvatarUrl, int Credits, int Booked, int Attended, int PackageSize, int UnreadAlerts,
-    string ClassType, bool TrialAvailable, bool EmailVerified, bool EmailUpdates, bool EmailReminders, FixedSlotDto? FixedSlot = null,
+    string ClassType, bool TrialAvailable, bool EmailUpdates, bool EmailReminders, FixedSlotDto? FixedSlot = null,
     string? Praise = null, DateTime? PraiseAt = null);
 /// <summary>固定時間: Weekday 0 = Sunday, like JavaScript.</summary>
 public record FixedSlotDto(int Weekday, string Time, string Since);
@@ -45,7 +45,7 @@ public record ConsultDto(Guid Id, string Name, string ContactType, string Contac
 public record StudioDto(int LessonMinutes, int CancelHours, int MoveHours, PackageOption[] Packages, BankOption Bank, TeacherPublicDto Teacher, int ReportDays, int CancelFee);
 /// <summary>What students may see about Iris. LineId only when she chose to show it.</summary>
 public record TeacherPublicDto(string Name, string? AvatarUrl, string Status, string? StatusLabel, string? StatusMessage, string? LineId);
-public record TeacherProfileDto(string Name, string? Email, bool EmailVerified, bool LineLinked, bool HasPassword, string? LineId, bool LineIdPublic,
+public record TeacherProfileDto(string Name, string? Email, bool LineLinked, bool HasPassword, string? LineId, bool LineIdPublic,
     string? AvatarUrl, string Status, string? StatusLabel, string? StatusMessage);
 public record TeacherProfileRequest(string Name, string? LineId, bool LineIdPublic, string Status, string? StatusLabel, string? StatusMessage);
 public record ChangeEmailRequest(string Email, string Password);

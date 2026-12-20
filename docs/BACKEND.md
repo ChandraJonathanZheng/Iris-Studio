@@ -91,7 +91,7 @@ SMTP uses a fresh authenticated TLS connection per email, a 15-second transport 
 
 ## Email password recovery
 
-The email login form links to `/forgot-password`, preserving the entered address. Returning from recovery opens email login directly. LINE-only users are directed back to LINE sign-in; a verified contact email alone does not enable email/password recovery. Accounts with both an existing email password and a LINE binding can recover their email password.
+The email login form links to `/forgot-password`, preserving the entered address. Returning from recovery opens email login directly. LINE-only users are directed back to LINE sign-in; a contact email alone does not enable email/password recovery. Accounts with both an existing email password and a LINE binding can recover their email password.
 
 `POST /api/auth/forgot-password` accepts `{ email }` and returns the same empty `202 Accepted` for eligible, unknown, declined and LINE-only accounts. Invalid email syntax returns `400`. Eligible accounts get the existing `password-reset` email through the transactional email outbox. LINE-only accounts with an email get a `password-line-login` email instead (no link, just 請用 LINE 登入), at most one per 10 minutes. Requests are limited to three per IP per minute and one issued link per account every two minutes. A newly issued link invalidates older ones.
 

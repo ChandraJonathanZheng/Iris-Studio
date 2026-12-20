@@ -1,4 +1,4 @@
-import { useMe, useResendVerification, useSaveNotificationPrefs } from '../lib/queries';
+import { useMe, useSaveNotificationPrefs } from '../lib/queries';
 import type { NotificationPrefs } from '../lib/types';
 import { ApiError } from '../lib/api';
 import { useToast } from './Toast';
@@ -15,13 +15,12 @@ const TEXT = {
 } as const;
 
 /**
- * Email 通知: verification state + the two optional email groups. Account, security and payment emails
- * (verification, password reset, receipts, payment results) can't be turned off — said plainly below.
+ * Email 通知: the address + the two optional email groups. Account, security and payment emails
+ * (password reset, receipts, payment results) can't be turned off — said plainly below.
  */
 export function EmailSettings() {
   const me = useMe().data;
   const save = useSaveNotificationPrefs();
-  const resend = useResendVerification();
   const toast = useToast();
   if (!me) return null;
   const text = TEXT[me.role];
@@ -39,15 +38,7 @@ export function EmailSettings() {
       <h2 className="h3" id="em-h">Email 通知</h2>
       {me.role === 'Teacher' ? null : me.email ? ( // the teacher sees her address under 登入方式
         <div className="cn-row">
-          <div><p className="t">{me.email}</p>
-            <p className={`cn-state ${me.emailVerified ? 'on' : ''}`}>{me.emailVerified ? '● 已驗證' : '○ 尚未驗證，請點驗證信中的連結'}</p></div>
-          {!me.emailVerified && (
-            <button className="btn secondary sm" disabled={resend.isPending}
-              onClick={() => resend.mutate(undefined, {
-                onSuccess: () => toast({ text: `驗證信已寄到 ${me.email}` }),
-                onError: (e) => toast({ text: e instanceof ApiError ? e.message : '寄送失敗，請稍後再試。', kind: 'error' }),
-              })}>重新寄送</button>
-          )}
+          <div><p className="t">{me.email}</p></div>
         </div>
       ) : <p className="caption">填寫 Email 後，就能收到預約與付款通知。</p>}
       {keys.map((k) => (
@@ -57,7 +48,7 @@ export function EmailSettings() {
             disabled={save.isPending || !me.email} onClick={() => change(k)} />
         </div>
       ))}
-      <p className="caption">帳號與安全相關的 Email（驗證、重設密碼）{me.role === 'Student' ? '，以及收據與付款結果，' : ''}一律會寄送。{me.role === 'Student' ? '行銷訊息請到「同意設定」調整。' : ''}</p>
+      <p className="caption">帳號與安全相關的 Email（重設密碼）{me.role === 'Student' ? '，以及收據與付款結果，' : ''}一律會寄送。{me.role === 'Student' ? '行銷訊息請到「同意設定」調整。' : ''}</p>
     </section>
   );
 }

@@ -108,6 +108,10 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.goto(BASE + '/reset-password?token=nope');
     await p.getByRole('heading', { name: '連結已失效' }).waitFor();
   });
+  await check('old verify link falls back to the landing page', async () => {
+    await p.goto(BASE + '/verify-email?token=x');
+    await p.locator('.lp-bar').getByRole('link', { name: '登入' }).waitFor({ state: 'visible' });
+  });
   await check('login: unauthenticated /app goes to /login', async () => {
     const q = await newPage(); await q.goto(BASE + '/app'); await q.waitForURL('**/login'); await q.context().close();
   });

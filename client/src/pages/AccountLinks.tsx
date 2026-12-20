@@ -1,9 +1,7 @@
-// Pages opened from links in emails: email verification and marketing unsubscribe (password reset lives in Auth.tsx).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+// Pages opened from links in emails: marketing unsubscribe (password reset lives in Auth.tsx).
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { qk } from '../lib/queries';
 import { AuthCard } from './Auth';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : '發生錯誤，請稍後再試。');
@@ -18,28 +16,6 @@ function Card({ title, sub, children }: { title: string; sub: string; children?:
       </div>
       {children && <div className="au-form">{children}</div>}
     </AuthCard>
-  );
-}
-
-/** /verify-email?token=… — confirms automatically on open (one request even under StrictMode). */
-export function VerifyEmail() {
-  const token = useLinkToken();
-  const qc = useQueryClient();
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(token ? null : { ok: false, text: '連結不完整，請從驗證信重新點開。' });
-  const started = useRef(false);
-  useEffect(() => {
-    if (!token || started.current) return;
-    started.current = true;
-    api.post<{ email: string }>('/api/auth/verify-email', { token })
-      .then((r) => { setResult({ ok: true, text: `${r.email} 已完成驗證。` }); qc.invalidateQueries({ queryKey: qk.me }); })
-      .catch((e) => setResult({ ok: false, text: errText(e) }));
-  }, [token, qc]);
-  if (!result) return <Card title="驗證中…" sub="請稍候。" />;
-  return (
-    <Card title={result.ok ? 'Email 驗證完成' : '無法完成驗證'} sub={result.text}>
-      {!result.ok && <p className="caption">登入後可以在「個人資料」重新寄送驗證信。</p>}
-      <Link className="au-btn primary au-glow" to="/login">繼續</Link>
-    </Card>
   );
 }
 

@@ -32,7 +32,6 @@ export interface Me {
   /** Iris confirmed a consultation/interview and the one-time 單堂課 has not been purchased */
   trialAvailable: boolean;
   /** the email above was confirmed through the link we sent */
-  emailVerified: boolean;
   /** email preferences — account, security and payment emails are always sent */
   emailUpdates: boolean;
   emailReminders: boolean;
@@ -274,7 +273,7 @@ export type TeacherStatus = 'normal' | 'vacation' | 'noNewStudents' | 'custom';
 export interface TeacherPublic { name: string; avatarUrl: string | null; status: TeacherStatus; statusLabel: string | null; statusMessage: string | null; lineId: string | null }
 /** 教師個人資料. Public profile (name, avatar, contact LINE ID, status) is separate from the sign-in bindings (email, LINE Login). */
 export interface TeacherProfile {
-  name: string; email: string | null; emailVerified: boolean; lineLinked: boolean; hasPassword: boolean;
+  name: string; email: string | null; lineLinked: boolean; hasPassword: boolean;
   lineId: string | null; lineIdPublic: boolean; avatarUrl: string | null;
   status: TeacherStatus; statusLabel: string | null; statusMessage: string | null;
 }

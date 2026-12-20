@@ -26,11 +26,6 @@ public static class EmailTemplates
     public static readonly EmailTemplate[] All =
     [
         // ---------- 帳號 ----------
-        new("verify-email", "帳號", "請驗證你的 Email", "確認你的 Email", "點一下按鈕，完成 Email 驗證。",
-            ["請點下方按鈕，確認這是你的 Email。之後的預約與付款通知都會寄到這裡。"],
-            [("Email", "{{email}}"), ("連結有效時間", "{{expiresIn}}")],
-            "驗證 Email", "{{verifyUrl}}", "如果你沒有在 IRIS Studio 建立帳號或修改 Email，可以直接忽略這封信。連結只能使用一次。",
-            Sensitive: true),
         new("registration-pending", "帳號", "已收到你的帳號申請", "謝謝你的申請", "Iris 確認後，就能開始預約課程。",
             ["我們已收到你的帳號申請。Iris 確認後會為你開通帳號，完成時會再寄信通知你。"],
             [("姓名", "{{recipientName}}"), ("Email", "{{email}}"), ("狀態", "等待老師確認")],
@@ -156,7 +151,7 @@ public static class EmailTemplates
     {
         ["recipientName"] = t.Audience == EmailAudience.Teacher ? "Iris" : "王小美",
         ["email"] = "student@example.com", ["expiresIn"] = "48 小時",
-        ["verifyUrl"] = "/verify-email?token=preview", ["resetUrl"] = "/reset-password?token=preview",
+        ["resetUrl"] = "/reset-password?token=preview",
         ["message"] = "你的堂數已經用完了。想繼續上課的話，請到「堂數與付款」上傳匯款證明。", ["credits"] = "1",
         ["packageName"] = "4 堂方案", ["amount"] = "NT$3,200", ["uploadedAt"] = "2026年11月8日 14:30", ["creditsAdded"] = "4",
         ["reason"] = "匯款金額和方案不符，請確認後重新上傳。",

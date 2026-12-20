@@ -86,7 +86,7 @@ public sealed class EmailDelivery(AppDbContext db, StudioClock clock, IEmailSend
         m.Status = status;
         m.Outcome = outcome;
         m.NextAttemptUtc = null;
-        // verify / reset links must not outlive their email
+        // reset links must not outlive their email
         if (t is null || t.Sensitive) m.Data = "{}";
     }
 
@@ -184,26 +184,13 @@ public sealed class UnsubscribeLinks(IDataProtectionProvider protection, IOption
 }
 
 /// <summary>
-/// Email verification and password reset links. The raw token lives only in the email; the database keeps its SHA-256.
+/// Password reset links. The raw token lives only in the email; the database keeps its SHA-256.
 /// A new link cancels older ones of the same kind, a link works once, and requests are throttled per account.
 /// </summary>
 public sealed class AccountTokens(AppDbContext db, StudioClock clock, AlertService alerts, Microsoft.Extensions.Options.IOptions<StudioOptions> options)
 {
-    public static readonly TimeSpan VerifyLifetime = TimeSpan.FromHours(48);
     public static readonly TimeSpan ResetLifetime = TimeSpan.FromMinutes(30);
     public static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(2);
-
-    /// <summary>Queues a verification email (caller saves). False when there is nothing to verify or one was just sent.</summary>
-    public async Task<bool> SendVerificationAsync(User u, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(u.Email) || u.EmailVerified || await RecentAsync(u.Id, AuthTokenPurpose.VerifyEmail, ct)) return false;
-        var (token, raw) = await IssueAsync(u, AuthTokenPurpose.VerifyEmail, VerifyLifetime, ct);
-        await alerts.EmailAsync(u, "verify-email", new()
-        {
-            ["email"] = u.Email, ["expiresIn"] = "48 小時", ["verifyUrl"] = $"/verify-email?token={raw}", [EmailGuard.TokenId] = token.Id.ToString(),
-        }, $"verify:{token.Id}", delay: false, ct: ct);
-        return true;
-    }
 
     public async Task<bool> SendResetAsync(User u, CancellationToken ct)
     {

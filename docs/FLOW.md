@@ -322,7 +322,7 @@ All responses JSON; errors are `application/problem+json` with a Chinese `detail
 | GET | `/api/teacher/consults` · POST `/consults/{id}/contacted` | teacher | 諮詢 |
 | GET/PUT | `/api/teacher/profile` | teacher | 教師個人資料 (name, LINE ID + public flag, status, message) |
 | POST/DELETE | `/api/teacher/profile/avatar` | teacher | avatar (JPG/PNG/WEBP by content, ≤ 2 MB) → `/api/public/avatars/{file}` |
-| PUT | `/api/teacher/account/email` | teacher | change login email (current password required, EmailVerified → false) |
+| PUT | `/api/teacher/account/email` | teacher | change login email (current password required) |
 | DELETE | `/api/teacher/account/line` | teacher | unlink LINE Login (only if email + password exist) |
 | GET/POST | `/api/me/consents` | signed in | own consent log / record a change (append-only) |
 | POST | `/api/public/privacy-requests` | anyone (rate-limited) | 個人資料權利申請 |

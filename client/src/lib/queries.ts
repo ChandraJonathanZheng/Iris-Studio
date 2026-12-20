@@ -174,7 +174,6 @@ export function useSaveNotificationPrefs() {
   });
 }
 
-export const useResendVerification = () => useMutation({ mutationFn: () => api.post('/api/me/email/verification') });
 export const useResendConsultConfirmation = () => useMutation({
   mutationFn: (id: string) => api.post(`/api/teacher/consults/${id}/confirmation`),
 });

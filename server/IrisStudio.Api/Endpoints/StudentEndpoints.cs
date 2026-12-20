@@ -155,7 +155,7 @@ public static class StudentEndpoints
             return Results.NoContent();
         });
 
-        s.MapPut("/profile", async (ProfileRequest r, HttpContext http, AppDbContext db, AccountTokens tokens, CancellationToken ct) =>
+        s.MapPut("/profile", async (ProfileRequest r, HttpContext http, AppDbContext db, CancellationToken ct) =>
         {
             // Only safe fields. Credits, status, grade and role can never be set here (mass assignment).
             var u = await db.Users.FirstAsync(x => x.Id == http.User.UserId(), ct);
@@ -166,10 +166,7 @@ public static class StudentEndpoints
                 if (e.Length > 200 || (e.Length > 0 && !Input.IsEmail(e))) return Problems.Of(400, "validation", "請填寫正確的 Email。");
                 if (e.Length == 0 && u.PasswordHash is not null) return Problems.Of(400, "validation", "Email 登入帳號需要保留 Email。");
                 if (e.Length > 0 && await db.Users.AnyAsync(x => x.Email == e && x.Id != u.Id, ct)) return Problems.Of(409, "email_taken", "這個 Email 已經被使用。");
-                var changed = (e.Length == 0 ? null : e) != u.Email;
                 u.Email = e.Length == 0 ? null : e;
-                // a new address must be confirmed again (older verification links stop working: they name the old address)
-                if (changed) { u.EmailVerified = false; await tokens.SendVerificationAsync(u, ct); }
             }
             if (r.Phone?.Trim().Length > 30 || r.LineId?.Trim().Length > 80 || r.VoiceType?.Trim().Length > 80 || r.Goal?.Trim().Length > 300)
                 return Problems.Of(400, "validation", "個人資料超過長度限制。");

@@ -541,7 +541,6 @@ function SignInMethods({ p }: { p: TeacherProfile }) {
         <div className="tp-bind-b">
           <p className="tp-t">Email</p>
           <p className="tp-s">{p.email ?? '尚未設定'}</p>
-          {p.email && <p className={`tp-badge ${p.emailVerified ? 'ok' : 'warn'}`}>{p.emailVerified ? '● 已驗證' : '◆ 待驗證 · 請到信箱點驗證連結'}</p>}
         </div>
         {!editing && <button className="btn secondary sm" onClick={() => { setEditing(true); setEmail(p.email ?? ''); }}>變更</button>}
       </div>

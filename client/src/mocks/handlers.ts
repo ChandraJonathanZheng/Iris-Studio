@@ -60,7 +60,7 @@ function meDto(u: MUser): Me {
     reported: db.reports.filter((x) => x.studentId === u.id && x.status === 'Approved').length,
     unreadAlerts: db.alerts.filter((a) => a.userId === u.id && !a.read && a.sendAfter <= Date.now()).length,
     classType: u.classType ?? 'private', trialAvailable: trialAvailable(u),
-    emailVerified: u.emailVerified ?? false, emailUpdates: u.emailUpdates ?? true, emailReminders: u.emailReminders ?? true,
+    emailUpdates: u.emailUpdates ?? true, emailReminders: u.emailReminders ?? true,
     fixedSlot: u.fixedSlot ?? null,
     praise: u.praise ?? null, praiseAt: u.praiseAt ?? null,
   };
@@ -124,7 +124,7 @@ const PRIV_DAYS: Record<MPrivacyRequest['type'], number> = { access: 15, copy: 1
 const privDto = (p: MPrivacyRequest) => ({ ...p, dueAt: new Date(Date.parse(p.createdAt) + PRIV_DAYS[p.type] * 864e5).toISOString() });
 
 const teacherProfileDto = (u: MUser) => ({
-  name: u.name, email: u.email, emailVerified: !!u.emailVerified, lineLinked: u.lineLinked, hasPassword: !!u.password,
+  name: u.name, email: u.email, lineLinked: u.lineLinked, hasPassword: !!u.password,
   lineId: u.lineId, lineIdPublic: !!u.lineIdPublic, avatarUrl: u.avatarUrl ?? null,
   status: u.teacherStatus ?? 'normal', statusLabel: u.statusLabel ?? null, statusMessage: u.statusMessage ?? null,
 });
@@ -192,7 +192,7 @@ export const handlers = [
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return problem(400, '請填寫正確的 Email。', 'validation');
     if (!r.u.password || b.password !== r.u.password) return problem(403, '密碼不正確。', 'wrong_password');
     if (db.users.some((u) => u.email === email && u.id !== r.u.id)) return problem(409, '這個 Email 已經被其他帳號使用。', 'email_taken');
-    if (r.u.email !== email) { r.u.email = email; r.u.emailVerified = false; }
+    if (r.u.email !== email) r.u.email = email;
     return HttpResponse.json(teacherProfileDto(r.u));
   }),
   http.delete('/api/teacher/account/line', async () => {
@@ -455,7 +455,6 @@ export const handlers = [
     const r = requireUser('Student'); if (r.err) return r.err;
     const b = (await request.json()) as Partial<MUser>;
     // only safe fields: never credits/status/grade (mass assignment)
-    if ('email' in b && (b.email ?? null) !== r.u.email) r.u.emailVerified = false; // a new address must be verified again
     (['name', 'email', 'phone', 'lineId', 'voiceType', 'goal'] as const).forEach((k) => { if (k in b) (r.u as unknown as Record<string, unknown>)[k] = b[k] ?? null; });
     return HttpResponse.json(meDto(r.u));
   }),
@@ -953,13 +952,6 @@ export const handlers = [
     r.u.emailUpdates = b.emailUpdates; r.u.emailReminders = b.emailReminders;
     return HttpResponse.json(b);
   }),
-  http.post('/api/me/email/verification', async () => {
-    await lag();
-    const r = requireUser(); if (r.err) return r.err;
-    if (!r.u.email) return problem(409, '請先填寫 Email。', 'no_email');
-    if (r.u.emailVerified) return problem(409, '這個 Email 已經驗證過了。', 'already_verified');
-    return new HttpResponse(null, { status: 202 });
-  }),
   // The real server answers 202 with no body. The mock adds demoLink so the demo can open "the email's" link.
   http.post('/api/auth/forgot-password', async ({ request }) => {
     await lag();
@@ -977,14 +969,7 @@ export const handlers = [
     const t = resetTokens.get(token);
     return t && t.expiresAt > Date.now() ? new HttpResponse(null, { status: 204 }) : problem(400, '重設連結已失效或已使用過，請重新申請。', 'invalid_token');
   }),
-  // demo links: any token works once the user is signed in (verify) / "demo" resets the signed-in user's password
-  http.post('/api/auth/verify-email', async () => {
-    await lag();
-    const u = sessionUser();
-    if (!u?.email) return problem(400, '驗證連結已失效或已使用過，請重新寄送驗證信。', 'invalid_token');
-    u.emailVerified = true;
-    return HttpResponse.json({ email: u.email });
-  }),
+  // demo links: "demo" resets the signed-in user's password
   http.post('/api/auth/reset-password', async ({ request }) => {
     await lag();
     const b = (await request.json()) as { token: string; password: string };

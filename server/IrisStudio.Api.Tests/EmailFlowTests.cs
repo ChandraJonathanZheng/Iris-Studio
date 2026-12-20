@@ -55,26 +55,36 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
     }
 
     [Fact]
-    public async Task Registration_emails_the_student_and_iris_and_the_verification_link_works_once()
+    public async Task Registration_emails_the_student_and_iris_and_no_verification_email()
     {
         var (id, student) = await app.Student(active: false);
-        var email = await EmailOf(id);
-        Assert.Equal(["registration-pending", "teacher-new-registration", "verify-email"], (await Emails()).Select(m => m.Template).Order());
+        var sent = await Emails();
+        Assert.Equal(["registration-pending", "teacher-new-registration"], sent.Select(m => m.Template).Order());
+        Assert.DoesNotContain(sent, m => m.Template == "verify-email");
         await Dispatch();
-        Assert.Equal(3, app.Email.Sent.Count);
+        Assert.Equal(2, app.Email.Sent.Count);
         Assert.All(await Emails(), m => Assert.Equal(EmailStatus.Sent, m.Status));
         Assert.Equal("teacher@test.local", (await Delivered("teacher-new-registration")).To);
+        Assert.Equal(await EmailOf(id), (await Delivered("registration-pending")).To);
+    }
 
-        var verify = await Delivered("verify-email");
-        Assert.Equal(email, verify.To);
-        Assert.Contains("<html", verify.Html); Assert.Contains("驗證 Email", verify.Text);
-        var token = Regex.Match(verify.Text, @"verify-email\?token=([A-Za-z0-9_-]+)").Groups[1].Value;
-        Assert.Equal("{}", (await Single("verify-email")).Data); // the link is gone from the database once sent
-        Assert.False(await app.Db(db => db.AuthTokens.AnyAsync(t => t.TokenHash == token)));
+    [Fact]
+    public async Task Changing_email_saves_and_queues_no_verification()
+    {
+        var (id, student) = await app.Student();
+        var before = (await Emails()).Count;
+        var res = await student.PutAsJsonAsync("/api/student/profile", new { email = "changed-" + Guid.NewGuid().ToString("N")[..6] + "@test.local" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.DoesNotContain(await Emails(), m => m.Template == "verify-email");
+        Assert.Equal(before, (await Emails()).Count);
+    }
 
-        (await Post(app.Anonymous(), "/api/auth/verify-email", new { token })).EnsureSuccessStatusCode();
-        Assert.True((await student.GetFromJsonAsync<JsonObject>("/api/me"))!["emailVerified"]!.GetValue<bool>());
-        Assert.Equal(HttpStatusCode.BadRequest, (await Post(app.Anonymous(), "/api/auth/verify-email", new { token })).StatusCode);
+    [Fact]
+    public async Task Verification_endpoints_are_gone()
+    {
+        var (_, student) = await app.Student();
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(app.Anonymous(), "/api/auth/verify-email", new { token = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(student, "/api/me/email/verification", new { })).StatusCode);
     }
 
     [Fact]
@@ -89,6 +99,7 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
         await Dispatch();
         var reset = await Delivered("password-reset"); // the second request inside the cool-down sent nothing
         var token = Regex.Match(reset.Text, @"reset-password\?token=([A-Za-z0-9_-]+)").Groups[1].Value;
+        Assert.Equal("{}", (await Single("password-reset")).Data); // the link is gone from the database once sent
 
         Assert.Equal(HttpStatusCode.BadRequest, (await Post(app.Anonymous(), "/api/auth/reset-password", new { token, password = "short" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Post(app.Anonymous(), "/api/auth/reset-password", new { token, password = "New-password-123" })).StatusCode);
@@ -224,13 +235,12 @@ public class EmailFlowTests(EmailFactory app) : IClassFixture<EmailFactory>, IAs
         await app.Student();
         app.Email.Fail = true;
         await Dispatch();
-        var first = await Single("verify-email");
+        var first = await Single("registration-pending");
         Assert.Equal((EmailStatus.Queued, 1, "HttpRequestException"), (first.Status, first.Attempts, first.Outcome));
         Assert.True(first.NextAttemptUtc > app.Clock.GetUtcNow().UtcDateTime);
         for (var i = 1; i < EmailDelivery.MaxAttempts; i++) { app.Clock.Advance(TimeSpan.FromHours(2)); await Dispatch(); }
-        var last = await Single("verify-email");
+        var last = await Single("registration-pending");
         Assert.Equal((EmailStatus.Failed, EmailDelivery.MaxAttempts), (last.Status, last.Attempts));
-        Assert.Equal("{}", last.Data);
         Assert.DoesNotContain("@", last.Outcome);
     }
 
