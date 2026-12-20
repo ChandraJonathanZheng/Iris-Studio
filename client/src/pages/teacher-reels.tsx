@@ -52,7 +52,7 @@ export function ReelsPage() {
 /** Reorder by pointer (mouse + touch, on the handle only) or keyboard (↑ ↓ on the focused handle). */
 function ReelList({ reels }: { reels: Reel[] }) {
   const reorder = useReorderReels();
-  const { remove, undo } = useDeleteReel();
+  const { remove } = useDeleteReel();
   const toast = useToast();
   const [draft, setDraft] = useState<string[] | null>(null); // order while dragging (not saved yet)
   const [drag, setDrag] = useState<{ id: string; dy: number } | null>(null);
@@ -115,10 +115,7 @@ function ReelList({ reels }: { reels: Reel[] }) {
 
   const onDelete = (r: Reel) => {
     remove.mutate(r.id, {
-      onSuccess: () => toast({
-        text: `已刪除 ${label(r)}`,
-        undo: async () => { await undo.mutateAsync(r.id); toast({ text: '已復原' }); },
-      }),
+      onSuccess: () => toast({ text: `已刪除 ${label(r)}` }),
       onError: (e) => toast({ text: errText(e), kind: 'error' }),
     });
   };

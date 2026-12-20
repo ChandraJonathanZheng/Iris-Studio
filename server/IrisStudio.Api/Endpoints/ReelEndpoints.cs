@@ -15,7 +15,7 @@ namespace IrisStudio.Api.Endpoints;
 /// - at most <see cref="MaxReels"/> visible reels
 /// - link must be an Instagram Reel / post link; it is stored in one clean form
 /// - thumbnail: real JPG / PNG / WEBP (checked by its bytes), 5 MB max
-/// - delete is a soft delete (復原 = restore), order is saved as a whole list
+/// - delete is a soft delete (no way back from the app), order is saved as a whole list
 /// </summary>
 public static partial class ReelEndpoints
 {
@@ -149,22 +149,6 @@ public static partial class ReelEndpoints
             reel.DeletedAtUtc ??= clock.UtcNow;
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
-        });
-
-        // 復原 after delete. It goes back to its old place in the order (its SortOrder was never changed).
-        t.MapPost("/{id:guid}/restore", async (Guid id, AppDbContext db, CancellationToken ct) =>
-        {
-            await using var tx = await StudioTransaction.BeginAsync(db, ct);
-            var reel = await db.InstagramReels.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id, ct);
-            if (reel is null) return NotFound();
-            if (reel.DeletedAtUtc is null) return Results.Ok(Dto(reel)); // already visible
-            // Iris may have added another reel (or the same link again) after deleting this one.
-            if (await db.InstagramReels.CountAsync(ct) >= MaxReels) return LimitReached();
-            if (await db.InstagramReels.AnyAsync(r => r.Shortcode == reel.Shortcode, ct)) return Duplicate();
-            reel.DeletedAtUtc = null;
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return Results.Ok(Dto(reel));
         });
 
         // Reorder: the client sends EVERY visible id in the new order. If the list changed meanwhile

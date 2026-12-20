@@ -1026,18 +1026,6 @@ export const handlers = [
     reel.deletedAt ??= Date.now();
     return new HttpResponse(null, { status: 204 });
   }),
-  http.post('/api/teacher/reels/:id/restore', async ({ params }) => {
-    await lag();
-    const r = requireUser('Teacher'); if (r.err) return r.err;
-    const reel = db.reels.find((x) => x.id === params.id);
-    if (!reel) return problem(404, '找不到這支 Reels，可能已被刪除。', 'not_found');
-    if (reel.deletedAt) {
-      if (activeReels().length >= MAX_REELS) return problem(409, '最多只能放 8 支 Reels，請先刪除一支。', 'limit');
-      if (activeReels().some((x) => x.shortcode === reel.shortcode)) return problem(409, '這支 Reels 已經在列表裡了。', 'duplicate');
-      reel.deletedAt = undefined;
-    }
-    return HttpResponse.json(reelDto(reel));
-  }),
 ];
 
 const activeReels = () => db.reels.filter((x) => !x.deletedAt).sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt);

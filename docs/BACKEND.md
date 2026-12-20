@@ -151,6 +151,5 @@ For the frontend build, run `npm run build` in `client/`. This runs the TypeScri
 | GET | `/api/teacher/reels` | — | `ReelDto[]` in order |
 | POST | `/api/teacher/reels` | multipart `url`, `thumbnail` | 201 `ReelDto` · 400 `bad_link`/`bad_image`/`too_large` · 409 `limit` (8) / `duplicate` |
 | PUT | `/api/teacher/reels/{id}` | multipart `url`, `thumbnail?` | 200 · no thumbnail = keep the current one; old file deleted after the DB saves |
-| DELETE | `/api/teacher/reels/{id}` | — | 204, soft delete (repeat = still 204) |
-| POST | `/api/teacher/reels/{id}/restore` | — | 200 (the 復原 in the toast) · 409 if the list is full or the link was added again |
+| DELETE | `/api/teacher/reels/{id}` | — | 204, soft delete (repeat = still 204); no restore endpoint, nothing in the app brings it back |
 | PUT | `/api/teacher/reels/order` | `{ ids: [...] }` — **all** visible ids | 200 new list · 409 `order_stale` if the set doesn't match |

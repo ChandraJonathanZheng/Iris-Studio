@@ -103,7 +103,7 @@ node e2e/smoke.mjs                # 22 checks: idempotency, undo, rollback, back
 | Student status checked from the DB on every call | Approval works instantly without logging in again. |
 | `StudioClock` (Asia/Taipei) | Lessons are studio wall-clock times even if the server runs in UTC. |
 | Receipts served only via `/api/receipts/{id}` | Transfer screenshots contain bank details: only the uploader and Iris. File type checked by bytes. |
-| 精彩片段 Reels: max 8, soft delete, whole-list reorder (`/teacher/reels`, `ReelEndpoints.cs`) | Soft delete makes 復原 a simple restore; a global query filter means no query forgets to hide deleted rows; reorder sends every id so a stale list gets 409 instead of a half-saved order. **Needs migration `InstagramReels`** (both providers, see `docs/BACKEND.md`). |
+| 精彩片段 Reels: max 8, soft delete, whole-list reorder (`/teacher/reels`, `ReelEndpoints.cs`) | Delete is a soft delete (no 復原 in the app); a global query filter means no query forgets to hide deleted rows; reorder sends every id so a stale list gets 409 instead of a half-saved order. **Needs migration `InstagramReels`** (both providers, see `docs/BACKEND.md`). |
 
 ## Before going live
 - [ ] Real content on the landing page (photos, bio, **real, consented** testimonials), real bank details and prices

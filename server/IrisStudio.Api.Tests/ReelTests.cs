@@ -77,7 +77,7 @@ public class ReelTests(StudioFactory app) : IClassFixture<StudioFactory>, IAsync
     }
 
     [Fact]
-    public async Task Delete_is_soft_restore_puts_it_back_in_place_and_public_list_follows()
+    public async Task Delete_is_soft_and_hides_it_from_admin_and_public_lists()
     {
         using var teacher = await app.Login(); using var anonymous = app.Anonymous();
         var a = (await Json(await Add(teacher, "AAAAA1")))["id"]!.GetValue<Guid>();
@@ -90,9 +90,10 @@ public class ReelTests(StudioFactory app) : IClassFixture<StudioFactory>, IAsync
         var row = await app.Db(db => db.InstagramReels.IgnoreQueryFilters().SingleAsync(r => r.Id == b));
         Assert.NotNull(row.DeletedAtUtc); // still in the database
 
-        (await teacher.PostAsync($"/api/teacher/reels/{b}/restore", null)).EnsureSuccessStatusCode();
+        // there is no way back any more
+        Assert.Equal(HttpStatusCode.NotFound, (await teacher.PostAsync($"/api/teacher/reels/{b}/restore", null)).StatusCode);
         var ids = (await List(anonymous, "/api/public/reels")).Select(x => x!["id"]!.GetValue<Guid>()).ToArray();
-        Assert.Equal(new[] { a, b, c }, ids);
+        Assert.Equal(new[] { a, c }, ids);
     }
 
     [Fact]

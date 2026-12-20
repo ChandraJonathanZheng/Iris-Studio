@@ -324,7 +324,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.getByRole('switch', { name: '星期一' }).click();
     await toastUndo(p).waitFor();
   });
-  await check('精彩片段: bad link is caught, ↑↓ reorders, delete offers 復原', async () => {
+  await check('精彩片段: bad link is caught, ↑↓ reorders, delete removes the row', async () => {
     await p.goto(BASE + '/teacher/reels');
     await p.locator('.rla-row').first().waitFor();
     assert((await p.locator('.rla-row').count()) === 3, 'demo reels');
@@ -338,7 +338,11 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.locator('.rla-handle').first().focus(); await p.keyboard.press('ArrowDown');
     await p.waitForFunction((t) => document.querySelectorAll('.rla-t')[1]?.textContent === t, first);
     await p.locator('.rla-ib.danger').first().click();
-    await toastUndo(p).waitFor();
+    const toast = p.locator('.toast').filter({ hasText: /已刪除/ });
+    await toast.waitFor();
+    assert(await toast.getByRole('button', { name: '復原' }).count() === 0, 'no 復原 on a deleted Reel');
+    await p.waitForFunction(() => document.querySelectorAll('.rla-row').length === 2);
+    assert((await p.locator('.rla-row').count()) === 2, 'row removed');
   });
   await check('teacher pages: axe is clean', async () => {
     for (const path of ['/teacher', '/teacher/calendar', '/teacher/students', '/teacher/requests', '/teacher/requests?tab=reports', '/teacher/payments', '/teacher/consults', '/teacher/availability', '/teacher/reels', '/teacher/more']) {

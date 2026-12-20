@@ -559,10 +559,9 @@ export function useSaveReel() {
   });
 }
 
-/** Optimistic: the row disappears at once; on error it comes back. Undo = POST …/restore (server keeps the row: soft delete). */
+/** Optimistic: the row disappears at once; on error it comes back. No undo: the server keeps the row (soft delete) but nothing brings it back. */
 export function useDeleteReel() {
   const qc = useQueryClient();
-  const settle = () => { qc.invalidateQueries({ queryKey: reelsKey }); qc.invalidateQueries({ queryKey: ['public-reels'] }); };
   const remove = useMutation({
     mutationFn: (id: string) => api.del(`/api/teacher/reels/${id}`),
     onMutate: async (id) => {
@@ -571,10 +570,9 @@ export function useDeleteReel() {
       return { snap };
     },
     onError: (_e, _id, ctx) => restore(qc, ctx?.snap),
-    onSettled: settle,
+    onSettled: () => { qc.invalidateQueries({ queryKey: reelsKey }); qc.invalidateQueries({ queryKey: ['public-reels'] }); },
   });
-  const undo = useMutation({ mutationFn: (id: string) => api.post<Reel>(`/api/teacher/reels/${id}/restore`), onSettled: settle });
-  return { remove, undo };
+  return { remove };
 }
 
 /** Optimistic: the new order shows at once; if the server says the list changed (409) we roll back and reload. */

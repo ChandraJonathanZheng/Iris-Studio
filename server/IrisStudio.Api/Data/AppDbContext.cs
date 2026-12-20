@@ -98,7 +98,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.ThumbnailFile).HasMaxLength(60);
             e.Property(x => x.ThumbnailType).HasMaxLength(20);
             // Soft delete: every normal query skips deleted reels automatically, so no endpoint can "forget" the filter.
-            // Restore uses IgnoreQueryFilters() on purpose.
+            // Delete uses IgnoreQueryFilters() on purpose, so deleting twice still answers 204.
             e.HasQueryFilter(x => x.DeletedAtUtc == null);
             // The same Reel can't be listed twice. Deleted rows don't count, so a deleted Reel can be added again.
             e.HasIndex(x => x.Shortcode).IsUnique()
