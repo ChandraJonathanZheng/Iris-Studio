@@ -16,14 +16,14 @@ export interface LegalSection { id: string; h: string; body: Block[]; review?: s
 export interface LegalDoc { slug: string; title: string; version: string; updated: string; intro: string; sections: LegalSection[] }
 
 /** version of the texts a person agrees to at sign-up / in 同意設定 (stored with every consent record) */
-export const CONSENT_VERSION = '2026-11-08.v0.1-draft';
+export const CONSENT_VERSION = '2026-12-20.v0.2-draft';
 
 const OPERATOR = '【待填：經營者名稱（個人或公司／行號）】';
 const CONTACT = '【待填：個人資料保護聯絡信箱】';
 
 export const LEGAL_DOCS: LegalDoc[] = [
   {
-    slug: 'terms', title: '服務條款', version: '0.1（草案）', updated: '2026-11-08',
+    slug: 'terms', title: '服務條款', version: '0.2（草案）', updated: '2026-12-20',
     intro: '使用 IRIS 聲樂工作室（以下稱「IRIS」）的網站與預約系統前，請先閱讀本條款。建立帳號即表示你已閱讀並同意本條款。',
     sections: [
       { id: 'who', h: '一、服務提供者', body: [
@@ -32,7 +32,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
       ] },
       { id: 'service', h: '二、服務內容', body: [
         'IRIS 提供聲樂課程，以及線上預約、改時間、取消、堂數查詢與上傳匯款證明等功能。',
-        '課程形式（一對一、團體課、單堂課）、每堂時長與上課地點，以預約當時系統顯示的內容為準。',
+        '課程形式（一對一、團體課）、每堂時長與上課地點，以預約當時系統顯示的內容為準。',
       ], review: ['IRIS 是否須依《補習及進修教育法》立案為短期補習班？若是，應改用教育部「短期補習班補習服務契約書範本」並遵守其應記載及不得記載事項。'] },
       { id: 'account', h: '三、帳號', body: [
         '你可以用 LINE 或 Email 建立帳號；新帳號需經老師確認後才能預約。',
@@ -162,7 +162,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
     ],
   },
   {
-    slug: 'payment', title: '付款與退款政策', version: '0.1（草案）', updated: '2026-11-08',
+    slug: 'payment', title: '付款與退款政策', version: '0.2（草案）', updated: '2026-12-20',
     intro: '目前付款方式為銀行轉帳，再於系統上傳匯款證明。',
     sections: [
       { id: 'pay', h: '一、付款', body: [
