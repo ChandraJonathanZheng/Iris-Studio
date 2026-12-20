@@ -18,6 +18,7 @@
 - **Theme** (`client/src/styles/theme.css`), exact values:
   - **Colours:** `--color-*: initial`, then:
     - `forest #24452F`, `gold #E9B44C`, `cream #FBF6EA`, `danger #B64E4E`, `line-green #06C755`
+    - `seal #B8462B`: 朱紅 stamp ink, only for the 我的額度 stamps and underline (P3)
     - derived with `color-mix(in srgb, …)` against cream: `muted` = forest 76%, `line` = forest 16%, `control` = forest 55%, `tint` = forest 8%, `wash` = forest 6%, `gold-soft` = gold 24%, `danger-soft` = danger 10%
     - `paper` = cream 40% + white. The one card surface; it replaces the stray `#fffdf8` (*plan call*).
   - **Text:** `over` 12px/16px tracking .16em, `caption` 13/20, `sm` 14/22, `base` 16/1.85, `lg` 18/28, `h2` 24/32 (20/28 below 900px), `h1` 32/40 (28/36 below 900px), `count` 48/1 (*plan call*). `h1` and `h2` read CSS vars set per breakpoint in `base.css` (`@theme inline`).
@@ -27,7 +28,9 @@
     - `raised` = `0 1px 2px rgb(36 69 47/.04), 0 8px 24px -8px rgb(36 69 47/.08)`
     - `nav` = `0 0 0 1px var(--color-line), 0 10px 30px -12px rgb(36 69 47/.28)`
   - **Breakpoints:** `--breakpoint-*: initial`, then `sm 420px`, `nav 900px`, `wide 1200px`.
-  - **Font:** `--font-*: initial`, then `--font-sans: "DM Sans", "Noto Sans TC", sans-serif`.
+  - **Font:** `--font-*: initial`, then:
+    - `--font-sans: "DM Sans", "Noto Sans TC", sans-serif`
+    - `--font-serif: "Noto Serif TC", serif`, for every H1/H2 app-wide, weight 700 (user decision 2026-12-20). H3 and below stay sans.
   - **Easing:** `--ease-button: cubic-bezier(.2,0,.2,1)`, `--ease-spring: cubic-bezier(.34,1.56,.64,1)`.
 - **Durations** are literal utilities: `duration-160` (buttons), `duration-260` (tabs), `720` ms (nav, JS).
 - **Motions** follow `docs/ButtonAndMotionDesignSystem.md` §4–§6 exactly (values in Task 5). Only transform, opacity, clip-path, SVG stroke and scoped colours animate. No `transition-all`.
@@ -248,7 +251,8 @@
 ### Task 6: Form and display primitives (P1)
 
 **Files:**
-- Create `client/src/components/ui/field.tsx`, `tag.tsx`, `notice.tsx`, `card.tsx`, `skeleton.tsx`
+- Create `client/src/components/ui/field.tsx`, `tag.tsx`, `notice.tsx`, `card.tsx`, `skeleton.tsx`, `heading.tsx`
+- Modify `client/index.html`: add `Noto+Serif+TC:wght@700` to the existing Google Fonts `<link>` (one request; the CSP already allows fonts.googleapis.com and fonts.gstatic.com)
 - Modify `client/src/components/ui.tsx`: re-export `Tag`, `Tone`, `Sk`, `PageSkeleton` and `ListSkeleton` from the new files, so call sites don't change
 - Modify `UiGallery.tsx` and `smoke.mjs`
 - Delete the legacy `.tag`, `.sk`, `.skel` and `.card-sk` rules
@@ -263,8 +267,10 @@
   - `Notice({ tone: 'info'|'warn'|'error', children, action? })`: info has no icon (spec 6.2), and error has `role="alert"`.
   - `Card({ as?, tight?, className, children })` = `rounded-card bg-paper ring-1 ring-line shadow-soft p-5 nav:p-6`; `tight` means `p-0`.
   - `Sk`, `PageSkeleton`, `ListSkeleton`: the same props as today.
+  - `H1({ children, className, id })` = `<h1 class="font-serif font-bold text-h1 text-forest">` and `H2(...)` = `<h2 class="font-serif font-bold text-h2 text-forest">`. Every new page and section heading uses these. The explicit `font-serif` utility beats the legacy `h1, h2 { font-family }` element rule.
 
 - [ ] **Step 1: Write the failing smoke check** `ui gallery: fields and tags`:
+  - The gallery's `H1` computed `font-family` starts with `"Noto Serif TC"`, and `document.fonts.check('700 32px "Noto Serif TC"')` is true after `document.fonts.ready`.
   - axe is clean.
   - Clicking the Switch flips `aria-checked`, and Space flips it back.
   - The errored `Input` has `aria-invalid="true"`, and its `aria-describedby` contains the error `<p>`'s id.
@@ -304,7 +310,7 @@
 - Modify `client/e2e/smoke.mjs`
 
 **Interfaces:**
-- Consumes: `Button`, `Field`/`Input`/`Checkbox`, `Notice`, `Card` (Tasks 5 and 6).
+- Consumes: `Button`, `Field`/`Input`/`Checkbox`, `Notice`, `Card`, `H1` (Tasks 5 and 6). Auth titles such as 歡迎回來 become serif `H1`.
 - **Keeps:** element ids used by smoke (`#rp1`, `#rp2`, `#rw`, `#cc`, `#pw-rules`), the login botanical artwork (`assets/login-botanical-reference.png`), the LINE button in `bg-line-green`, and all copy.
 - **Changes:** `#pw-rules li.ok` becomes `#pw-rules li[data-state=ok]`. The mock-only 示範帳號 box loses its dashed border (spec 5.5 #9) and becomes `bg-wash rounded-card`. The form max-width stays 440px.
 
@@ -361,7 +367,7 @@
 
 **Interfaces:**
 - Produces:
-  - `PageHead({ title, over?, under?, back?: { label: string; to: string }, right? })`. `back` renders a `‹ {label}` text link (Button `link` variant) above the title, top-left (spec 5.5 #6).
+  - `PageHead({ title, over?, under?, back?: { label: string; to: string }, right? })`. The title is rendered with `H1` (serif). `back` renders a `‹ {label}` text link (Button `link` variant) above the title, top-left (spec 5.5 #6).
   - The shell keeps its behaviour: nav items, badges, prefetch on hover/touch, the elastic MovingPill (`bg-gold`), and the ⌘K hint.
 - **Layout:**
   - The sidebar shows from `nav:` (900px).

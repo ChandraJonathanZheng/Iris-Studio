@@ -45,6 +45,8 @@ The user is explicitly "anti AI-slop": the result must not look like a template 
   - Destructive actions keep the 30 s **Undo** toast; no confirmation dialogs are added.
   - **婉拒 is red/destructive.** The current build shows it as a forest outline, which is a regression from the demo; restore red.
   - LINE login keeps LINE green `#06C755`.
+  - **朱紅 seal ink `#B8462B`** is allowed for stamp marks only: the 集滿 seal, the 已約 stamp and the hand-drawn headline underline on the 我的額度 card. It is never used on buttons, body text or errors. It is 4.93:1 on cream (user, 2026-12-20).
+  - **Page headings (H1/H2) are serif** across the whole app: Noto Serif TC 700, Latin included. H3 and below stay DM Sans + Noto Sans TC (user, 2026-12-20). This replaces Taman Pagi §2's 900-weight sans headings.
 - **Stack:** React 19, Vite 6, TypeScript 5.6, react-router 7, TanStack Query. vaul and cmdk are already used.
 - **Builds that must keep working:**
   - `build` (outputs to the .NET `wwwroot`)
@@ -86,6 +88,7 @@ The user is explicitly "anti AI-slop": the result must not look like a template 
   - `cream` `#FBF6EA`
   - `danger` `#B64E4E`
   - `line-green` `#06C755` (LINE button only)
+  - `seal` `#B8462B` (stamp marks on the 我的額度 card only; see section 3)
 - Derived shades come from opacity modifiers on these colours (`bg-forest/8`, `border-forest/16`, `text-forest/76`; Tailwind v4 compiles these to `color-mix`). They replace today's derived variables: `--muted` = `forest/76`, `--line` = `forest/16`, `--control-border` = `forest/55`, tints = `forest/6–10`, gold soft = `gold/24`, danger soft = `danger/10`.
 - Semantic aliases (`muted`, `line`, `control`) can be defined as theme colours where that reads better.
 - A stray `#55665a`, `#2F6FE4` or `bg-gray-500` cannot be written any more.
@@ -176,7 +179,7 @@ Written once and used everywhere. Variants use `cva`. Names are the builder's ch
 8. **Width on desktop:** a page has one content width. Every block on the page uses it: dashboards up to 960 px, forms and reading up to 720 px. No mix of full-width and narrow blocks on one page. The two homes depend on Tier 2 #5:
    - If #5 is approved, they use up to 1200 px in two columns.
    - If it is declined, they stay one column and every block takes the width of today's cards.
-9. **Dashed borders** only for drop zones and the disabled state (Taman Pagi §7). Never two dashed elements stacked.
+9. **Dashed borders** only for drop zones and the disabled state (Taman Pagi §7). Never two dashed elements stacked. **Exception:** inside the 我的額度 stamp card (6.4), empty slots, the 已約 stamp and the card's divider are dashed, as in the user's design.
 10. **Legend chips** must not look tappable.
 
 ### 5.6 Out of scope for UX fixes
@@ -256,6 +259,41 @@ These differ from the 7 Dec demo. **The user approved all five on 2026-12-20.**
 4. **Teacher 行事曆 marks every future open day with a 可預約 dot**, so the dots carry little information. Proposal: show dots only for lessons and pending changes.
 5. **Desktop two-column homes (≥1200 px).** Student: 待你處理 + 下一堂 beside the quota. Teacher: 今日待辦 beside 今天的課. This uses space that is empty today.
 
+### 6.4 我的額度 becomes a stamp card (user's design, 2026-12-20)
+
+The user supplied two mockups ("狀態 1：堂數用完" and "狀態 2：還有 3 堂"). The card replaces today's quota squares and legend chips on student home and 堂數與付款. It is built in P3.
+
+**In progress**
+- Overline 我的額度, plus the pack size on the right: `8 堂方案 · 第 N 張`, where N = the count of confirmed payments.
+- Serif headline `{name}，還有 {credits} 堂課等著你`, with a seal underline under `{credits} 堂課`.
+- One line under it: `這張課卡已經蓋了 {used} 個章，再 {credits} 次就集滿了。`
+- Stamp grid, five per row:
+  - attended = forest ink stamp (slightly rotated, uneven edge, leaf mark) with the date below
+  - booked = dashed seal ring with `已約` + date, labelled 已預約
+  - free = dashed `line` ring with the slot number, labelled 可預約
+- A plain-text legend on one line (not pills): `● 已上課 7  ◌ 已預約 1  ◌ 可預約 2`.
+- 下一堂 strip: date, time and lesson type.
+- Iris's note: the existing 給學生的鼓勵 text, with Iris's initial and the date of the last lesson.
+- Primary `預約下一堂 →`, then `歷程記錄` (link) and `加入以來累積 {attended} 堂` on one baseline.
+
+**Full (credits = 0, nothing booked)**
+- Headline `{name}，這張課卡集滿了` with the underline under `集滿了`.
+- Line: `{size} 堂課都上完了，謝謝你這一季認真的練習。`
+- The grid is all stamped, with a rotated seal stamp `集滿 · {size} / {size}` over it.
+- A big serif `{attended}` with `堂課，加入 Iris 以來累積完成`.
+- Iris's note.
+- `想繼續練習嗎？三步就能續卡`: 1 選方案 · 2 匯款 · 3 上傳證明.
+- Primary `購買新方案 →` at full width, then `歷程記錄`.
+- No disabled buttons and no zero-value pills.
+
+**Adapted to the real app (calls made here)**
+- The copy is about vocal lessons with Iris as the only teacher. The mockups' yoga copy and teacher names are placeholders.
+- The grid size follows the current logic (`max(packageSize, attended-in-pack + booked + credits)`): 4 or 8 slots, growing when leftover credits stack on a new pack.
+- No expiry line: `lib/legal.ts` says 堂數沒有使用期限.
+- No handwriting font, because CJK handwriting faces lack Traditional glyphs. No emoji.
+- `THANK YOU` on the seal becomes `謝謝你`.
+- `有問題？問問櫃台` becomes `有問題？傳 LINE 給 Iris`, linking to the studio LINE (there is no front desk).
+
 ## 7. Phases
 
 One commit per phase (P4 has one per sub-phase) on `feat/tailwind-ui`. Each phase:
@@ -275,13 +313,13 @@ One commit per phase (P4 has one per sub-phase) on `feat/tailwind-ui`. Each phas
 | **P0 Foundation** | Dependencies, `app.css`, theme, legacy layer, preflight regressions fixed, `cn`, shadcn config, visual-baseline script. No visible change. |
 | **P1 Primitives + Auth** | Component layer (5.4) and formatters. Auth migrated: Login, Register (deletes `Register.css`), Forgot, Reset, Pending, AccountLinks. |
 | **P2 Shell + overlays** | Sidebar, bottom nav + 更多 menu, ⌘K, Toast, RouteSheet, Dialog primitive, PageHead/back, page blur swap. Shared by both apps, so it goes before them. |
-| **P3 Student** | Home, book + confirm, move, cancel, calendar, quota, alerts, profile, 固定時間. |
+| **P3 Student** | Home, book + confirm, move, cancel, calendar, quota (the 6.4 stamp card), alerts, profile, 固定時間. |
 | **P4a Teacher home + 行事曆** | |
 | **P4b Students** | List, detail, and its sheets (remind, adjust, edit, payments, book, propose). |
 | **P4c 收件匣** | 申請, 付款, 諮詢, and their sheets and dialogs. |
 | **P4d Rest of teacher** | 更多, availability, reels, profile, privacy requests, packages. |
 | **P5 Public** | Landing, consult, legal. |
-| **P6 Cleanup** | Delete `styles.css`, `taman-pagi.css` and the legacy layer. Correct `ButtonAndMotionDesignSystem.md` (NT$, implementation map to the new components) and the README styling notes. Rebuild the proto demo in `docs/demo`. |
+| **P6 Cleanup** | Delete `styles.css`, `taman-pagi.css` and the legacy layer. Correct `ButtonAndMotionDesignSystem.md` (NT$, the 朱紅 seal exception in §1, serif H1/H2 in §2, implementation map to the new components) and the README styling notes. Rebuild the proto demo in `docs/demo`. |
 
 ### Phase R: removals
 
@@ -323,6 +361,10 @@ Each removal is one commit covering the client, the msw mock handlers, the serve
 - Approach A.
 - All five Tier 2 changes approved.
 - Remove the 11 Dec features first (phase R).
+- The 我的額度 stamp card design (6.4).
+- 朱紅 for stamps only.
+- Serif page headings app-wide.
+- Subagent-driven execution.
 
 **Calls made in this doc:**
 - Tailwind v4.
