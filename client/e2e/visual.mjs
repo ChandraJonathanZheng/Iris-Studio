@@ -63,7 +63,7 @@ async function settle(page, label) {
 
 async function shoot(page, name, w, file) {
   if (MASK_SHELL) {
-    await page.addStyleTag({ content: '[data-shell],.side,.bnav{visibility:hidden!important}' });
+    await page.addStyleTag({ content: '[data-shell]{visibility:hidden!important}' });
   }
   await page.screenshot({ path: file, fullPage: true, animations: 'disabled', caret: 'hide' });
 }

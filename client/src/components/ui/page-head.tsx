@@ -1,0 +1,32 @@
+// Every app page's heading block: optional ‹ parent link above, serif H1, over/under lines, actions at the right.
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Button } from './button';
+import { H1 } from './heading';
+
+export interface PageHeadProps {
+  title: string;
+  over?: ReactNode;
+  under?: ReactNode;
+  /** the parent screen; a real link (not history back) so it also works after a deep link */
+  back?: { label: string; to: string };
+  right?: ReactNode;
+}
+
+export function PageHead({ title, over, under, back, right }: PageHeadProps) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 grow flex-col gap-1">
+        {back && (
+          <Button asChild variant="link" size="sm" className="self-start text-sm">
+            <Link to={back.to} viewTransition><span aria-hidden="true">‹</span>{back.label}</Link>
+          </Button>
+        )}
+        {over && <p className="m-0 text-over font-semibold text-muted">{over}</p>}
+        <H1 className="m-0">{title}</H1>
+        {under && <p className="m-0 mt-0.5 text-sm text-muted tabular-nums">{under}</p>}
+      </div>
+      {right}
+    </div>
+  );
+}

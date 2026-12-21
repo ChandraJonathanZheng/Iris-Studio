@@ -65,3 +65,16 @@
     [data-vaul-drawer][data-state=closed] { animation-name: ov-out !important; animation-duration: 120ms !important; }
   }
 }
+
+/* Page swap: only the content region blurs and fades; the shell layers (named side / bottom) are live and stay sharp.
+   React Router's `viewTransition` drives it, so routing and data are never delayed by the animation.
+   Reduced motion needs no rule here: the base layer's kill switch makes the swap instant, with no blur. */
+@keyframes pg-out { to { opacity: 0; filter: blur(6px); } }
+@keyframes pg-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+
+@layer components {
+  ::view-transition-old(side), ::view-transition-old(bottom) { display: none; }
+  ::view-transition-new(side), ::view-transition-new(bottom), ::view-transition-group(side), ::view-transition-group(bottom) { animation: none; }
+  ::view-transition-old(root) { animation: pg-out 200ms var(--ease-button) both; }
+  ::view-transition-new(root) { animation: pg-in 400ms var(--ease-button) 60ms both; }
+}

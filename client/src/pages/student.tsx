@@ -436,7 +436,7 @@ export function Book() {
 
   return (
     <>
-      <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} back />
+      <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} back={{ label: '首頁', to: '/app' }} />
       {me.credits <= 0 && (
         <div className="sh-todo-card buy bk-empty" role="alert">
           <span className="sh-todo-ic" aria-hidden="true"><Icon name="receipt" size={22} /></span>
@@ -560,7 +560,7 @@ export function Move() {
   if (!canMove) {
     return (
       <>
-        <PageHead title="申請改時間" back />
+        <PageHead title="申請改時間" back={{ label: '首頁', to: '/app' }} />
         <div className="notice" role="alert">
           <Icon name="info" />
           <span>上課前 {hours} 小時內不能改時間。如果無法上課，請<Link to={`/app/lessons/${l.id}/cancel`}>取消預約</Link>。</span>
@@ -577,7 +577,7 @@ export function Move() {
   };
   return (
     <>
-      <PageHead title="申請改時間" back />
+      <PageHead title="申請改時間" back={{ label: '首頁', to: '/app' }} />
       <div className="inner">
         <p className="overline" style={{ marginBottom: 8 }}>目前時段</p>
         <div className="row">
@@ -802,7 +802,7 @@ export function QuotaPage() {
 
   return (
     <>
-      <PageHead title="堂數與付款" back />
+      <PageHead title="堂數與付款" back={{ label: '首頁', to: '/app' }} />
       <div className="stack g4 qp">
         <QuotaCard me={me} />
         <form className="card" id="pay" tabIndex={-1} onSubmit={submit}>

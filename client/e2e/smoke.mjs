@@ -201,7 +201,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.waitForURL('**/app/calendar');
     await p.locator('nav').getByRole('button', { name: '更多' }).click();
     await p.getByRole('menu').waitFor();
-    await p.locator('.bnav').getByRole('link', { name: '首頁' }).click({ timeout: 3000 });
+    await p.locator('[data-shell=bottom]').getByRole('link', { name: '首頁' }).click({ timeout: 3000 });
     await p.waitForURL((u) => new URL(u).pathname === '/app');
     await p.getByRole('menu').waitFor({ state: 'detached' });
   });
@@ -269,11 +269,11 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByRole('button', { name: /的課堂筆記（已有筆記）$/ }).first().waitFor();
   });
   await check('teacher: sidebar visible, bottom bar hidden at 1280px', async () => {
-    assert(await p.locator('.side').isVisible() && !(await p.locator('.bnav').isVisible()), 'nav mode');
+    assert(await p.locator('[data-shell=side]').isVisible() && !(await p.locator('[data-shell=bottom]').isVisible()), 'nav mode');
   });
   await check('⌘K: type 行事曆 + Enter navigates', async () => {
     await p.goto(BASE + '/teacher');
-    await p.locator('.side').waitFor();
+    await p.locator('[data-shell=side]').waitFor();
     await p.waitForTimeout(500);
     await p.keyboard.press('Control+k');
     await p.getByPlaceholder('搜尋畫面、學生或動作…').fill('行事曆');
@@ -528,6 +528,51 @@ await check('ui gallery: dialog traps focus, Escape closes and returns focus', a
     await d.waitFor({ state: 'detached' });
     assert(await trigger.evaluate((e) => e === document.activeElement), 'focus should return to the trigger');
   } finally { await p.context().close(); }
+});
+
+/* ---------- shell: one nav per width, 320 labels, page head back link, reduced motion ---------- */
+await check('shell: one nav per width', async () => {
+  for (const [w, h, bottom] of [[390, 844, true], [1440, 900, false]]) {
+    const p = await newPage({ width: w, height: h });
+    try {
+      await login(p, '學生 王小明', '**/app');
+      await p.locator('main').first().waitFor();
+      const side = p.locator('[data-shell=side]'), bot = p.locator('[data-shell=bottom]');
+      assert((await bot.isVisible()) === bottom && (await side.isVisible()) === !bottom, `${w}px: bottom=${await bot.isVisible()} side=${await side.isVisible()}`);
+    } finally { await p.context().close(); }
+  }
+});
+await check('shell: 320 labels fit', async () => {
+  const p = await newPage({ width: 320, height: 640 });
+  try {
+    await login(p, '學生 王小明', '**/app');
+    await p.locator('[data-shell=bottom]').waitFor();
+    const bad = await p.evaluate(() => [...document.querySelectorAll('[data-shell=bottom] [data-label]')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent));
+    assert(bad.length === 0, 'labels overflow: ' + bad.join(','));
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'horizontal scroll on /app');
+  } finally { await p.context().close(); }
+});
+await check('shell: page head back link goes to the parent', async () => {
+  const p = await newPage({ width: 390, height: 844 });
+  try {
+    await login(p, '學生 王小明', '**/app');
+    await spaGo(p, '/app/quota');
+    const back = p.locator('main').getByRole('link', { name: /首頁/ }).first();
+    await back.waitFor();
+    await back.click();
+    await p.waitForURL((u) => new URL(u).pathname === '/app');
+  } finally { await p.context().close(); }
+});
+await check('shell: reduced motion leaves no blur', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  try {
+    await login(p, '學生 王小明', '**/app');
+    await p.locator('[data-shell=bottom]').getByRole('link', { name: '行事曆' }).click();
+    await p.waitForURL('**/app/calendar');
+    await p.waitForTimeout(500);
+    assert(await p.locator('main').evaluate((m) => getComputedStyle(m).filter) === 'none', 'main still has a filter');
+  } finally { await ctx.close(); }
 });
 
 await check('no uncaught page errors', async () => assert(errors.length === 0, errors.join(' | ')));

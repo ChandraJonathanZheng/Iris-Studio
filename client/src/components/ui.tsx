@@ -1,5 +1,4 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { dayNum, monthNum, studioToday } from '../lib/date';
 import { cn } from '@/lib/cn';
 import { Icon } from './Icon';
@@ -61,20 +60,7 @@ export function Quota({ attended, booked, free, cancelled = 0, reported = 0, pla
   );
 }
 
-export function PageHead({ title, over, under, back, right }: { title: string; over?: ReactNode; under?: ReactNode; back?: boolean; right?: ReactNode }) {
-  const navigate = useNavigate();
-  return (
-    <div className="row between">
-      {back && <button className="icon-btn" aria-label="返回" onClick={() => navigate(-1)}><Icon name="back" /></button>}
-      <div className="grow stack g1">
-        {over && <p className="overline">{over}</p>}
-        <h1 className="h1">{title}</h1>
-        {under && <p className="ph-under">{under}</p>}
-      </div>
-      {right}
-    </div>
-  );
-}
+export { PageHead } from './ui/page-head';
 
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {
   return (

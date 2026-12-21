@@ -340,7 +340,7 @@ export function PrivacyRequestsPage() {
   const now = Date.now();
   return (
     <>
-      <PageHead title="個資權利申請" back />
+      <PageHead title="個資權利申請" back={{ label: '更多', to: '/teacher/more' }} />
       <p className="caption" style={{ maxWidth: 720 }}>請先確認申請人身分（例如請對方從註冊的 Email 或 LINE 回覆），再處理。延長期限時，需以書面告知原因。</p>
       {requests.isPending ? <ListSkeleton rows={2} /> : requests.isError ? <ErrorCard error={requests.error} retry={requests.refetch} /> : requests.data.length === 0 ? (
         <div className="ibx-empty">
@@ -406,8 +406,8 @@ const STATUS_IDEAS: Record<TeacherStatus, string[]> = {
 
 export function TeacherProfilePage() {
   const profile = useTeacherProfile();
-  if (profile.isPending) return <><PageHead title="教師個人資料" back /><PageSkeleton /></>;
-  if (profile.isError) return <><PageHead title="教師個人資料" back /><ErrorCard error={profile.error} retry={profile.refetch} /></>;
+  if (profile.isPending) return <><PageHead title="教師個人資料" back={{ label: '更多', to: '/teacher/more' }} /><PageSkeleton /></>;
+  if (profile.isError) return <><PageHead title="教師個人資料" back={{ label: '更多', to: '/teacher/more' }} /><ErrorCard error={profile.error} retry={profile.refetch} /></>;
   return <ProfileForm p={profile.data} />;
 }
 
@@ -443,7 +443,7 @@ function ProfileForm({ p }: { p: TeacherProfile }) {
 
   return (
     <>
-      <PageHead title="教師個人資料" back />
+      <PageHead title="教師個人資料" back={{ label: '更多', to: '/teacher/more' }} />
       <section className="tp-sec" aria-labelledby="tp-prev-h">
         <h2 className="overline" id="tp-prev-h">學生看到的樣子</h2>
         <TeacherStatusCard t={preview} preview />

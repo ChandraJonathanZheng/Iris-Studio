@@ -25,7 +25,7 @@ export function ReelsPage() {
 
   return (
     <>
-      <PageHead title="網站精彩片段" back
+      <PageHead title="網站精彩片段" back={{ label: '更多', to: '/teacher/more' }}
         right={full
           ? <span className="btn quick sm" aria-disabled="true" title="最多 8 支，請先刪除一支"><Icon name="plus" size={18} />新增</span>
           : <Link className="btn quick sm" to="new" viewTransition><Icon name="plus" size={18} />新增</Link>} />

@@ -180,40 +180,9 @@ h3, h4, .h3 { font-weight: 700; line-height: 1.45; }
 .av-tabs button[aria-selected=true]:after { display: none; }
 /* stays in view while the panel scrolls */
 .av-tabs { position: sticky; top: var(--s3); z-index: 20; }
-.mpill {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--color-primary);
-  opacity: 0;
-}
-
-/* ---------- main navigation: Elastic Pull capsule (Sunlight Gold, forest text) ---------- */
-.side nav { position: relative; isolation: isolate; }
-.bnav { isolation: isolate; } /* stays position: fixed — already the pill's containing block */
-.side nav a, .bnav a { position: relative; z-index: 1; }
-.side nav a[aria-current=page], .bnav a[aria-current=page] { background: transparent !important; color: var(--color-primary) !important; font-weight: 700; }
-.side nav a:hover:not([aria-current=page]) { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
-.mpill.elastic { background: var(--color-accent); }
-.bnav { background: var(--color-base); box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgba(36, 69, 47, .28); }
-.side { background: var(--color-base); box-shadow: 0 0 0 1px var(--line); }
-.side nav a .badge, .bnav .badge.count { background: var(--color-primary); color: var(--color-base); }
-.bnav .badge:not(.count) { background: var(--color-primary); }
-
-/* page swap: only the content region blurs/fades; the navigation layers are live and stay sharp.
-   React Router's `viewTransition` drives this, so routing/data is never delayed by the animation. */
-.side { view-transition-name: side; }
-::view-transition-old(side), ::view-transition-old(bnav) { display: none; }
-::view-transition-new(side), ::view-transition-new(bnav), ::view-transition-group(side), ::view-transition-group(bnav) { animation: none; }
-::view-transition-old(root) { animation: tp-page-out 200ms var(--ease-button) both; }
-::view-transition-new(root) { animation: tp-page-in 400ms var(--ease-button) 60ms both; }
-@keyframes tp-page-out { to { opacity: 0; filter: blur(6px); } }
-@keyframes tp-page-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
 
 /* ---------- reduced motion: no stretch, bounce, blur or transforms; state still swaps visibly ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .btn:active, .btn:hover, .btn .ic, .icon-btn svg, .iconbtn svg, .btn.quick:hover { transform: none !important; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; filter: none; }
 }

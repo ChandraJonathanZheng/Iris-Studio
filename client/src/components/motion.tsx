@@ -86,5 +86,5 @@ export function MovingPill({ selector, elastic = false, radius = 12, inset = 0 }
     return () => { mo.disconnect(); ro.disconnect(); anim?.cancel(); };
   }, [selector, elastic, radius, inset]);
 
-  return <span ref={ref} className={`mpill${elastic ? ' elastic' : ''}`} aria-hidden="true" />;
+  return <span ref={ref} className={`pointer-events-none absolute inset-0 z-0 opacity-0 ${elastic ? 'bg-gold' : 'bg-forest'}`} aria-hidden="true" />;
 }
