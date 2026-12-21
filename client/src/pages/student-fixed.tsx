@@ -1,7 +1,7 @@
 // 固定時間 (fixed weekly slot) — the "固定時間" tab of /app/book. Rebuilt from the 7 Dec demo (docs/demo/reference).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { addDays, fmtFixedSlot, fmtSlotSpaced, studioToday, WD } from '../lib/date';
+import { addDays, fmtFixedSlot, fmtSlot, studioToday, WD } from '../lib/date';
 import { useFixedOptions, useFixedPreview, useFixedSlot, useLessons, useStudio } from '../lib/queries';
 import type { FixedPick, FixedPreview, FixedSlot, Lesson, Me } from '../lib/types';
 import { Icon } from '../components/Icon';
@@ -118,7 +118,7 @@ function PreviewList({ pick, p }: { pick: FixedPick; p: FixedPreview }) {
         <ol className="fx-list">
           {rows.map((r) => (
             <li key={r.date} className={`fx-row ${r.kind}`}>
-              <span className="fx-row-d">{fmtSlotSpaced(r.date, pick.time)}</span>
+              <span className="fx-row-d">{fmtSlot(r.date, pick.time)}</span>
               <span className="fx-row-s">{r.kind === 'book' ? '排入' : r.kind === 'closed' ? 'Iris 休息，跳過' : '已有人預約，跳過'}</span>
             </li>
           ))}
@@ -127,7 +127,7 @@ function PreviewList({ pick, p }: { pick: FixedPick; p: FixedPreview }) {
       {p.kept.length > 0 && (
         <div className="fx-kept">
           <p className="fx-kept-h">不到 24 小時，維持原時間</p>
-          <ul>{p.kept.map((k) => <li key={k.date + k.time}>{fmtSlotSpaced(k.date, k.time)}</li>)}</ul>
+          <ul>{p.kept.map((k) => <li key={k.date + k.time}>{fmtSlot(k.date, k.time)}</li>)}</ul>
         </div>
       )}
       {p.short > 0 && <div className="notice quiet"><Icon name="info" /><span>還有 <b>{p.short}</b> 堂在半年內排不到這個時間，會留著讓你自己預約。</span></div>}
@@ -179,7 +179,7 @@ function FixedNow({ me, slot, onChange }: { me: Me; slot: FixedSlot; onChange: (
 function FixedRow({ l, locked }: { l: Lesson; locked: boolean }) {
   return (
     <li className="fx-b">
-      <span className="fx-b-d">{fmtSlotSpaced(l.date, l.time)}</span>
+      <span className="fx-b-d">{fmtSlot(l.date, l.time)}</span>
       {l.change ? <span className="fx-b-s">改時間申請中</span>
         : locked ? <span className="fx-b-s">不到 24 小時，無法更改</span>
         : (

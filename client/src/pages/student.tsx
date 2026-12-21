@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, newIdempotencyKey } from '../lib/api';
 import {
-  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDayLine, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtSlot, fmtSlotSpaced, fmtWeekdayTime,
+  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtFullDate, fmtSlot,
   initialOf, LESSON_TYPE_LABEL, monthGrid, studioToday,
 } from '../lib/date';
 import { CONSENT_TEXT, CONSENT_VERSION } from '../lib/legal';
@@ -243,7 +243,7 @@ export function StudentHome() {
 
   return (
     <>
-      <PageHead title={`${greeting()}，${givenName(me.name)}`} under={fmtDayLine(today)}
+      <PageHead title={`${greeting()}，${givenName(me.name)}`} under={fmtFullDate(today)}
         right={(
           <Link to="/app/alerts" className="icon-btn mobile-only sh-bell" aria-label={`通知${me.unreadAlerts ? '，有未讀' : ''}`} viewTransition>
             <Icon name="bell" />{me.unreadAlerts > 0 && <span className="sh-dot" aria-hidden="true" />}
@@ -270,7 +270,7 @@ export function StudentHome() {
                 <div className="sh-when">
                   <DateBox date={next.date} />
                   <div className="sh-when-text">
-                    <p className="sh-time">{fmtWeekdayTime(next.date, next.time)}</p>
+                    <p className="sh-time">{fmtSlot(next.date, next.time)}</p>
                     <p className="sh-meta">{fmtDuration(next.minutes)} · {LESSON_TYPE_LABEL[next.type]}</p>
                     <p className="sh-tip">記得上課前暖暖聲，多喝溫水</p>
                   </div>
@@ -297,10 +297,10 @@ export function StudentHome() {
                 {others.map((l) => (
                   <li key={l.id}>
                     <div className="sh-li-text">
-                      <p className="sh-li-time">{fmtSlotSpaced(l.date, l.time)}</p>
+                      <p className="sh-li-time">{fmtSlot(l.date, l.time)}</p>
                       {l.change ? (
                         <>
-                          <p className="sh-li-sub">{l.change.by === 'teacher' ? '老師建議改到' : '申請改到'} {fmtSlotSpaced(l.change.toDate, l.change.toTime)}</p>
+                          <p className="sh-li-sub">{l.change.by === 'teacher' ? '老師建議改到' : '申請改到'} {fmtSlot(l.change.toDate, l.change.toTime)}</p>
                           <span className="sh-chip wait">{l.change.by === 'teacher' ? '等你回覆' : '等待老師回覆'}</span>
                         </>
                       ) : <p className="sh-li-sub">{fmtDuration(l.minutes)} · {LESSON_TYPE_LABEL[l.type]}</p>}
@@ -984,7 +984,7 @@ function ConsentSettings() {
         <p className="t" id={`cn-${kind}`}>{title}</p>
         <p className="caption" id={`cn-${kind}-d`}>{text}</p>
         <p className={`cn-state ${c[kind].granted ? 'on' : ''}`}>
-          {c[kind].granted ? '● 已同意' : '○ 未同意'}{c[kind].at ? ` · ${new Date(c[kind].at!).toLocaleDateString('zh-TW')}` : ''}
+          {c[kind].granted ? '● 已同意' : '○ 未同意'}{c[kind].at ? ` · ${fmtFullDate(studioToday(new Date(c[kind].at!)))}` : ''}
         </p>
       </div>
       <button className="switch" role="switch" aria-checked={c[kind].granted} aria-labelledby={`cn-${kind}`} aria-describedby={`cn-${kind}-d`}

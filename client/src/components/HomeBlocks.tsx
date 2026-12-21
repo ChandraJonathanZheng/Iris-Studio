@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Icon } from './Icon';
 import { LessonNoteDialog } from './LessonNoteDialog';
 import { BlurImage } from './ui';
-import { CLASS_TYPE_LABEL, fmtDuration, fmtStampSec, initialOf, LESSON_TYPE_LABEL } from '../lib/date';
+import { CLASS_TYPE_LABEL, fmtDuration, fmtStamp, initialOf, LESSON_TYPE_LABEL } from '../lib/date';
 import type { Lesson, Payment, StudentSummary } from '../lib/types';
 
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -115,7 +115,7 @@ export function RecentPayments({ payments, students }: { payments: Payment[]; st
               <span className="avatar rp-av" aria-hidden="true">{initialOf(p.studentName)}</span>
               <span className="rp-who"><b className="rp-name">{p.studentName}</b><span className="rp-kind">{kind(p)}</span></span>
               <span className="rp-right">
-                <time className="rp-at" dateTime={p.uploadedAt}>{fmtStampSec(p.uploadedAt)}</time>
+                <time className="rp-at" dateTime={p.uploadedAt}>{fmtStamp(p.uploadedAt)}</time>
                 <button type="button" className="rp-view" aria-haspopup="dialog" aria-label={`查看 ${p.studentName} 的收據`} onClick={() => setOpen(p)}>查看收據</button>
               </span>
             </li>
@@ -147,7 +147,7 @@ function ReceiptPopup({ p, onClose }: { p: Payment; onClose: () => void }) {
         {p.receiptUrl
           ? <BlurImage className="rc-img" src={p.receiptUrl} lqip={p.lqip} alt={`${p.studentName} 上傳的轉帳截圖`} />
           : <div className="rc-img rcpt-none"><Icon name="image" size={40} /><span>找不到收據圖片。</span></div>}
-        <p className="rc-cap"><b>{p.studentName}</b> · {fmtStampSec(p.uploadedAt)}</p>
+        <p className="rc-cap"><b>{p.studentName}</b> · {fmtStamp(p.uploadedAt)}</p>
       </div>
     </dialog>
   );

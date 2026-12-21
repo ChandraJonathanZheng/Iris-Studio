@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { newIdempotencyKey } from '../lib/api';
-import { compareSlot, CONSULT_TIME_LABEL, fmtMoney, fmtRelative, fmtSlot, fmtStampMin, initialOf, studioNowTime, studioToday } from '../lib/date';
+import { compareSlot, CONSULT_TIME_LABEL, fmtMoney, fmtRelative, fmtSlot, fmtStamp, initialOf, studioNowTime, studioToday } from '../lib/date';
 import { recentDecisions, useRecentDecisions, type Decision } from '../lib/recentDecisions';
 import {
   useConsults, useDecideApplication, useDecideChange, useDecidePayment, useDecideReport, useMarkContacted, useOverview, usePayments, useProposals,
@@ -368,7 +368,7 @@ function PaymentCard({ p }: { p: Payment }) {
         <button className="pc-thumb" aria-label={`查看 ${p.studentName} 的收據`} aria-haspopup="dialog" onClick={() => setViewing(true)}><Icon name="receipt" size={24} /></button>
         <div className="pc-who">
           <h2 className="pc-name" id={tid}>{p.studentName}</h2>
-          <p className="pc-time"><time dateTime={p.uploadedAt}>{fmtStampMin(p.uploadedAt)}</time> 上傳</p>
+          <p className="pc-time"><time dateTime={p.uploadedAt}>{fmtStamp(p.uploadedAt)}</time> 上傳</p>
         </div>
         <p className="pc-badge"><Icon name={st.icon} size={16} /><span className="sr-only">狀態：</span>{st.text}</p>
       </header>
@@ -415,7 +415,7 @@ function ReceiptModal({ p, onClose, onConfirm, busy, error }: { p: Payment; onCl
         <header className="rcpt-head">
           <div>
             <h2 id={`rcpt-t-${p.id}`}>{p.studentName} 的收據</h2>
-            <p>{p.packageSize} 堂 · {fmtMoney(p.amount)} · {fmtStampMin(p.uploadedAt)} 上傳</p>
+            <p>{p.packageSize} 堂 · {fmtMoney(p.amount)} · {fmtStamp(p.uploadedAt)} 上傳</p>
             {p.feeAmount > 0 && <p className="rcpt-fees">= 方案 {fmtMoney(p.packageAmount)} + 取消費 {fmtMoney(p.feeAmount)}</p>}
           </div>
           <button className="rcpt-x" aria-label="關閉" disabled={busy} onClick={close}><Icon name="x" size={20} /></button>

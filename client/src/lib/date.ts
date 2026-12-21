@@ -38,21 +38,18 @@ export function fmtMD(iso: string): string {
 export function fmtDate(iso: string): string {
   return `${fmtMD(iso)}(${wd(iso)})`;
 }
+/** 2026-11-03(二) — a full calendar date (YYYY-MM-DD), Chinese weekday, no English. */
+export function fmtFullDate(iso: string): string {
+  return `${iso.slice(0, 10)}(${wd(iso)})`;
+}
 /** 11-03(二) 19:00 — a space keeps the time from gluing onto the ")" */
 export function fmtSlot(iso: string, time: string): string { return `${fmtDate(iso)} ${time}`; }
 
-/** 2026-11-13 22:40 — an instant (ISO, UTC) shown in studio time (Asia/Taipei), whatever the browser's zone is */
-export function fmtStampMin(isoDateTime: string): string {
+/** 2026-11-13 22:40 (no seconds) — an instant (ISO, UTC) shown in studio time (Asia/Taipei), whatever the browser's zone is */
+export function fmtStamp(isoDateTime: string): string {
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(isoDateTime));
   const v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
   return `${v('year')}-${v('month')}-${v('day')} ${String(Number(v('hour')) % 24).padStart(2, '0')}:${v('minute')}`;
-}
-
-/** 2026 - 11 - 13 22:40:05 — a receipt's upload time, to the second, as the 7 Dec demo shows it */
-export function fmtStampSec(isoDateTime: string): string {
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date(isoDateTime));
-  const v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
-  return `${v('year')} - ${v('month')} - ${v('day')} ${String(Number(v('hour')) % 24).padStart(2, '0')}:${v('minute')}:${v('second')}`;
 }
 
 /** NT$ 6,200 — thousands separator, no decimals (UI-SYNC §1.1) */
@@ -100,12 +97,6 @@ export const CONSULT_TIME_LABEL: Record<'weekdayDay' | 'weekdayEvening' | 'weeke
   weekdayDay: '平日白天', weekdayEvening: '平日晚上', weekend: '週末', any: '都可以',
 };
 
-/** "2026.11.12 (四)" — the date line under the student greeting. */
-export function fmtDayLine(iso: string): string { return `${iso.slice(0, 10).replace(/-/g, '.')} (${wd(iso)})`; }
-/** "星期四 16:30" — the big time on the 下一堂課 card (the date box beside it shows the date). */
-export function fmtWeekdayTime(iso: string, time: string): string { return `星期${wd(iso)} ${time}`; }
-/** "11-05 (四) 16:30" — list rows (spaced variant of fmtSlot). */
-export function fmtSlotSpaced(iso: string, time: string): string { return `${iso.slice(5, 10)} (${wd(iso)}) ${time}`; }
 /** "16:30" + 60 min → "17:30" */
 export function endTime(time: string, minutes = 60): string {
   const [h, m] = time.split(':').map(Number);

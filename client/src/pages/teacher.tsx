@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import {
-  compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, monthGrid, monthNum,
+  compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtFullDate, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, monthGrid, monthNum,
   studioNowTime, studioToday, wd,
 } from '../lib/date';
 import { monthRange } from '../lib/prefetch';
@@ -31,13 +31,6 @@ const greeting = () => {
 
 /* ---------- 首頁 ---------- */
 
-/** "Saturday, 2026 - 11 - 14" — the calm date line above the greeting */
-const fmtLongDate = (d: string) => {
-  const [y, m, dd] = d.split('-');
-  const day = new Date(`${d}T12:00:00+08:00`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Taipei' });
-  return `${day}, ${y} - ${m} - ${dd}`;
-};
-
 /**
  * 今日待辦 card (UI-SYNC §3.6): title top-left, the → (top-right) is the only link; big number + 待處理 badge; detail line.
  */
@@ -64,7 +57,7 @@ export function TeacherHome() {
   const total = c ? c.changes + c.reports + c.receipts + c.applications + c.consults : 0;
   return (
     <>
-      <p className="th-date"><time dateTime={today}>{fmtLongDate(today)}</time></p>
+      <p className="th-date"><time dateTime={today}>{fmtFullDate(today)}</time></p>
       <div className="th-hello">
         <h1 className="th-hi">{greeting()}，{me.name} !</h1>
         <p className="th-hi-cap">音樂帶來滿足和快樂，你學生值得幸福</p>

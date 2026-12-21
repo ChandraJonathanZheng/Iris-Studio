@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import { newIdempotencyKey } from '../lib/api';
-import { addDays, CLASS_TYPE_LABEL, fmtDuration, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, studioToday } from '../lib/date';
+import { addDays, CLASS_TYPE_LABEL, fmtDuration, fmtFullDate, fmtMoney, fmtRelative, fmtSlot, initialOf, LESSON_TYPE_LABEL, studioToday } from '../lib/date';
 import {
   useAdjustCredits, useDays, useProposals, useSendReminder, useSetClassType, useSetPraise, useStudent, useStudents, useStudio, useTeacherBook,
 } from '../lib/queries';
@@ -20,7 +20,6 @@ export function avatarTone(id: string) {
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return TONES[h % TONES.length];
 }
-const slashDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date(iso)).replaceAll('-', '/');
 const PAY_STATE: Record<PaymentStatus, [string, string]> = { Confirmed: ['ok', '已確認'], Pending: ['wait', '待確認'], Rejected: ['bad', '已退回'] };
 const level = (credits: number) => (credits === 0 ? 'out' : credits === 1 ? 'low' : 'ok');
 
@@ -101,7 +100,7 @@ export function StudentDetailPage() {
               <span className={`type-badge ${s.classType}`}>{CLASS_TYPE_LABEL[s.classType]}</span>
               <p className={`sd-consent ${s.consent.mediaWithdrawn ? 'warn' : s.consent.media ? 'ok' : ''}`}>
                 {s.consent.media ? '● 同意肖像影音宣傳'
-                  : s.consent.mediaWithdrawn ? `◆ 已撤回肖像影音授權${s.consent.mediaAt ? `（${new Date(s.consent.mediaAt).toLocaleDateString('zh-TW')}）` : ''}，請移除已公開的內容`
+                  : s.consent.mediaWithdrawn ? `◆ 已撤回肖像影音授權${s.consent.mediaAt ? `（${fmtFullDate(studioToday(new Date(s.consent.mediaAt)))}）` : ''}，請移除已公開的內容`
                   : '○ 未同意肖像影音宣傳，請勿公開照片或影片'}
                 {s.consent.minor && <span className="sd-minor">未成年</span>}
               </p>
@@ -145,7 +144,7 @@ export function StudentDetailPage() {
           </div>
           {lastPay ? (
             <div className="sd-pay">
-              <div><p className="sd-amt">{lastPay.packageSize} 堂 · {fmtMoney(lastPay.amount)}</p><p className="sd-sub">{slashDate(lastPay.uploadedAt)}</p></div>
+              <div><p className="sd-amt">{lastPay.packageSize} 堂 · {fmtMoney(lastPay.amount)}</p><p className="sd-sub">{fmtFullDate(studioToday(new Date(lastPay.uploadedAt)))}</p></div>
               <span className={`sd-dot ${PAY_STATE[lastPay.status][0]}`}>● {PAY_STATE[lastPay.status][1]}</span>
             </div>
           ) : <p className="sd-empty">沒有付款紀錄。</p>}
@@ -525,7 +524,7 @@ export function PaymentHistorySheet() {
       <ul className="sd-hist pay">
         {s.payments.map((p) => (
           <li key={p.id}>
-            <span><b>{p.packageSize} 堂 · {fmtMoney(p.amount)}</b><br /><small>{slashDate(p.uploadedAt)}</small></span>
+            <span><b>{p.packageSize} 堂 · {fmtMoney(p.amount)}</b><br /><small>{fmtFullDate(studioToday(new Date(p.uploadedAt)))}</small></span>
             <span className={`sd-dot ${PAY_STATE[p.status][0]}`}>● {PAY_STATE[p.status][1]}</span>
           </li>
         ))}
