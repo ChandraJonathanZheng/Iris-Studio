@@ -452,6 +452,19 @@ await check('ui gallery: fields and tags', async () => {
   } finally { await p.context().close(); }
 });
 
+await check('ui gallery: quota states', async () => {
+  const p = await newPage({ width: 1440, height: 900 });
+  try {
+    await p.goto(BASE + '/__ui');
+    await p.locator('[data-gallery=quota]').first().waitFor();
+    const looks = {};
+    for (const k of ['a', 'x', 'r', 'b', 'f']) {
+      looks[k] = await p.locator(`[data-gallery=quota] [data-q=${k}]`).first().evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopWidth, c.borderTopColor].join('|'); });
+    }
+    assert(new Set(Object.values(looks)).size === 5, 'quota states must look pairwise different, got ' + JSON.stringify(looks));
+  } finally { await p.context().close(); }
+});
+
 await check('no uncaught page errors', async () => assert(errors.length === 0, errors.join(' | ')));
 await browser.close();
 for (const [s, n, m] of results) console.log(`${s === 'PASS' ? '✓' : '✗'} ${n}${m ? `  — ${m}` : ''}`);

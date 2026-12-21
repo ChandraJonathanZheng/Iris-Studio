@@ -445,60 +445,6 @@ button.li {
   color: var(--sage-800);
   flex: none;
 }
-.dbox {
-  width: 56px;
-  height: 60px;
-  border-radius: var(--r-inner);
-  box-shadow: var(--sh-soft);
-  background: var(--card);
-  display: grid;
-  place-content: center;
-  text-align: center;
-  flex: none;
-}
-.dbox b {
-  font: 600 20px/24px var(--font);
-  display: block;
-}
-.dbox span {
-  font: 600 11px/16px var(--font);
-  letter-spacing: .12em;
-  color: var(--muted);
-}
-.dbox.today {
-  background: var(--sage-700);
-  color: var(--surface);
-}
-.dbox.past {
-  background: var(--mist);
-  box-shadow: none;
-}
-.quota {
-  display: flex;
-  gap: var(--s2);
-  flex-wrap: wrap;
-}
-.q {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-inner);
-  display: grid;
-  place-items: center;
-}
-.q.a {
-  background: var(--sage-700);
-  color: var(--surface);
-}
-.q.b {
-  background: var(--mist);
-  box-shadow: var(--sh-inset);
-  color: var(--sage-800);
-}
-.q.f {
-  background: var(--card);
-  border: 1.5px solid var(--control-border);
-  color: var(--muted);
-}
 .progress {
   display: flex;
   align-items: center;
@@ -2051,46 +1997,6 @@ kbd {
     width: 100%;
   }
 }
-.dbox {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  padding: 0;
-  overflow: hidden;
-  gap: 0;
-}
-.dbox span {
-  display: block;
-  background: var(--sage-700);
-  color: var(--surface);
-  font: 600 11px/20px var(--font);
-  letter-spacing: .08em;
-  text-align: center;
-}
-.dbox b {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  font: 600 22px/28px var(--font);
-}
-.dbox.today {
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 0 0 2px var(--sage-700), var(--sh-soft);
-}
-.dbox.today span {
-  color: var(--surface);
-}
-.dbox.past {
-  background: var(--mist);
-}
-.dbox.past span {
-  background: var(--control-border);
-}
-.dbox.past b {
-  color: var(--muted);
-}
 .status-col {
   flex: none;
   width: 72px;
@@ -2169,36 +2075,6 @@ input[type=date].input::-webkit-calendar-picker-indicator {
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
-.qc-boxes {
-  margin-top: var(--s4);
-}
-.qc-boxes .quota {
-  gap: var(--s2);
-}
-.qc-boxes .q {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  font-size: 13px;
-}
-.qc-boxes .q svg {
-  width: 15px;
-  height: 15px;
-}
-.qc-boxes .q.a {
-  background: var(--qc-sage);
-  color: var(--surface);
-}
-.qc-boxes .q.b {
-  background: var(--qc-booked);
-  color: var(--qc-booked-ink);
-  box-shadow: none;
-}
-.qc-boxes .q.f {
-  background: var(--qc-free);
-  border: 1.5px solid var(--qc-free-ink);
-  color: var(--qc-free-ink);
-}
 .qc-legend {
   list-style: none;
   margin: var(--s4) 0 0;
@@ -2273,10 +2149,6 @@ input[type=date].input::-webkit-calendar-picker-indicator {
 }
 .qc-history:hover svg {
   transform: translate(2px);
-}
-.qc-boxes .quota {
-  display: grid;
-  grid-template-columns: repeat(4, 40px);
 }
 @media (max-width: 899px) {
   .split {
@@ -9275,35 +9147,6 @@ mark.lg-todo {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.qc2-boxes .quota {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-}
-.qc2-boxes .q {
-  width: auto;
-  height: auto;
-  aspect-ratio: 1.15;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-}
-.qc2-boxes .q.a {
-  background: var(--control-border);
-}
-.qc2-boxes .q.b {
-  background: var(--secondary);
-  box-shadow: none;
-}
-.qc2-boxes .q.f {
-  background: var(--surface);
-  border: 1.5px solid var(--primary);
-}
-.qc2-boxes .q.x {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border: 1.5px dashed var(--danger-line);
-}
 .qc2-foot {
   display: flex;
   align-items: center;
@@ -9400,17 +9243,6 @@ mark.lg-todo {
       var(--secondary) 12%,
       var(--secondary) 88%,
       transparent);
-}
-.dbox,
-.dbox.past {
-  border: 1px solid rgba(36, 69, 47, .06);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 10.2%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--text) 27.8%, transparent);
-}
-.dbox.today {
-  box-shadow:
-    0 0 0 2px var(--sage-700),
-    0 1px 2px color-mix(in srgb, var(--text) 10.2%, transparent),
-    0 6px 14px -6px color-mix(in srgb, var(--text) 27.8%, transparent);
 }
 .qc2-chip.r {
   background: var(--danger-soft);
@@ -9531,14 +9363,6 @@ mark.lg-todo {
   font: 500 var(--fs-over)/16px var(--font);
   color: var(--muted);
   border-radius: 14px;
-}
-.q.r {
-  background: var(--danger);
-  border: 1.5px solid var(--danger);
-}
-.qc2-boxes .q.r {
-  background: var(--danger);
-  border-color: var(--danger);
 }
 
 /* ---------- 網站精彩片段 admin (/teacher/reels) — kept from sprint-1, prefix rla- so it never clashes with the landing Reels rail (.rl-) ---------- */

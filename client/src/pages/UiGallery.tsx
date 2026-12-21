@@ -10,6 +10,8 @@ import { Notice } from '@/components/ui/notice';
 import { Card } from '@/components/ui/card';
 import { ListSkeleton, PageSkeleton } from '@/components/ui/skeleton';
 import { H1, H2 } from '@/components/ui/heading';
+import { DateBox, Empty, ErrorCard, Quota } from '@/components/ui';
+import { studioToday } from '@/lib/date';
 
 const VARIANTS = ['primary', 'secondary', 'ghost', 'warn', 'danger', 'dangerSolid', 'quick', 'link'] as const;
 const SIZES = ['sm', 'md', 'lg'] as const;
@@ -144,6 +146,16 @@ export function UiGallery() {
 
       <Section title="Skeleton">
         <div className="grid gap-4 nav:grid-cols-2"><PageSkeleton blocks={[80]} /><ListSkeleton rows={3} /></div>
+      </Section>
+
+      <Section title="Quota, DateBox, Empty, ErrorCard">
+        <div className="grid gap-4">
+          <div data-gallery="quota"><Quota attended={1} cancelled={1} reported={1} booked={2} free={3} plain /></div>
+          <Quota attended={1} cancelled={1} reported={1} booked={2} free={3} />
+          <div className="flex gap-3"><DateBox date="2020-01-05" /><DateBox date={studioToday()} /><DateBox date="2099-01-05" /></div>
+          <Empty text="這天沒有課。" action={<Button variant="secondary" size="sm">預約這天</Button>} />
+          <ErrorCard error={new Error('載入失敗。')} retry={() => {}} />
+        </div>
       </Section>
 
       <Section title="Inside legacy containers">

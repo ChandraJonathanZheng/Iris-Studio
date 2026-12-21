@@ -347,7 +347,7 @@ function QuotaCard({ me, withBook }: { me: Me; withBook?: boolean }) {
           </ul>
         </div>
         <div className="qc2-boxes">
-          <Quota attended={used - lateShown} cancelled={lateShown} reported={reported} booked={me.booked} free={me.credits} plain />
+          <Quota attended={used - lateShown} cancelled={lateShown} reported={reported} booked={me.booked} free={me.credits} plain size="fill" className="grid grid-cols-5 gap-2.5" />
         </div>
       </div>
       {withBook && (
