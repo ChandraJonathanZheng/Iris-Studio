@@ -16,6 +16,7 @@ import type { ConsentKind, Lesson, Me } from '../lib/types';
 import { FixedSchedule } from './student-fixed';
 import { MovingPill } from '../components/motion';
 import { SaveButton } from '@/components/ui/save-button';
+import { Checkbox } from '@/components/ui/field';
 import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useCurrentUser } from '../components/Shell';
@@ -999,10 +1000,8 @@ function ConsentSettings() {
       {row('media', '肖像影音宣傳', CONSENT_TEXT.media)}
       {row('marketing', '行銷訊息', CONSENT_TEXT.marketing)}
       {c.minor && (
-        <label className="au-ck cn-guardian">
-          <input type="checkbox" checked={guardianOk} onChange={(e) => setGuardianOk(e.target.checked)} />
-          <span>我是法定代理人{c.guardianName ? `（${c.guardianName}）` : ''}，同意開啟上方項目。<em>撤回不需要確認。</em></span>
-        </label>
+        <Checkbox className="items-start text-sm" checked={guardianOk} onChange={(e) => setGuardianOk(e.target.checked)}
+          label={<>我是法定代理人{c.guardianName ? `（${c.guardianName}）` : ''}，同意開啟上方項目。<span className="text-caption text-muted">撤回不需要確認。</span></>} />
       )}
       <details className="cn-hist">
         <summary>同意紀錄 · {c.history.length}</summary>

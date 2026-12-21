@@ -83,9 +83,31 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.getByText('Email 不能空白。').waitFor();
     await p.getByText('姓名不能空白。').waitFor();
     await p.locator('#rw').fill('sing2026');
-    assert((await p.locator('#pw-rules li.ok').count()) === 3, 'checklist should mark 8 chars, lower case, digit');
+    assert((await p.locator('#pw-rules li[data-state=ok]').count()) === 3, 'checklist should mark 8 chars, lower case, digit');
     await p.locator('#rw').fill('Sing2026');
-    assert((await p.locator('#pw-rules li.ok').count()) === 4, 'all four rules');
+    assert((await p.locator('#pw-rules li[data-state=ok]').count()) === 4, 'all four rules');
+  });
+  await check('auth: no sideways scroll at 320', async () => {
+    const q = await newPage({ width: 320, height: 640 });
+    try {
+      for (const path of ['/login', '/register']) {
+        await q.goto(BASE + path);
+        await q.locator('main').first().waitFor();
+        const w = await q.evaluate(() => document.documentElement.scrollWidth);
+        assert(w <= 320, `${path} scrollWidth ${w} > 320`);
+      }
+    } finally { await q.context().close(); }
+  });
+  await check('auth: focus ring', async () => {
+    await p.goto(BASE + '/login');
+    await p.locator('#em').waitFor();
+    await p.evaluate(() => document.activeElement?.blur());
+    let hit = null;
+    for (let i = 0; i < 14 && !hit; i++) {
+      await p.keyboard.press('Tab');
+      hit = await p.evaluate(() => { const e = document.activeElement; if (!(e instanceof HTMLButtonElement) || e.type !== 'submit') return null; const c = getComputedStyle(e); return { w: parseFloat(c.outlineWidth), s: c.outlineStyle, c: c.outlineColor }; });
+    }
+    assert(hit && hit.s !== 'none' && hit.w >= 2 && hit.c === 'rgb(36, 69, 47)', '登入 button focus ring: ' + JSON.stringify(hit));
   });
   await check('忘記密碼 → link → 設定新密碼 → back to login with 密碼已更新', async () => {
     await p.goto(BASE + '/forgot-password');
@@ -399,7 +421,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
         assert(focus.g && focus.w >= 2 && focus.c === 'rgb(36, 69, 47)', 'keyboard focus ring: ' + JSON.stringify(focus));
         for (const [name, sel] of [['primary', primary], ['secondary', secondary]]) {
           const free = await look(p, `[data-ctx=free] ${sel}`);
-          for (const ctx of ['card', 'sheet', 'au-form']) {
+          for (const ctx of ['card', 'sheet']) {
             assert(await look(p, `[data-ctx=${ctx}] ${sel}`) === free, `${viewport.width}: ${name} inside .${ctx} differs from free-standing`);
           }
         }

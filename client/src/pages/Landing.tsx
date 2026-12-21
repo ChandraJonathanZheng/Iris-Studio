@@ -11,6 +11,7 @@ import type { ConsultContactType, ConsultTime, PublicReel } from '../lib/types';
 import { Icon } from '../components/Icon';
 import { IrisLogo } from '../components/IrisLogo';
 import { Photo } from '../components/ui';
+import { Button } from '@/components/ui/button';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -337,7 +338,7 @@ export function ConsultPage() {
       <SiteHeader />
       <section id="consult" className="cs" aria-labelledby="con-t">
         <div className="cs-intro">
-          <Link to="/" className="au-home cs-home" viewTransition><Icon name="back" size={16} />首頁</Link>
+          <Button asChild variant="ghost" size="sm" className="mb-1 -ml-1.5 self-start text-muted"><Link to="/" viewTransition><Icon name="back" size={16} />首頁</Link></Button>
           <h1 className="lp-h1" id="con-t">先聊聊，再決定</h1>
           <ol className="cs-steps" aria-label="諮詢流程">
             <li><span aria-hidden="true">1</span>填寫需求</li>
@@ -396,7 +397,7 @@ function ConsultForm() {
       </div>
     );
   }
-  const req = <><span className="au-req" aria-hidden="true">*</span><span className="sr-only">（必填）</span></>;
+  const req = <><span className="ml-0.5 font-bold text-danger" aria-hidden="true">*</span><span className="sr-only">（必填）</span></>;
   return (
     <form className="cs-card" onSubmit={submit} noValidate>
       <div className="field">

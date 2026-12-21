@@ -7,7 +7,6 @@
 @import "./styles/motion.css";
 @import "./styles.css" layer(legacy);
 @import "./taman-pagi.css" layer(legacy);
-@import "./pages/Register.css" layer(legacy);
 @import "./styles/legacy-fixes.css" layer(legacy);
 @source "./";
 @source not "./**/*.css";

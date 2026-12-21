@@ -16,8 +16,8 @@ export function Field({ id, label, hint, error, required, children }: {
         {label}{required && <span aria-hidden="true" className="ms-1 text-danger">*</span>}
       </label>
       {cloneElement(children, { id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : children.props['aria-invalid'] })}
-      {hint && <p id={hintId} className="text-caption text-muted">{hint}</p>}
-      {error && <p id={errorId} role="alert" className="text-danger text-sm font-bold">✕ {error}</p>}
+      {hint && <p id={hintId} className="m-0 text-caption text-muted">{hint}</p>}
+      {error && <p id={errorId} role="alert" className="m-0 text-danger text-sm font-bold">✕ {error}</p>}
     </div>
   );
 }

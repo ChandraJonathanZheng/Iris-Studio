@@ -162,7 +162,6 @@ export function UiGallery() {
         <Row ctx="free"><span className="text-caption text-muted">free-standing</span><Pair /></Row>
         <div className="card" data-ctx="card"><Pair /></div>
         <div className="sheet static mt-3" data-ctx="sheet"><Pair /></div>
-        <form className="au-form mt-3" data-ctx="au-form" onSubmit={(e) => e.preventDefault()}><Pair /></form>
       </Section>
     </main>
   );

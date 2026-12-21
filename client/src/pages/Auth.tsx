@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
@@ -6,8 +6,16 @@ import { qk, session, useLogout, useMe } from '../lib/queries';
 import { CONSENT_TEXT, CONSENT_VERSION } from '../lib/legal';
 import { PASSWORD_RULES, passwordOk } from '../lib/password';
 import type { ConsentInput, Me } from '../lib/types';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { IrisLogo } from '../components/IrisLogo';
+import botanical from '../assets/login-botanical-reference.png';
+import { Button, IconButton } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox, Field, Input, Select } from '@/components/ui/field';
+import { H1 } from '@/components/ui/heading';
+import { Notice } from '@/components/ui/notice';
+import { Tag } from '@/components/ui/tag';
+import { cn } from '@/lib/cn';
 
 /** Demo accounts and the fake LINE login exist only in the mock / prototype builds. */
 const DEMO = import.meta.env.MODE === 'mock' || import.meta.env.MODE === 'proto';
@@ -28,66 +36,143 @@ function useSettled(value: string): [boolean, (v: boolean) => void] {
   return [settled, setSettled];
 }
 
-/** Card shell shared by every account page: 首頁 link, logo, then the page. */
-export function AuthCard({ children, className = '', labelledBy }: { children: ReactNode; className?: string; labelledBy?: string }) {
+const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-forest';
+
+/** The login artwork contributes only its decorative edges; `hills` is the quieter register footer. */
+function Botanical({ bottom }: { bottom: 'image' | 'hills' }) {
   return (
-    <main className={`auth au ${className}`} aria-labelledby={labelledBy}>
-      <div className="au-card">
-        <Link to="/" className="au-home" viewTransition><Icon name="back" size={16} />首頁</Link>
-        <Link to="/" className="au-brand" aria-label="回到 Iris 聲樂工作室 首頁" viewTransition>
-          <IrisLogo variant="full" /><span>聲樂工作室</span>
-        </Link>
-        {children}
+    <>
+      <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-14 w-[min(440px,65%)] overflow-hidden opacity-30 [mask-image:linear-gradient(to_bottom,#000_35%,transparent)] min-[768px]:h-[72px]">
+        <img src={botanical} alt="" className="absolute top-0 right-0 w-[340px] max-w-none min-[768px]:w-[440px]" />
       </div>
+      {bottom === 'image' ? (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[clamp(32px,8vw,80px)] overflow-hidden opacity-[.32] [mask-image:linear-gradient(to_bottom,transparent,#000_60%)]">
+          <img src={botanical} alt="" className="absolute bottom-0 left-0 w-full max-w-none" />
+        </div>
+      ) : (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[120px] [background-image:radial-gradient(100%_100%_at_5%_135%,color-mix(in_srgb,var(--color-control)_18%,transparent)_0_80%,transparent_80.5%),radial-gradient(100%_100%_at_100%_140%,color-mix(in_srgb,var(--color-control)_14%,transparent)_0_85%,transparent_85.5%)]" />
+      )}
+    </>
+  );
+}
+
+/**
+ * Shell shared by every account page: 首頁 link, logo, then the page.
+ * `bare` (login, register) sits on the page with the botanical edges; the rest are a card.
+ */
+export function AuthCard({ children, labelledBy, bare, wide, centered, hills, after }: {
+  children: ReactNode; labelledBy?: string; bare?: boolean; wide?: boolean; centered?: boolean; hills?: boolean; after?: ReactNode;
+}) {
+  const home = (
+    <Button asChild variant="ghost" size="sm" className={cn('self-start text-muted', bare ? '-ml-2 min-[768px]:fixed min-[768px]:top-4 min-[768px]:left-6 min-[768px]:ml-0' : 'absolute top-3 left-3')}>
+      <Link to="/" viewTransition><Icon name="back" size={16} />首頁</Link>
+    </Button>
+  );
+  const brand = (
+    <Link to="/" aria-label="回到 Iris 聲樂工作室 首頁" viewTransition className={cn('flex flex-col items-center gap-2 self-center text-forest no-underline', FOCUS)}>
+      <IrisLogo variant="full" className={bare ? 'h-[68px] text-forest min-[768px]:h-20' : 'h-20 text-forest'} />
+      <span className="text-over font-medium tracking-[.24em] text-muted">聲樂工作室</span>
+    </Link>
+  );
+  if (bare) {
+    return (
+      <main aria-labelledby={labelledBy} className={cn(
+        'relative isolate grid min-h-svh content-start justify-items-center gap-5 bg-cream px-6 pt-4 pb-8 max-[359px]:px-5 min-[768px]:gap-6 min-[768px]:pt-8 min-[768px]:pb-10',
+        centered && 'min-[768px]:content-center',
+      )}>
+        <Botanical bottom={hills ? 'hills' : 'image'} />
+        <div className={cn('flex w-full min-w-0 flex-col gap-4 min-[768px]:gap-5', wide ? 'max-w-[480px]' : 'max-w-[440px]')}>
+          {home}
+          {brand}
+          {children}
+        </div>
+        {after}
+      </main>
+    );
+  }
+  return (
+    <main aria-labelledby={labelledBy} className="grid min-h-dvh place-items-center bg-cream px-4 py-6">
+      <Card className="relative flex w-full max-w-[380px] flex-col gap-5 p-6">
+        {home}
+        {brand}
+        {children}
+      </Card>
     </main>
   );
 }
 
-const Req = () => <span className="au-req" aria-hidden="true">*</span>;
-const Err = ({ id, children }: { id: string; children: ReactNode }) => <p className="au-err" id={id} role="alert">{children}</p>;
+/** Heading and the line under it. */
+const Head = ({ title, id, children, className }: { title: ReactNode; id?: string; children?: ReactNode; className?: string }) => (
+  <div className={cn('flex flex-col items-center gap-1.5 text-center', className)}>
+    <H1 id={id} className="m-0">{title}</H1>
+    {children}
+  </div>
+);
+const Sub = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cn('m-0 max-w-[26em] text-sm text-muted', className)}>{children}</p>;
+const Alert = ({ id, children }: { id: string; children: ReactNode }) => <p id={id} role="alert" className="m-0 text-sm font-bold text-danger">✕ {children}</p>;
+const Foot = ({ children, rule }: { children: ReactNode; rule?: boolean }) => (
+  <p className={cn('m-0 flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted', rule && 'border-t border-line pt-4')}>{children}</p>
+);
+const TextButton = ({ className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button type="button" className={cn('cursor-pointer border-0 bg-transparent p-0 font-bold text-forest underline underline-offset-4', FOCUS, className)} {...p} />
+);
+
+/** An Input with a leading icon and room for something on the right (check mark, eye). */
+function IconInput({ icon, trailing, className, ...p }: InputHTMLAttributes<HTMLInputElement> & { icon?: IconName; trailing?: ReactNode }) {
+  return (
+    <div className="relative">
+      {icon && <span aria-hidden="true" className="pointer-events-none absolute top-3.5 left-4 text-muted"><Icon name={icon} size={20} /></span>}
+      <Input className={cn(icon ? 'pl-12' : 'pl-4', trailing ? 'pr-14' : 'pr-4', className)} {...p} />
+      {trailing}
+    </div>
+  );
+}
+
+/** Password box with the eye toggle inside. */
+function PasswordInput({ label, decorated, disabled, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string; decorated?: boolean }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <IconInput icon={decorated ? 'lock' : undefined} type={shown ? 'text' : 'password'} required disabled={disabled} {...p}
+      trailing={(
+        <IconButton variant="flat" label={shown ? `隱藏${label}` : `顯示${label}`} aria-pressed={shown} disabled={disabled} onClick={() => setShown(!shown)} className="absolute top-0.5 right-0.5 text-muted">
+          <Icon name={shown ? 'eyeOff' : 'eye'} size={20} />
+        </IconButton>
+      )} />
+  );
+}
 
 /** Live password checklist (○ → ✓). `history` adds the reset-only rule about the last 3 passwords. */
 function PasswordChecklist({ id, value, history, live }: { id: string; value: string; history?: boolean; live?: boolean }) {
+  const li = 'flex items-center gap-2 text-muted data-[state=ok]:font-bold data-[state=ok]:text-forest';
   return (
     <>
-      <ul className="au-rules" id={id} aria-label="密碼條件">
+      <ul className="m-0 grid list-none grid-cols-1 gap-x-3 gap-y-2 p-0 text-caption min-[360px]:grid-cols-2" id={id} aria-label="密碼條件">
         {PASSWORD_RULES.map((r) => {
           const ok = r.test(value);
           return (
-            <li key={r.label} className={ok ? 'ok' : undefined}>
-              <span aria-hidden="true">{ok ? '✓' : '○'}</span>{r.label}
+            <li key={r.label} data-state={ok ? 'ok' : undefined} className={li}>
+              <span aria-hidden="true" className="w-4 shrink-0 text-center">{ok ? '✓' : '○'}</span>{r.label}
               <span className="sr-only">{ok ? '（已符合）' : '（未符合）'}</span>
             </li>
           );
         })}
-        {history && <li className="info"><span aria-hidden="true">i</span>不能和最近 3 次的密碼相同</li>}
+        {history && <li data-state="info" className={li}><span aria-hidden="true" className="w-4 shrink-0 text-center">i</span>不能和最近 3 次的密碼相同</li>}
       </ul>
       {live && <p className="sr-only" role="status">已符合 {PASSWORD_RULES.filter((r) => r.test(value)).length} / {PASSWORD_RULES.length} 項密碼條件</p>}
     </>
   );
 }
 
-/** Password box with the eye toggle inside. */
 function PasswordBox({ id, label, value, onChange, onBlur, error, placeholder, autoComplete, describedBy, decorated, disabled, enterKeyHint }: {
   id: string; label: string; value: string; onChange: (v: string) => void; onBlur?: () => void; error: string;
   placeholder: string; autoComplete: 'new-password' | 'current-password'; describedBy?: string;
   decorated?: boolean; disabled?: boolean; enterKeyHint?: 'next' | 'done';
 }) {
-  const [shown, setShown] = useState(false);
-  const described = [error && `${id}-err`, describedBy].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}<Req /><span className="sr-only">（必填）</span></label>
-      <div className={`au-pw${decorated ? ' au-control' : ''}`}>
-        {decorated && <Icon name="lock" size={20} />}
-        <input id={id} className={`input${error ? ' is-error' : ''}`} type={shown ? 'text' : 'password'} autoComplete={autoComplete} placeholder={placeholder}
-          required disabled={disabled} enterKeyHint={enterKeyHint} value={value} aria-invalid={!!error} aria-describedby={described} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
-        <button type="button" className="au-eye" aria-label={shown ? `隱藏${label}` : `顯示${label}`} aria-pressed={shown} disabled={disabled} onClick={() => setShown(!shown)}>
-          <Icon name={shown ? 'eyeOff' : 'eye'} size={20} />
-        </button>
-      </div>
-      {error && <Err id={`${id}-err`}>{error}</Err>}
-    </div>
+    <Field id={id} required label={<>{label}<span className="sr-only">（必填）</span></>} error={error}>
+      <PasswordInput label={label} decorated={decorated} placeholder={placeholder} autoComplete={autoComplete} disabled={disabled} enterKeyHint={enterKeyHint}
+        value={value} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
+    </Field>
   );
 }
 
@@ -102,6 +187,7 @@ function useAfterSignIn() {
   };
 }
 
+
 export function Login() {
   const me = useMe();
   const location = useLocation();
@@ -113,7 +199,6 @@ export function Login() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [teacher, setTeacher] = useState(false);
-  const [passwordShown, setPasswordShown] = useState(false);
   const [activeMethod, setActiveMethod] = useState<'email' | 'line'>('email');
   const [lineError, setLineError] = useState<string | null>(null);
   const lineFailed = new URLSearchParams(location.search).get('error');
@@ -151,72 +236,54 @@ export function Login() {
   };
 
   return (
-    <main className="auth au au-login" aria-labelledby="login-heading">
-      <div className="au-card">
-        <Link to="/" className="au-home" viewTransition><Icon name="back" size={16} />首頁</Link>
-        <Link to="/" className="au-brand" aria-label="回到 Iris 聲樂工作室 首頁" viewTransition><IrisLogo variant="full" /><span>聲樂工作室</span></Link>
-        <div className="au-head">
-          <h1 className="au-h1" id="login-heading">{teacher ? '老師登入' : '歡迎回來'}</h1>
-          <p className="au-sub">{teacher ? '用工作室的 Email 和密碼登入。' : '登入後就可以預約下一堂課'}</p>
+    <AuthCard bare centered labelledBy="login-heading" after={DEMO && (
+      <section className="w-full max-w-[440px] rounded-card bg-wash p-3.5" aria-labelledby="demo-h">
+        <h2 id="demo-h" className="m-0 mb-2 text-over font-bold text-muted">示範帳號</h2>
+        <div className="flex flex-wrap gap-1.5">
+          {([['s1', '學生 王小明'], ['s6', '新學生（等待確認）'], ['t1', '老師 Iris']] as const).map(([as, name]) => (
+            <Button key={as} type="button" variant="secondary" size="sm" className="h-11 rounded-full border-line px-3 text-caption font-medium" disabled={busy} onClick={() => void lineLogin(as)}>{name}</Button>
+          ))}
         </div>
-        {lineFailed && <div className="notice error" role="alert"><Icon name="info" /><span>LINE 登入沒有完成，請再試一次。</span></div>}
-        {lineError && <div className="notice error" role="alert"><Icon name="info" /><span>{lineError}</span></div>}
-        {state?.reset && <div className="notice ok" role="status"><Icon name="check" /><span>密碼已更新，請用新密碼登入。</span></div>}
-        <form className="au-form" onSubmit={submit} aria-busy={busy} noValidate>
-          <div className="field">
-            <label htmlFor="em">Email</label>
-            <div className="au-control">
-              <Icon name="mail" size={20} />
-              <input id="em" placeholder="name@example.com" className={`input${emailError ? ' is-error' : ''}`} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={busy} enterKeyHint="next"
-              value={email} aria-invalid={!!emailError} aria-describedby={emailError ? 'em-err' : undefined}
-              onChange={(e) => { setEmail(e.target.value); setEmailSettled(false); }} onBlur={() => email && setEmailSettled(true)} />
-            </div>
-            {emailError && <Err id="em-err">{emailProblem}</Err>}
+      </section>
+    )}>
+      <Head title={teacher ? '老師登入' : '歡迎回來'} id="login-heading">
+        <Sub>{teacher ? '用工作室的 Email 和密碼登入。' : '登入後就可以預約下一堂課'}</Sub>
+      </Head>
+      {lineFailed && <Notice tone="error">LINE 登入沒有完成，請再試一次。</Notice>}
+      {lineError && <Notice tone="error">{lineError}</Notice>}
+      {state?.reset && <div role="status"><Notice tone="info">密碼已更新，請用新密碼登入。</Notice></div>}
+      <form className="flex flex-col gap-3 min-[768px]:gap-4" onSubmit={submit} aria-busy={busy} noValidate>
+        <Field id="em" label="Email" error={emailError || undefined}>
+          <IconInput icon="mail" placeholder="name@example.com" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={busy} enterKeyHint="next"
+            value={email} onChange={(e) => { setEmail(e.target.value); setEmailSettled(false); }} onBlur={() => email && setEmailSettled(true)} />
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="pw" className="text-sm font-bold text-forest">密碼</label>
+            <Button asChild variant="link" size="sm" className="-my-2 px-0 text-sm"><Link to="/forgot-password" viewTransition>忘記密碼？</Link></Button>
           </div>
-          <div className="field">
-            <div className="au-label-row">
-              <label htmlFor="pw">密碼</label>
-              <Link to="/forgot-password" className="au-forgot" viewTransition>忘記密碼？</Link>
-            </div>
-            <div className="au-control au-pw">
-              <Icon name="lock" size={20} />
-              <input id="pw" placeholder="輸入你的密碼" className={`input${passwordError ? ' is-error' : ''}`} type={passwordShown ? 'text' : 'password'} autoComplete="current-password" required disabled={busy} enterKeyHint="go"
-              value={password} aria-invalid={!!passwordError} aria-describedby={passwordError ? 'pw-err' : undefined}
-              onChange={(e) => { setPassword(e.target.value); setServerError(null); }} />
-              <button type="button" className="au-eye" aria-label={passwordShown ? '隱藏密碼' : '顯示密碼'} aria-pressed={passwordShown} disabled={busy} onClick={() => setPasswordShown(!passwordShown)}>
-                <Icon name={passwordShown ? 'eyeOff' : 'eye'} size={20} />
-              </button>
-            </div>
-            {passwordError && <Err id="pw-err">{passwordError}</Err>}
-          </div>
-          <button type="submit" className="au-btn primary" disabled={busy}>
-            {busy && activeMethod === 'email' ? '登入中…' : '登入'}
-          </button>
-          <span className="sr-only" role="status">{busy ? (activeMethod === 'line' ? '正在連接 LINE，請稍候。' : '正在登入，請稍候。') : ''}</span>
-        </form>
-        <div className="au-divider"><span>其他登入方式</span></div>
-        <div className="au-alt">
-          <button type="button" className="au-btn" disabled={busy} onClick={() => void lineLogin()}>
-            <span className="li-mark" aria-hidden="true"><Icon name="msg" size={16} weight="fill" /></span>{busy && activeMethod === 'line' ? '連接中…' : 'LINE 登入'}
-          </button>
-          <button type="button" className={`au-btn${teacher ? ' is-on' : ''}`} aria-pressed={teacher} disabled={busy}
-            onClick={() => { setTeacher(!teacher); setServerError(null); document.getElementById('em')?.focus(); }}>
-            <Icon name="user" size={20} />老師登入
-          </button>
+          <PasswordInput id="pw" label="密碼" decorated placeholder="輸入你的密碼" autoComplete="current-password" disabled={busy} enterKeyHint="go"
+            value={password} aria-invalid={!!passwordError} aria-describedby={passwordError ? 'pw-error' : undefined}
+            onChange={(e) => { setPassword(e.target.value); setServerError(null); }} />
+          {passwordError && <Alert id="pw-error">{passwordError}</Alert>}
         </div>
-        <p className="au-foot">第一次來 IRIS？<Link to="/register" viewTransition>建立帳號</Link></p>
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy && activeMethod === 'email' ? '登入中…' : '登入'}
+        </Button>
+        <span className="sr-only" role="status">{busy ? (activeMethod === 'line' ? '正在連接 LINE，請稍候。' : '正在登入，請稍候。') : ''}</span>
+      </form>
+      <div className="flex items-center gap-4 text-caption text-muted before:h-px before:flex-1 before:bg-line before:content-[''] after:h-px after:flex-1 after:bg-line after:content-['']"><span>其他登入方式</span></div>
+      <div className="grid grid-cols-2 gap-2.5 min-[768px]:gap-3">
+        <Button type="button" variant="secondary" size="lg" className="min-w-0 gap-2 px-2" disabled={busy} onClick={() => void lineLogin()}>
+          <span className="grid size-6 shrink-0 place-items-center rounded-inner bg-line-green text-cream" aria-hidden="true"><Icon name="msg" size={16} weight="fill" /></span>{busy && activeMethod === 'line' ? '連接中…' : 'LINE 登入'}
+        </Button>
+        <Button type="button" variant="secondary" size="lg" className="min-w-0 gap-2 px-2 aria-pressed:bg-tint" aria-pressed={teacher} disabled={busy}
+          onClick={() => { setTeacher(!teacher); setServerError(null); document.getElementById('em')?.focus(); }}>
+          <Icon name="user" size={20} />老師登入
+        </Button>
       </div>
-      {DEMO && (
-        <section className="au-demo" aria-labelledby="au-demo-h">
-          <h2 id="au-demo-h">示範帳號</h2>
-          <div>
-            <button disabled={busy} onClick={() => void lineLogin('s1')}>學生 王小明</button>
-            <button disabled={busy} onClick={() => void lineLogin('s6')}>新學生（等待確認）</button>
-            <button disabled={busy} onClick={() => void lineLogin('t1')}>老師 Iris</button>
-          </div>
-        </section>
-      )}
-    </main>
+      <Foot>第一次來 IRIS？<Button asChild variant="link" size="md" className="px-0"><Link to="/register" viewTransition>建立帳號</Link></Button></Foot>
+    </AuthCard>
   );
 }
 
@@ -224,11 +291,16 @@ export function Login() {
 function Journey({ step }: { step: number }) {
   const steps = ['建立帳號', 'Iris 確認', '開始預約'];
   return (
-    <ol className="au-journey" aria-label="加入流程">
+    <ol className="m-0 grid w-full max-w-[336px] list-none grid-cols-3 self-center p-0" aria-label="加入流程">
       {steps.map((s, i) => (
-        <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}>
-          <span className="au-jdot" aria-hidden="true">{i < step ? <Icon name="check" size={12} weight="bold" /> : i + 1}</span>
-          <span className="au-jt">{s}</span>
+        <li key={s} aria-current={i === step ? 'step' : undefined}
+          className={cn('relative flex flex-col items-center gap-1.5 text-caption', i === step ? 'font-bold text-forest' : 'text-muted')}>
+          {i > 0 && <span aria-hidden="true" className={cn('absolute top-3 right-[calc(50%+20px)] h-px w-[calc(100%-40px)]', i <= step ? 'bg-control' : 'bg-line')} />}
+          <span aria-hidden="true" className={cn(
+            'grid size-6 place-items-center rounded-full text-caption leading-none font-bold ring-1',
+            i === step ? 'bg-forest text-cream ring-forest' : i < step ? 'bg-tint text-forest ring-line' : 'bg-paper text-muted ring-line',
+          )}>{i < step ? <Icon name="check" size={12} weight="bold" /> : i + 1}</span>
+          <span>{s}</span>
         </li>
       ))}
     </ol>
@@ -272,21 +344,21 @@ export function Register() {
   const set = (f: RegField) => (v: string) => { setForm({ ...form, [f]: v }); setBlurred((b) => ({ ...b, [f]: false })); };
   const blur = (f: RegField) => () => { if (form[f]) setBlurred((b) => ({ ...b, [f]: true })); };
   const input = (f: RegField) => ({
-    className: `input${shown(f) ? ' is-error' : blurred[f] && !problems[f] ? ' is-valid' : ''}`, value: form[f], disabled: busy, onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(f)(e.target.value),
-    onBlur: blur(f), 'aria-invalid': !!shown(f), 'aria-describedby': shown(f) ? `${f}-err` : undefined,
+    value: form[f], disabled: busy, onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(f)(e.target.value), onBlur: blur(f),
   });
   const consents = (): ConsentInput => ({
     version: CONSENT_VERSION, terms: c.terms, media: c.media, marketing: c.marketing, minor: c.minor,
     guardian: c.minor ? { name: c.gName.trim(), relation: c.gRel.trim(), contact: c.gContact.trim(), agreed: c.gAgree } : null,
   });
-  const gErr = (k: keyof typeof guardianErr) => (tried && guardianErr[k] ? <Err id={`g-${k}-err`}>{guardianErr[k]}</Err> : null);
+  const gErr = (k: keyof typeof guardianErr) => (tried && guardianErr[k] ? guardianErr[k] : undefined);
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return;
+    const formEl = e.currentTarget;
     setTried(true); setServerError(null);
     if (Object.values(problems).some(Boolean) || consentErr) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('.au-form [aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => formEl.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
     setBusy(true);
@@ -298,99 +370,73 @@ export function Register() {
     finally { setBusy(false); }
   };
 
+  const consentBox = 'rounded-icon bg-paper p-4 ring-1 ring-line max-[767px]:p-3';
   return (
-    <AuthCard className="au-register" labelledBy="register-heading">
+    <AuthCard bare wide hills labelledBy="register-heading">
       <Journey step={0} />
-      <div className="au-head">
-        <h1 className="au-h1" id="register-heading">建立你的帳號</h1>
-        <p className="au-sub">用 Email 註冊，Iris 確認後就可以開始預約。</p>
-        <p className="au-req-note"><Req /> 為必填欄位</p>
-      </div>
-      <form className="au-form" onSubmit={submit} aria-busy={busy} noValidate>
-        <div className="field">
-          <label htmlFor="re">Email<Req /></label>
-          <div className="au-control">
-            <Icon name="mail" size={20} />
-            <input id="re" required type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder="name@example.com" {...input('email')} />
-            {blurred.email && !problems.email && <span className="au-valid"><Icon name="check" size={14} weight="bold" /><span className="sr-only">Email 格式正確</span></span>}
-          </div>
-          {shown('email') && <Err id="email-err">{shown('email')}</Err>}
-        </div>
-        <div className="field">
-          <label htmlFor="rn">姓名<Req /></label>
-          <div className="au-control">
-            <Icon name="user" size={20} />
-            <input id="rn" required autoComplete="name" enterKeyHint="next" placeholder="例如：王小明" {...input('name')} />
-          </div>
-          {shown('name') && <Err id="name-err">{shown('name')}</Err>}
-        </div>
-        <div className="au-password-field">
+      <Head title="建立你的帳號" id="register-heading">
+        <Sub>用 Email 註冊，Iris 確認後就可以開始預約。</Sub>
+        <p className="m-0 text-caption text-muted"><span aria-hidden="true" className="font-bold text-danger">*</span> 為必填欄位</p>
+      </Head>
+      <form className="flex flex-col gap-4" onSubmit={submit} aria-busy={busy} noValidate>
+        <Field id="re" required label="Email" error={shown('email')}>
+          <IconInput icon="mail" required type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" placeholder="name@example.com" {...input('email')}
+            trailing={blurred.email && !problems.email && (
+              <span className="pointer-events-none absolute top-3.5 right-4 grid size-5 place-items-center rounded-full bg-forest text-cream"><Icon name="check" size={14} weight="bold" /><span className="sr-only">Email 格式正確</span></span>
+            )} />
+        </Field>
+        <Field id="rn" required label="姓名" error={shown('name')}>
+          <IconInput icon="user" required autoComplete="name" enterKeyHint="next" placeholder="例如：王小明" {...input('name')} />
+        </Field>
+        <div>
           <PasswordBox id="rw" label="密碼" value={form.password} onChange={set('password')} onBlur={blur('password')} error={shown('password')}
             placeholder="例如：Sing2026" autoComplete="new-password" describedBy="pw-rules" decorated disabled={busy} enterKeyHint="next" />
-          <div className="au-password-guide">
-            <p className="au-rules-title">密碼須符合：</p>
+          <div className="mt-2.5 rounded-icon bg-wash p-4 max-[767px]:p-3">
+            <p className="m-0 mb-2.5 text-sm font-bold">密碼須符合：</p>
             <PasswordChecklist id="pw-rules" value={form.password} live />
           </div>
         </div>
         <PasswordBox id="rw2" label="確認密碼" value={form.confirm} onChange={set('confirm')} onBlur={blur('confirm')} error={shown('confirm')}
           placeholder="再輸入一次密碼" autoComplete="new-password" decorated disabled={busy} enterKeyHint="done" />
 
-        <fieldset className="au-consent" disabled={busy} aria-describedby={tried && consentErr ? 'consent-err' : undefined}>
-          <legend>開始之前</legend>
-          <p className="au-consent-tag">必須同意</p>
-          <label className="au-ck req">
-            <input type="checkbox" required checked={c.terms} onChange={(e) => setC({ ...c, terms: e.target.checked })} aria-invalid={tried && !c.terms} aria-describedby={tried && !c.terms ? 'consent-err' : undefined} />
-            <span>我已閱讀並同意<Link to="/legal/terms" target="_blank">《服務條款》</Link>，並已閱讀<Link to="/legal/privacy" target="_blank">《隱私權政策》</Link>中的個人資料告知事項。<em>（必填）</em></span>
-          </label>
-          <p className="au-c-group au-optional-heading"><span className="au-consent-tag">選擇性同意</span><span>以下為選擇性同意，不勾選也能正常上課</span></p>
-          <label className="au-ck">
-            <input type="checkbox" checked={c.media} onChange={(e) => setC({ ...c, media: e.target.checked })} />
-            <span>{CONSENT_TEXT.media.replace('（詳見《肖像與影音授權》）', '')}<Link to="/legal/media" target="_blank">了解授權範圍</Link></span>
-          </label>
-          <label className="au-ck">
-            <input type="checkbox" checked={c.marketing} onChange={(e) => setC({ ...c, marketing: e.target.checked })} />
-            <span>{CONSENT_TEXT.marketing}</span>
-          </label>
-          <label className="au-ck minor">
-            <input type="checkbox" checked={c.minor} onChange={(e) => setC({ ...c, minor: e.target.checked })} />
-            <span>我未滿 18 歲</span>
-          </label>
+        <fieldset className="m-0 mt-2 flex min-w-0 flex-col gap-3 border-0 p-0 pt-2" disabled={busy} aria-describedby={tried && consentErr ? 'consent-err' : undefined}>
+          <legend className="mb-1 flex w-full items-center gap-4 p-0 text-base font-bold after:h-px after:flex-1 after:bg-line after:content-['']">開始之前</legend>
+          <div><Tag tone="ok">必須同意</Tag></div>
+          <Checkbox className={cn('flex w-full items-start text-sm', consentBox)} required checked={c.terms} onChange={(e) => setC({ ...c, terms: e.target.checked })} aria-invalid={tried && !c.terms} aria-describedby={tried && !c.terms ? 'consent-err' : undefined}
+            label={<>我已閱讀並同意<Link className="font-bold text-forest underline underline-offset-4" to="/legal/terms" target="_blank">《服務條款》</Link>，並已閱讀<Link className="font-bold text-forest underline underline-offset-4" to="/legal/privacy" target="_blank">《隱私權政策》</Link>中的個人資料告知事項。<span className="text-caption text-muted">（必填）</span></>} />
+          <div className="mt-2 flex flex-col items-start gap-2">
+            <Tag tone="grey">選擇性同意</Tag>
+            <p className="m-0 text-caption text-muted">以下為選擇性同意，不勾選也能正常上課</p>
+          </div>
+          <Checkbox className="items-start text-sm text-muted" checked={c.media} onChange={(e) => setC({ ...c, media: e.target.checked })}
+            label={<>{CONSENT_TEXT.media.replace('（詳見《肖像與影音授權》）', '')}<Link className="font-bold text-forest underline underline-offset-4" to="/legal/media" target="_blank">了解授權範圍</Link></>} />
+          <Checkbox className="items-start text-sm text-muted" checked={c.marketing} onChange={(e) => setC({ ...c, marketing: e.target.checked })} label={CONSENT_TEXT.marketing} />
+          <Checkbox className="mt-1 w-full items-start border-t border-line pt-4 text-sm" checked={c.minor} onChange={(e) => setC({ ...c, minor: e.target.checked })} label="我未滿 18 歲" />
           {c.minor && (
-            <div className="au-guardian">
-              <p className="au-c-group">法定代理人（父母或監護人）</p>
-              <div className="field">
-                <label htmlFor="g-name">法定代理人姓名<Req /></label>
-                <input id="g-name" required className={`input${tried && guardianErr.name ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.name} aria-describedby={tried && guardianErr.name ? 'g-name-err' : undefined}
-                  autoComplete="off" placeholder="例如：王大明" value={c.gName} onChange={(e) => setC({ ...c, gName: e.target.value })} />
-                {gErr('name')}
-              </div>
-              <div className="field">
-                <label htmlFor="g-rel">關係<Req /></label>
-                <select id="g-rel" required className={`input${tried && guardianErr.rel ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.rel} aria-describedby={tried && guardianErr.rel ? 'g-rel-err' : undefined}
-                  value={c.gRel} onChange={(e) => setC({ ...c, gRel: e.target.value })}>
+            <div className="flex flex-col gap-4 rounded-icon bg-wash p-4 max-[359px]:p-3">
+              <p className="m-0 text-sm font-bold">法定代理人（父母或監護人）</p>
+              <Field id="g-name" required label="法定代理人姓名" error={gErr('name')}>
+                <Input required autoComplete="off" placeholder="例如：王大明" value={c.gName} onChange={(e) => setC({ ...c, gName: e.target.value })} />
+              </Field>
+              <Field id="g-rel" required label="關係" error={gErr('rel')}>
+                <Select required value={c.gRel} onChange={(e) => setC({ ...c, gRel: e.target.value })}>
                   <option value="">請選擇</option><option>父親</option><option>母親</option><option>監護人</option>
-                </select>
-                {gErr('rel')}
-              </div>
-              <div className="field">
-                <label htmlFor="g-contact">法定代理人聯絡方式（電話或 Email）<Req /></label>
-                <input id="g-contact" required className={`input${tried && guardianErr.contact ? ' is-error' : ''}`} aria-invalid={tried && !!guardianErr.contact} aria-describedby={tried && guardianErr.contact ? 'g-contact-err' : undefined}
-                  autoComplete="off" placeholder="例如：0912-345-678" value={c.gContact} onChange={(e) => setC({ ...c, gContact: e.target.value })} />
-                {gErr('contact')}
-              </div>
-              <label className="au-ck req">
-                <input type="checkbox" required checked={c.gAgree} onChange={(e) => setC({ ...c, gAgree: e.target.checked })} aria-invalid={tried && !c.gAgree} aria-describedby={tried && !c.gAgree ? 'consent-err' : undefined} />
-                <span>{CONSENT_TEXT.guardian}<em>（請由法定代理人勾選）</em></span>
-              </label>
+                </Select>
+              </Field>
+              <Field id="g-contact" required label="法定代理人聯絡方式（電話或 Email）" error={gErr('contact')}>
+                <Input required autoComplete="off" placeholder="例如：0912-345-678" value={c.gContact} onChange={(e) => setC({ ...c, gContact: e.target.value })} />
+              </Field>
+              <Checkbox className={cn('flex w-full items-start text-sm', consentBox)} required checked={c.gAgree} onChange={(e) => setC({ ...c, gAgree: e.target.checked })} aria-invalid={tried && !c.gAgree} aria-describedby={tried && !c.gAgree ? 'consent-err' : undefined}
+                label={<>{CONSENT_TEXT.guardian}<span className="text-caption text-muted">（請由法定代理人勾選）</span></>} />
             </div>
           )}
-          {tried && consentErr && <Err id="consent-err">{consentErr}</Err>}
+          {tried && consentErr && <Alert id="consent-err">{consentErr}</Alert>}
         </fieldset>
-        {serverError && <div className="notice error" role="alert"><Icon name="info" /><span>{serverError}</span></div>}
-        <button type="submit" className="au-btn primary" disabled={busy}>{busy ? '建立中…' : '建立帳號'}</button>
+        {serverError && <Notice tone="error">{serverError}</Notice>}
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? '建立中…' : '建立帳號'}</Button>
         <span className="sr-only" role="status">{busy ? '正在建立帳號，請稍候。' : ''}</span>
       </form>
-      <p className="au-foot">已經有帳號？<Link to="/login" viewTransition>登入</Link></p>
+      <Foot>已經有帳號？<Button asChild variant="link" size="md" className="px-0"><Link to="/login" viewTransition>登入</Link></Button></Foot>
     </AuthCard>
   );
 }
@@ -419,14 +465,13 @@ export function Pending() {
   return (
     <AuthCard>
       <Journey step={1} />
-      <div className="au-done">
-        <h1 className="au-h1">等待 Iris 確認</h1>
-        <p className="au-sub">Iris 會親自確認你的帳號，通常會在 1 天內完成。確認後我們會通知你。</p>
-      </div>
-      <p className="au-next">確認後，就可以購買堂數並預約第一堂課。</p>
-      <p className="au-switch">
+      <Head title="等待 Iris 確認">
+        <Sub>Iris 會親自確認你的帳號，通常會在 1 天內完成。確認後我們會通知你。</Sub>
+      </Head>
+      <p className="m-0 rounded-icon bg-wash px-3.5 py-3 text-center text-sm">確認後，就可以購買堂數並預約第一堂課。</p>
+      <p className="m-0 flex flex-wrap items-center justify-center text-caption text-muted">
         不是{/^[A-Za-z]/.test(name) ? ' ' : ''}{name}？
-        <button className="au-inline" onClick={() => { navigate('/login'); logout.mutate(); }}>切換帳號</button>
+        <Button variant="link" size="sm" className="ml-1.5 text-caption" onClick={() => { navigate('/login'); logout.mutate(); }}>切換帳號</Button>
       </p>
     </AuthCard>
   );
@@ -455,32 +500,28 @@ export function ForgotPassword() {
   return (
     <AuthCard>
       {sent ? (
-        <div className="au-head au-sent" role="status">
-          <h1 className="au-h1">請到信箱收信</h1>
-          <p className="au-sub">如果 <b>{email.trim()}</b> 有註冊帳號，我們已經寄出重設密碼的連結。連結 30 分鐘內有效，只能使用一次。</p>
-          <p className="caption">沒收到？請檢查垃圾信件匣，或<button type="button" className="au-link" onClick={() => setSent(null)}>重新寄送</button>。</p>
-          {sent.demoLink && <Link to={sent.demoLink} className="au-btn au-demo-link">（示範）打開信中的連結</Link>}
+        <div className="flex flex-col items-center gap-2.5 text-center" role="status">
+          <H1 className="m-0">請到信箱收信</H1>
+          <Sub>如果 <b className="break-all text-forest">{email.trim()}</b> 有註冊帳號，我們已經寄出重設密碼的連結。連結 30 分鐘內有效，只能使用一次。</Sub>
+          <p className="m-0 text-caption text-muted">沒收到？請檢查垃圾信件匣，或<TextButton onClick={() => setSent(null)}>重新寄送</TextButton>。</p>
+          {sent.demoLink && <Button asChild variant="secondary" className="mt-1.5"><Link to={sent.demoLink}>（示範）打開信中的連結</Link></Button>}
         </div>
       ) : (
         <>
-          <div className="au-head">
-            <h1 className="au-h1">忘記密碼</h1>
-            <p className="au-sub">輸入註冊時的 Email，我們會寄一封重設密碼的信給你。</p>
-          </div>
-          <form className="au-form" onSubmit={submit} noValidate>
-            <div className="field">
-              <label htmlFor="fe">Email<Req /></label>
-              <input id="fe" className={`input${shownError ? ' is-error' : ''}`} type="email" inputMode="email" autoComplete="username" placeholder="name@example.com"
-                required value={email} aria-invalid={!!shownError} aria-describedby={shownError ? 'fe-err' : undefined}
+          <Head title="忘記密碼">
+            <Sub>輸入註冊時的 Email，我們會寄一封重設密碼的信給你。</Sub>
+          </Head>
+          <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
+            <Field id="fe" required label="Email" error={shownError || undefined}>
+              <Input type="email" inputMode="email" autoComplete="username" placeholder="name@example.com" required value={email}
                 onChange={(e) => { setEmail(e.target.value); setSettled(false); }} onBlur={() => email && setSettled(true)} />
-              {shownError && <Err id="fe-err">{problem}</Err>}
-            </div>
-            {error && <div className="notice error" role="alert"><Icon name="info" /><span>{error}</span></div>}
-            <button className="au-btn primary au-glow" disabled={busy}>{busy ? '寄送中…' : '寄送重設連結'}</button>
+            </Field>
+            {error && <Notice tone="error">{error}</Notice>}
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? '寄送中…' : '寄送重設連結'}</Button>
           </form>
         </>
       )}
-      <p className="au-foot"><Link to="/login" viewTransition>回到登入</Link></p>
+      <Foot rule><Button asChild variant="link" size="md" className="px-0"><Link to="/login" viewTransition>回到登入</Link></Button></Foot>
     </AuthCard>
   );
 }
@@ -528,33 +569,32 @@ export function ResetPassword() {
   return (
     <AuthCard>
       {valid === null ? (
-        <div className="au-head" role="status"><p className="au-sub">正在確認連結…</p></div>
+        <div className="text-center" role="status"><Sub className="mx-auto">正在確認連結…</Sub></div>
       ) : valid ? (
         <>
-          <div className="au-head">
-            <h1 className="au-h1">設定新密碼</h1>
-            <p className="au-sub">請輸入新的密碼，完成後用新密碼登入。</p>
-          </div>
-          <form className="au-form" onSubmit={submit} noValidate>
+          <Head title="設定新密碼">
+            <Sub>請輸入新的密碼，完成後用新密碼登入。</Sub>
+          </Head>
+          <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
             <PasswordBox id="rp1" label="新密碼" value={form.password} onChange={set('password')} onBlur={blur('password')} error={shown('password')}
               placeholder="例如：Sing2026" autoComplete="new-password" describedBy="rp-rules" />
             <PasswordChecklist id="rp-rules" value={form.password} history />
             <PasswordBox id="rp2" label="確認新密碼" value={form.confirm} onChange={set('confirm')} onBlur={blur('confirm')} error={shown('confirm')}
               placeholder="再輸入一次新密碼" autoComplete="new-password" />
-            {error && <div className="notice error" role="alert"><Icon name="info" /><span>{error}</span></div>}
-            <div className="au-confirm-row">
-              <button className="au-btn primary au-glow au-press" disabled={busy}>{busy ? '處理中…' : '確認'}</button>
+            {error && <Notice tone="error">{error}</Notice>}
+            <div className="mt-1 flex justify-end">
+              <Button type="submit" size="lg" className="min-w-[140px] px-7" disabled={busy}>{busy ? '處理中…' : '確認'}</Button>
             </div>
           </form>
         </>
       ) : (
-        <div className="au-head" role="alert">
-          <h1 className="au-h1">連結已失效</h1>
-          <p className="au-sub">這個重設連結已經過期或使用過了。請重新申請，我們會再寄一封新的信給你。</p>
-          <Link to="/forgot-password" className="au-btn primary au-glow">重新申請重設密碼</Link>
+        <div className="flex flex-col items-center gap-2.5 text-center" role="alert">
+          <H1 className="m-0">連結已失效</H1>
+          <Sub>這個重設連結已經過期或使用過了。請重新申請，我們會再寄一封新的信給你。</Sub>
+          <Button asChild className="mt-1.5"><Link to="/forgot-password">重新申請重設密碼</Link></Button>
         </div>
       )}
-      <p className="au-foot"><Link to="/login" viewTransition>回到登入</Link></p>
+      <Foot rule><Button asChild variant="link" size="md" className="px-0"><Link to="/login" viewTransition>回到登入</Link></Button></Foot>
     </AuthCard>
   );
 }
