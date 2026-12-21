@@ -3,39 +3,9 @@ import { useNavigate } from 'react-router';
 import { dayNum, monthNum, studioToday } from '../lib/date';
 import { Icon } from './Icon';
 
-/* ---------- skeletons: shaped like the content, no spinners ---------- */
-export function Sk({ w = '100%', h = 16, card }: { w?: string | number; h?: number; card?: boolean }) {
-  return <span className={`sk${card ? ' card-sk' : ''}`} style={{ display: 'block', width: w, height: h }} />;
-}
-
-export function PageSkeleton({ blocks = [140, 200] }: { blocks?: number[] }) {
-  return (
-    <div className="skel" role="status" aria-busy="true" aria-label="載入中">
-      <Sk w="35%" h={16} />
-      <Sk w="60%" h={32} />
-      {blocks.map((h, i) => <Sk key={i} h={h} card />)}
-    </div>
-  );
-}
-
-export function ListSkeleton({ rows = 4 }: { rows?: number }) {
-  return (
-    <div className="card tight" role="status" aria-busy="true" aria-label="載入中">
-      {Array.from({ length: rows }, (_, i) => (
-        <div className="li" key={i}>
-          <Sk w={44} h={44} />
-          <div className="grow stack g1"><Sk w="50%" h={16} /><Sk w="70%" h={12} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- status: colour + shape + word, never colour alone (the dot comes from .tag:before) ---------- */
-export type Tone = 'ok' | 'accent' | 'grey' | 'warn' | 'bad';
-export function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={`tag ${tone}`}>{children}</span>;
-}
+/* skeletons and status tags live in ui/; re-exported so call sites don't change */
+export { Sk, PageSkeleton, ListSkeleton } from './ui/skeleton';
+export { Tag, type Tone } from './ui/tag';
 
 /** Calendar-leaf date: month strip on top, big day number below. Today gets a sage ring, past days go quiet. */
 export function DateBox({ date }: { date: string }) {

@@ -378,35 +378,6 @@ a {
   bottom: -8px;
   left: -8px;
 }
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 500 var(--fs-caption)/20px var(--font);
-  white-space: nowrap;
-}
-.tag:before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.tag.ok {
-  color: var(--ok);
-}
-.tag.warn {
-  color: var(--warn);
-}
-.tag.bad {
-  color: var(--bad);
-}
-.tag.grey {
-  color: var(--muted);
-}
-.tag.accent {
-  color: var(--sage-800);
-}
 .list {
   display: flex;
   flex-direction: column;
@@ -972,33 +943,6 @@ textarea.input {
 }
 .blur-img img.loaded {
   opacity: 1;
-}
-.skel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-}
-.sk {
-  border-radius: var(--r-inner);
-  background:
-    linear-gradient(
-      90deg,
-      var(--line) 0,
-      var(--secondary) 50%,
-      var(--line) 100%);
-  background-size: 200% 100%;
-  animation: sk 1.2s linear infinite;
-}
-.sk.card-sk {
-  border-radius: var(--r-card);
-}
-@keyframes sk {
-  0% {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
 }
 .app {
   min-height: 100dvh;
@@ -1628,7 +1572,6 @@ kbd {
   * {
     scroll-behavior: auto !important;
   }
-  .sk,
   .toast {
     animation: none;
   }
@@ -5899,52 +5842,6 @@ html.modal-open {
   padding: 12px 14px;
   line-height: 24px;
   resize: vertical;
-}
-.tag:before {
-  width: 9px;
-  height: 9px;
-}
-.tag.accent {
-  color: var(--primary);
-}
-.tag.ok {
-  color: var(--success);
-}
-.tag.grey {
-  color: var(--muted);
-}
-.tag.grey:before {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px currentColor;
-}
-.tag.warn {
-  color: var(--warning);
-}
-.tag.warn:before {
-  border-radius: 1px;
-  transform: rotate(45deg) scale(.85);
-}
-.tag.bad {
-  color: var(--danger);
-}
-.tag.bad:before {
-  border-radius: 0;
-  background: transparent;
-  width: 10px;
-  height: 10px;
-  background-image:
-    linear-gradient(
-      45deg,
-      transparent 40%,
-      currentColor 40%,
-      currentColor 60%,
-      transparent 60%),
-    linear-gradient(
-      -45deg,
-      transparent 40%,
-      currentColor 40%,
-      currentColor 60%,
-      transparent 60%);
 }
 .cal i {
   width: 8px;

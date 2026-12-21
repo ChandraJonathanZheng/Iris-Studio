@@ -4,6 +4,12 @@ import { useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { Button, IconButton, type ButtonProps } from '@/components/ui/button';
 import { SaveButton } from '@/components/ui/save-button';
+import { Checkbox, Field, Input, Radio, Select, Switch, Textarea } from '@/components/ui/field';
+import { Tag, type Tone } from '@/components/ui/tag';
+import { Notice } from '@/components/ui/notice';
+import { Card } from '@/components/ui/card';
+import { ListSkeleton, PageSkeleton } from '@/components/ui/skeleton';
+import { H1, H2 } from '@/components/ui/heading';
 
 const VARIANTS = ['primary', 'secondary', 'ghost', 'warn', 'danger', 'dangerSolid', 'quick', 'link'] as const;
 const SIZES = ['sm', 'md', 'lg'] as const;
@@ -17,7 +23,7 @@ const G = { 'data-gallery': 'button' } as ButtonProps;
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-10">
-      <h2 className="mb-4 font-serif text-h2 font-bold">{title}</h2>
+      <H2 className="mb-4">{title}</H2>
       {children}
     </section>
   );
@@ -49,10 +55,35 @@ function SaveDemo({ variant, size }: Pick<ButtonProps, 'variant' | 'size'>) {
   );
 }
 
+const TONES: [Tone, string][] = [['ok', '已確認'], ['accent', '本日'], ['warn', '待確認'], ['bad', '已取消'], ['grey', '已結束']];
+
+function Fields() {
+  const [on, setOn] = useState(false);
+  return (
+    <div className="grid gap-6 nav:grid-cols-2">
+      <Field id="g-name" label="姓名" hint="與證件相同" required><Input data-gallery="input" placeholder="王小明" /></Field>
+      <div data-gallery="field-error">
+        <Field id="g-phone" label="電話" error="請輸入有效的手機號碼"><Input data-gallery="input-error" defaultValue="09" aria-describedby="g-extra" /></Field>
+        <span id="g-extra" className="sr-only">只接受台灣手機號碼</span>
+      </div>
+      <Field id="g-note" label="備註"><Textarea /></Field>
+      <Field id="g-kind" label="課程"><Select><option>單堂</option><option>十堂</option></Select></Field>
+      <div className="flex flex-col gap-1">
+        <Checkbox label="同意服務條款" /><Checkbox label="接收提醒" defaultChecked />
+        <Radio name="g-r" label="上午" defaultChecked /><Radio name="g-r" label="下午" />
+      </div>
+      <div className="flex items-center gap-3">
+        <Switch data-gallery="switch" aria-label="開放預約" checked={on} onCheckedChange={setOn} />
+        <span className="text-sm">{on ? '開' : '關'}</span>
+      </div>
+    </div>
+  );
+}
+
 export function UiGallery() {
   return (
     <main className="mx-auto max-w-[960px] px-4 py-8 text-forest">
-      <h1 className="mb-8 font-serif text-h1 font-bold">UI gallery</h1>
+      <H1 className="mb-8">UI gallery</H1>
 
       <Section title="Button">
         {VARIANTS.map((v) => (
@@ -88,6 +119,31 @@ export function UiGallery() {
       <Section title="SaveButton">
         <SaveDemo />
         <div className="mt-3"><SaveDemo size="sm" /></div>
+      </Section>
+
+      <Section title="Fields"><Fields /></Section>
+
+      <Section title="Tag">
+        <Row>{TONES.map(([t, label]) => <span key={t} data-gallery="tag"><Tag tone={t}>{label}</Tag></span>)}</Row>
+      </Section>
+
+      <Section title="Notice">
+        <div className="flex flex-col gap-3">
+          <Notice tone="info">一般提醒，沒有圖示。</Notice>
+          <Notice tone="warn" action={<Button variant="warn" size="sm">查看</Button>}>名額即將額滿。</Notice>
+          <Notice tone="error">儲存失敗，請稍後再試。</Notice>
+        </div>
+      </Section>
+
+      <Section title="Card">
+        <div className="grid gap-4 nav:grid-cols-2">
+          <Card>預設內距</Card>
+          <Card tight><div className="p-5">tight：內距由內容決定</div></Card>
+        </div>
+      </Section>
+
+      <Section title="Skeleton">
+        <div className="grid gap-4 nav:grid-cols-2"><PageSkeleton blocks={[80]} /><ListSkeleton rows={3} /></div>
       </Section>
 
       <Section title="Inside legacy containers">

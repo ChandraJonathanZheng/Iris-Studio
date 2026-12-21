@@ -180,7 +180,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.getByRole('button', { name: /^回報 / }).first().click();
     await p.locator('dialog.rpt[open]').getByRole('button', { name: '確定' }).click();
     await p.getByText('已送出回報，老師確認後會通知你').waitFor();
-    await p.locator('.tag', { hasText: '待審核' }).first().waitFor();
+    await p.locator('[data-tone]', { hasText: '待審核' }).first().waitFor();
     await p.getByRole('button', { name: '撤回' }).first().click();
     await p.getByText('已撤回回報').waitFor();
   });
@@ -425,6 +425,32 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     }
   });
 }
+
+/* ---------- /__ui gallery: fields, tags, notices ---------- */
+await check('ui gallery: fields and tags', async () => {
+  const p = await newPage({ width: 1440, height: 900 });
+  try {
+    await p.goto(BASE + '/__ui');
+    await p.locator('[data-gallery=switch]').first().waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    const h1 = await p.locator('main h1').first().evaluate((e) => getComputedStyle(e).fontFamily);
+    assert(h1.startsWith('"Noto Serif TC"'), 'H1 font-family should start with Noto Serif TC, got ' + h1);
+    assert(await p.evaluate(() => document.fonts.check('700 32px "Noto Serif TC"')), 'Noto Serif TC 700 did not load');
+    await axe(p, 'ui gallery fields');
+    const sw = p.locator('[data-gallery=switch]').first();
+    assert(await sw.getAttribute('aria-checked') === 'false', 'switch starts off');
+    await sw.click();
+    assert(await sw.getAttribute('aria-checked') === 'true', 'click should turn the switch on');
+    await sw.focus(); await p.keyboard.press('Space');
+    assert(await sw.getAttribute('aria-checked') === 'false', 'Space should turn the switch off');
+    const input = p.locator('[data-gallery=input-error]');
+    assert(await input.getAttribute('aria-invalid') === 'true', 'errored input needs aria-invalid');
+    const errId = await p.locator('[data-gallery=field-error] [role=alert]').getAttribute('id');
+    assert(errId && (await input.getAttribute('aria-describedby')).split(' ').includes(errId), 'aria-describedby must contain the error id');
+    for (const g of ['dot', 'ring', 'diamond', 'cross']) assert(await p.locator(`[data-gallery=tag] [data-glyph=${g}]`).count() > 0, 'missing glyph ' + g);
+    assert(await p.locator('[data-gallery=tag] [data-glyph]').count() === 5, 'five tones, five glyph elements');
+  } finally { await p.context().close(); }
+});
 
 await check('no uncaught page errors', async () => assert(errors.length === 0, errors.join(' | ')));
 await browser.close();
