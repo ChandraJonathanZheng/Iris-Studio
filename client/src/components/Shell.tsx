@@ -155,7 +155,7 @@ function StudentMore({ onLogout }: { onLogout: () => void }) {
   useEffect(() => setOpen(false), [location.pathname, location.hash]);
   const onProfile = location.pathname.startsWith('/app/profile');
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button type="button" data-more data-active={onProfile ? '' : undefined}
           className={cn(

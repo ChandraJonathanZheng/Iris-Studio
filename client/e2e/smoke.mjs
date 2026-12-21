@@ -196,6 +196,15 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByRole('menu').waitFor({ state: 'detached' });
     assert(await more.evaluate((e) => e === document.activeElement), 'focus should return to the 更多 button');
   });
+  await check('more menu: one tap on 首頁 navigates and closes the menu', async () => {
+    await p.goto(BASE + '/app/calendar');
+    await p.waitForURL('**/app/calendar');
+    await p.locator('nav').getByRole('button', { name: '更多' }).click();
+    await p.getByRole('menu').waitFor();
+    await p.locator('.bnav').getByRole('link', { name: '首頁' }).click({ timeout: 3000 });
+    await p.waitForURL((u) => new URL(u).pathname === '/app');
+    await p.getByRole('menu').waitFor({ state: 'detached' });
+  });
   await check('回報: dialog states +1 堂 and 取消費 first; 返回 sends nothing; 確定 → 待審核; 撤回', async () => {
     await p.goto(BASE + '/app/calendar');
     await p.getByRole('tab', { name: '列表' }).click();
