@@ -260,7 +260,7 @@ export function Login() {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="pw" className="text-sm font-bold text-forest">密碼</label>
-            <Button asChild variant="link" size="sm" className="-my-2 px-0 text-sm"><Link to="/forgot-password" viewTransition>忘記密碼？</Link></Button>
+            <Button asChild variant="link" size="sm" className="-my-2 text-sm"><Link to="/forgot-password" viewTransition>忘記密碼？</Link></Button>
           </div>
           <PasswordInput id="pw" label="密碼" decorated placeholder="輸入你的密碼" autoComplete="current-password" disabled={busy} enterKeyHint="go"
             value={password} aria-invalid={!!passwordError} aria-describedby={passwordError ? 'pw-error' : undefined}
@@ -282,7 +282,7 @@ export function Login() {
           <Icon name="user" size={20} />老師登入
         </Button>
       </div>
-      <Foot>第一次來 IRIS？<Button asChild variant="link" size="md" className="px-0"><Link to="/register" viewTransition>建立帳號</Link></Button></Foot>
+      <Foot>第一次來 IRIS？<Button asChild variant="link" size="md"><Link to="/register" viewTransition>建立帳號</Link></Button></Foot>
     </AuthCard>
   );
 }
@@ -436,7 +436,7 @@ export function Register() {
         <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? '建立中…' : '建立帳號'}</Button>
         <span className="sr-only" role="status">{busy ? '正在建立帳號，請稍候。' : ''}</span>
       </form>
-      <Foot>已經有帳號？<Button asChild variant="link" size="md" className="px-0"><Link to="/login" viewTransition>登入</Link></Button></Foot>
+      <Foot>已經有帳號？<Button asChild variant="link" size="md"><Link to="/login" viewTransition>登入</Link></Button></Foot>
     </AuthCard>
   );
 }
@@ -521,7 +521,7 @@ export function ForgotPassword() {
           </form>
         </>
       )}
-      <Foot rule><Button asChild variant="link" size="md" className="px-0"><Link to="/login" viewTransition>回到登入</Link></Button></Foot>
+      <Foot rule><Button asChild variant="link" size="md"><Link to="/login" viewTransition>回到登入</Link></Button></Foot>
     </AuthCard>
   );
 }
@@ -594,7 +594,7 @@ export function ResetPassword() {
           <Button asChild className="mt-1.5"><Link to="/forgot-password">重新申請重設密碼</Link></Button>
         </div>
       )}
-      <Foot rule><Button asChild variant="link" size="md" className="px-0"><Link to="/login" viewTransition>回到登入</Link></Button></Foot>
+      <Foot rule><Button asChild variant="link" size="md"><Link to="/login" viewTransition>回到登入</Link></Button></Foot>
     </AuthCard>
   );
 }

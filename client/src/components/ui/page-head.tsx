@@ -18,7 +18,7 @@ export function PageHead({ title, over, under, back, right }: PageHeadProps) {
     <div className="flex items-center justify-between gap-4">
       <div className="flex min-w-0 grow flex-col gap-1">
         {back && (
-          <Button asChild variant="link" size="sm" className="self-start text-sm">
+          <Button asChild variant="link" size="md" className="self-start text-sm">
             <Link to={back.to} viewTransition><span aria-hidden="true">‹</span>{back.label}</Link>
           </Button>
         )}

@@ -12,6 +12,7 @@ import { PageSkeleton } from './ui';
 import { MovingPill } from './motion';
 import { cn } from '@/lib/cn';
 import { IconButton } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface Item {
@@ -167,10 +168,6 @@ function Frame({ role, name, unread, children }: { role: Role; name: string; unr
     </div>
   );
 }
-
-const Kbd = ({ children }: { children: ReactNode }) => (
-  <kbd className="ml-0.5 rounded-[4px] border border-line bg-paper px-1.5 py-[3px] font-sans text-[11px]/none font-medium text-forest">{children}</kbd>
-);
 
 /** Phone tab 更多: 個人資料 · 設定 · 登出 in a small pop-up menu (Radix DropdownMenu: arrows, Escape back to the button). */
 function StudentMore({ onLogout }: { onLogout: () => void }) {

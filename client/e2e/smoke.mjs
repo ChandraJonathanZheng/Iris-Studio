@@ -178,6 +178,38 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByRole('dialog').waitFor({ state: 'detached' });
     assert(p.url().includes('/app/book') && !p.url().includes('confirm'), p.url());
   });
+  await check('sheet: keyboard open puts focus inside, traps Tab, Escape and 關閉 return focus to the opener', async () => {
+    await p.goto(BASE + '/app');
+    const opener = p.getByRole('link', { name: /^取消預約：/ }).first();
+    await opener.waitFor();
+    const isOpener = () => opener.evaluate((e) => e === document.activeElement);
+    await opener.focus();
+    await p.keyboard.press('Enter');
+    const d = p.getByRole('dialog'); await d.waitFor();
+    await p.waitForTimeout(700);
+    assert(await p.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), 'focus did not move into the sheet');
+    for (let i = 0; i < 8; i++) { await p.keyboard.press('Tab'); assert(await p.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), `Tab ${i + 1} left the sheet`); }
+    await p.keyboard.press('Escape');
+    await d.waitFor({ state: 'detached' });
+    assert(new URL(p.url()).pathname === '/app', 'Escape should return to the parent URL, got ' + p.url());
+    await p.waitForTimeout(100);
+    assert(await isOpener(), 'Escape should return focus to the opener');
+    await p.keyboard.press('Enter');
+    await d.waitFor(); await p.waitForTimeout(700);
+    await d.getByRole('button', { name: '關閉' }).click();
+    await d.waitFor({ state: 'detached' });
+    await p.waitForTimeout(100);
+    assert(await isOpener(), '關閉 should return focus to the opener');
+  });
+  await check('sheet: short content does not scroll into blank space, text is selectable', async () => {
+    await p.goto(BASE + '/app');
+    await p.getByRole('link', { name: /^取消預約：/ }).first().click();
+    const d = p.getByRole('dialog'); await d.waitFor(); await p.waitForTimeout(700);
+    const m = await d.evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight, us: getComputedStyle(e).userSelect }));
+    assert(m.sh <= m.ch + 1, `sheet scrolls into blank space: scrollHeight ${m.sh} > clientHeight ${m.ch}`);
+    assert(m.us !== 'none', 'user-select is none on the sheet');
+    await p.keyboard.press('Escape'); await d.waitFor({ state: 'detached' });
+  });
   await check('cancel: sheet states refund rule, cancels, offers 復原', async () => {
     await p.goto(BASE + '/app');
     await p.getByRole('link', { name: /^取消預約：/ }).click();
@@ -547,7 +579,8 @@ await check('shell: 320 labels fit', async () => {
   try {
     await login(p, '學生 王小明', '**/app');
     await p.locator('[data-shell=bottom]').waitFor();
-    const bad = await p.evaluate(() => [...document.querySelectorAll('[data-shell=bottom] [data-label]')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent));
+    // a label is a fit-content flex item, so it can never overflow itself: compare the link (the box that clips) instead
+    const bad = await p.evaluate(() => [...document.querySelectorAll('[data-shell=bottom] a')].filter((a) => a.scrollWidth > a.clientWidth).map((a) => a.textContent));
     assert(bad.length === 0, 'labels overflow: ' + bad.join(','));
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'horizontal scroll on /app');
   } finally { await p.context().close(); }
@@ -568,10 +601,74 @@ await check('shell: reduced motion leaves no blur', async () => {
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   try {
     await login(p, '學生 王小明', '**/app');
+    // the blur lives on ::view-transition-*(root), not on <main>: sample the running view-transition animations through the navigation
+    await p.evaluate(() => {
+      window.__vt = { bad: [] };
+      const tick = () => {
+        for (const a of document.getAnimations()) {
+          const pe = a.effect && a.effect.pseudoElement;
+          if (!pe || !pe.startsWith('::view-transition')) continue;
+          for (const k of a.effect.getKeyframes()) if ((k.filter && k.filter !== 'none' && !/^blur\(0(px)?\)$/.test(k.filter)) || (k.transform && k.transform !== 'none')) window.__vt.bad.push(`${pe} ${k.filter ?? ''} ${k.transform ?? ''}`);
+        }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
     await p.locator('[data-shell=bottom]').getByRole('link', { name: '行事曆' }).click();
     await p.waitForURL('**/app/calendar');
-    await p.waitForTimeout(500);
-    assert(await p.locator('main').evaluate((m) => getComputedStyle(m).filter) === 'none', 'main still has a filter');
+    await p.waitForTimeout(700);
+    const vt = await p.evaluate(() => window.__vt);
+    assert(vt.bad.length === 0, 'view-transition animation with a filter/transform under reduced motion: ' + vt.bad.slice(0, 2).join(' | '));
+  } finally { await ctx.close(); }
+});
+
+await check('⌘K: Escape returns focus to the 快速搜尋 button', async () => {
+  const p = await newPage({ width: 1440, height: 900 });
+  try {
+    await login(p, '學生 王小明', '**/app');
+    const btn = p.getByRole('button', { name: /快速搜尋/ });
+    await btn.click();
+    const d = p.getByRole('dialog', { name: '快速搜尋' }); await d.waitFor();
+    await p.keyboard.press('Escape');
+    await d.waitFor({ state: 'detached' });
+    await p.waitForTimeout(100);
+    assert(await btn.evaluate((e) => e === document.activeElement), 'focus should be back on 快速搜尋');
+  } finally { await p.context().close(); }
+});
+await check('button asChild link: hover underline appears; back link lines up with the H1 and is 44px tall', async () => {
+  const p = await newPage({ width: 1440, height: 900 });
+  try {
+    await login(p, '學生 王小明', '**/app');
+    await spaGo(p, '/app/quota');
+    const back = p.locator('main').getByRole('link', { name: /首頁/ }).first();
+    await back.waitFor();
+    const before = await back.evaluate((e) => getComputedStyle(e).backgroundSize);
+    await back.hover(); await p.waitForTimeout(400);
+    const after = await back.evaluate((e) => getComputedStyle(e).backgroundSize);
+    assert(before !== after && /^100%/.test(after), `hover underline did not grow: ${before} -> ${after}`);
+    const [lb, hb, tb] = await Promise.all([back.boundingBox(), p.locator('main h1').first().boundingBox(), back.locator('span').first().boundingBox()]);
+    assert(Math.abs(tb.x - hb.x) <= 1, `back link text starts ${tb.x - hb.x}px away from the H1`);
+    assert(lb.height >= 44, `back link hit area is ${lb.height}px tall`);
+  } finally { await p.context().close(); }
+});
+await check('/app/book is a top-level page: no back link', async () => {
+  const p = await newPage({ width: 390, height: 844 });
+  try {
+    await login(p, '學生 王小明', '**/app');
+    await spaGo(p, '/app/book');
+    await p.locator('main h1').getByText('預約課程').waitFor();
+    assert(await p.locator('main').getByRole('link', { name: /首頁/ }).count() === 0, '/app/book still shows ‹ 首頁');
+  } finally { await p.context().close(); }
+});
+await check('sheet: reduced motion leaves no transform on the dialog', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  try {
+    await login(p, '學生 王小明', '**/app');
+    await p.getByRole('link', { name: /^取消預約：/ }).first().click();
+    const d = p.getByRole('dialog'); await d.waitFor(); await p.waitForTimeout(500);
+    const t = await d.evaluate((e) => getComputedStyle(e).transform);
+    assert(t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)', 'dialog still has a transform: ' + t);
   } finally { await ctx.close(); }
 });
 

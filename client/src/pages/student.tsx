@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, newIdempotencyKey } from '../lib/api';
 import {
-  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtFullDate, fmtSlot,
+  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtFullDate, fmtSlot, fmtStamp,
   initialOf, LESSON_TYPE_LABEL, monthGrid, studioToday,
 } from '../lib/date';
 import { CONSENT_TEXT, CONSENT_VERSION } from '../lib/legal';
@@ -436,7 +436,7 @@ export function Book() {
 
   return (
     <>
-      <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} back={{ label: '首頁', to: '/app' }} />
+      <PageHead title="預約課程" over={`剩餘 ${me.credits} 堂`} />
       {me.credits <= 0 && (
         <div className="sh-todo-card buy bk-empty" role="alert">
           <span className="sh-todo-ic" aria-hidden="true"><Icon name="receipt" size={22} /></span>
@@ -1009,7 +1009,7 @@ function ConsentSettings() {
           {c.history.map((h, i) => (
             <li key={i}>
               <span>{CONSENT_LABEL[h.kind]}：{h.granted ? '同意' : '撤回／不同意'}</span>
-              <span>{new Date(h.at).toLocaleString('zh-TW')} · 版本 {h.version}</span>
+              <span>{fmtStamp(h.at)} · 版本 {h.version}</span>
             </li>
           ))}
         </ul>

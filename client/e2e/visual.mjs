@@ -22,6 +22,14 @@ if (!Number.isFinite(THRESHOLD) || THRESHOLD < 0) die(`--threshold must be a num
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '.visual');
 const dirs = { base: join(root, 'base'), now: join(root, 'now'), diff: join(root, 'diff') };
 for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
+
+// The baseline remembers whether the shell was masked: a masked check against an unmasked baseline (or the reverse) would diff every page.
+const metaPath = join(dirs.base, 'meta.json');
+const baseMeta = existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, 'utf8')) : { maskShell: false }; // baselines from before this file existed were unmasked
+if (baseMeta.maskShell !== MASK_SHELL) {
+  if (!UPDATE) die(`the baseline was taken ${baseMeta.maskShell ? 'with' : 'without'} --mask-shell, this run ${MASK_SHELL ? 'uses' : 'does not use'} it. Re-run ${baseMeta.maskShell ? 'with' : 'without'} --mask-shell, or refresh the baseline with --update ${MASK_SHELL ? '--mask-shell ' : ''}(all shots, no --only).`);
+  if (ONLY) die('cannot change --mask-shell for part of the baseline: run --update without --only');
+}
 if (!UPDATE) for (const k of ['now', 'diff']) { rmSync(dirs[k], { recursive: true, force: true }); mkdirSync(dirs[k], { recursive: true }); }
 
 const ROUTES = [
@@ -122,5 +130,6 @@ for (const { name, w, file } of jobs.sort((a, b) => a.name.localeCompare(b.name)
   if (bad) failed++;
   console.log(`${label}  ${(frac * 100).toFixed(3)}%${bad ? '  FAIL' : ''}`);
 }
+if (UPDATE) writeFileSync(metaPath, JSON.stringify({ maskShell: MASK_SHELL }) + '\n');
 console.log(UPDATE ? `${jobs.length} baselines written` : `${jobs.length} shots, ${failed} over ${(THRESHOLD * 100).toFixed(3)}%`);
 process.exit(failed ? 1 : 0);

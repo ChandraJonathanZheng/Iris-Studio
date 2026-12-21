@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { fmtDate } from '../lib/date';
+import { fmtDate, fmtStamp } from '../lib/date';
 import { LEGAL_DOCS, legalDoc, readCookiePrefs, saveCookiePrefs, type Block } from '../lib/legal';
 import { useSendPrivacyRequest } from '../lib/queries';
 import type { PrivacyRequestType } from '../lib/types';
@@ -85,7 +85,7 @@ function CookiePreferences() {
         <button className="switch" role="switch" aria-checked={analytics} aria-labelledby="ck-an" aria-describedby="ck-an-d" onClick={() => setAnalytics(!analytics)} />
       </div>
       <div className="lg-ck-foot">
-        <p className="lg-ck-s">{prefs ? `上次儲存：${new Date(prefs.savedAt).toLocaleString('zh-TW')}` : '尚未儲存，非必要 Cookie 維持關閉。'}</p>
+        <p className="lg-ck-s">{prefs ? `上次儲存：${fmtStamp(prefs.savedAt)}` : '尚未儲存，非必要 Cookie 維持關閉。'}</p>
         <button className="btn primary" onClick={() => { setPrefs(saveCookiePrefs({ analytics })); toast({ text: '已儲存 Cookie 設定' }); }}>儲存設定</button>
       </div>
     </section>

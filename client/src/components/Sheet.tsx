@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/button';
@@ -21,7 +21,16 @@ export function RouteSheet({ title, parent = '..', children, dismissible = true,
 }) {
   const goBack = useSheetClose(parent);
   const [open, setOpen] = useState(true);
-  const close = () => { setOpen(false); window.setTimeout(onClose ?? goBack, 180); };
+  // the control that opened the sheet (still focused during the first render); focus goes back to it on close if it is still on the page
+  const opener = useRef<Element | null>(typeof document === 'undefined' ? null : document.activeElement);
+  const close = () => {
+    setOpen(false);
+    window.setTimeout(() => {
+      (onClose ?? goBack)();
+      const el = opener.current;
+      if (el instanceof HTMLElement && el.isConnected && el !== document.body) window.setTimeout(() => { if (el.isConnected) el.focus({ preventScroll: true }); }, 0);
+    }, 180);
+  };
   return (
     <Drawer open={open} dismissible={dismissible} onOpenChange={(o) => { if (!o) close(); }}>
       <DrawerContent>

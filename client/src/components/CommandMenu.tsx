@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { Kbd } from '@/components/ui/kbd';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { qk } from '../lib/queries';
 import type { Role, StudentSummary } from '../lib/types';
@@ -42,7 +43,21 @@ export function CommandMenu({ role, open, setOpen }: { role: Role; open: boolean
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, setOpen]);
-  useEffect(() => { if (!open) setSearch(''); }, [open]);
+  // cmdk's dialog has no Trigger, so Radix has nothing to return focus to: remember the opener and give focus back on close.
+  // Read while rendering (before Radix moves focus into the dialog); skipped when the opener is gone or was never focused.
+  const opener = useRef<Element | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current) opener.current = document.activeElement;
+  useEffect(() => {
+    wasOpen.current = open;
+    if (open) return;
+    setSearch('');
+    const el = opener.current;
+    opener.current = null;
+    if (!(el instanceof HTMLElement) || el === document.body) return;
+    const t = window.setTimeout(() => { if (el.isConnected) el.focus({ preventScroll: true }); }, 0);
+    return () => window.clearTimeout(t);
+  }, [open]);
 
   const students = role === 'Teacher' ? qc.getQueryData<StudentSummary[]>(qk.students) ?? [] : [];
   const go = (to: string) => { setOpen(false); navigate(to, { viewTransition: true }); };
@@ -77,10 +92,10 @@ export function CommandMenu({ role, open, setOpen }: { role: Role; open: boolean
         )}
       </CommandList>
       <div className="flex gap-4 border-t border-line px-4 py-3 text-[12px] text-muted" aria-hidden="true">
-        <span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span>
-        <span><kbd>Enter</kbd> 開啟</span>
-        <span><kbd>Esc</kbd> 關閉</span>
-        <span><kbd>{SHORTCUT_KEY}</kbd><kbd>K</kbd> 開關</span>
+        <span><Kbd>↑</Kbd><Kbd>↓</Kbd> 選擇</span>
+        <span><Kbd>Enter</Kbd> 開啟</span>
+        <span><Kbd>Esc</Kbd> 關閉</span>
+        <span><Kbd>{SHORTCUT_KEY}</Kbd><Kbd>K</Kbd> 開關</span>
       </div>
     </CommandDialog>
   );

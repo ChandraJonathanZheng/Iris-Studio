@@ -42,7 +42,7 @@
 }
 
 /* Overlays (drawer, dialog, menu, toast). Opacity always; the scale / lift only without reduced motion.
-   `ov-*` names are new. The vaul rules use !important because vaul injects its own unlayered keyframes. */
+   `ov-*` names are new. The vaul rules use !important because vaul injects its own unlayered keyframes. The drawer overlay keeps vaul's own fade. */
 @keyframes ov-in { from { opacity: 0; } }
 @keyframes ov-out { to { opacity: 0; } }
 @keyframes ov-pop-in { from { opacity: 0; scale: .96; } }
@@ -64,6 +64,12 @@
     [data-vaul-drawer][data-state=open] { animation-name: ov-in !important; animation-duration: 160ms !important; }
     [data-vaul-drawer][data-state=closed] { animation-name: ov-out !important; animation-duration: 120ms !important; }
   }
+
+  /* vaul's unlayered CSS beats normal layered rules, so these three are !important (layered !important beats unlayered).
+     ::after is a 200%-tall "keep the background while dragging" strip: inside overflow:auto it made every sheet scroll into blank space.
+     user-select:none (desktop pointers only) would stop people copying a date or an amount from a sheet. */
+  [data-vaul-drawer]::after { content: none !important; }
+  [data-vaul-drawer] { user-select: text !important; }
 }
 
 /* Page swap: only the content region blurs and fades; the shell layers (named side / bottom) are live and stay sharp.

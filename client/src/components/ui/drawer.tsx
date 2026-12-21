@@ -7,12 +7,16 @@ export const Drawer = Vaul.Root;
 export const DrawerTrigger = Vaul.Trigger;
 export const DrawerClose = Vaul.Close;
 
-export function DrawerContent({ className, children, ...rest }: ComponentProps<typeof Vaul.Content>) {
+export function DrawerContent({ className, children, onOpenAutoFocus, ...rest }: ComponentProps<typeof Vaul.Content>) {
   return (
     <Vaul.Portal>
-      <Vaul.Overlay className="ov-fade fixed inset-0 z-40 bg-forest/30" />
+      <Vaul.Overlay className="fixed inset-0 z-40 bg-forest/30" />
       <Vaul.Content
         aria-describedby={undefined}
+        tabIndex={-1}
+        // vaul 1.x prevents Radix's focus-on-open (autoFocus defaults to false), so the focus trap never engages.
+        // Focus the content node itself: a screen reader reads the title, and no phone keyboard pops up.
+        onOpenAutoFocus={(e) => { onOpenAutoFocus?.(e); e.preventDefault(); (e.currentTarget as HTMLElement).focus({ preventScroll: true }); }}
         className={cn(
           'fixed inset-x-2 bottom-[calc(8px+var(--safe-b))] z-41 flex flex-col gap-4 overflow-auto outline-none',
           'max-h-[calc(100dvh-48px-var(--safe-t))] rounded-card bg-paper px-6 pt-4 pb-6 shadow-raised',

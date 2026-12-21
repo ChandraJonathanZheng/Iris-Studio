@@ -1,5 +1,9 @@
 @layer base {
   :root {
+    /* layout vars the primitives read (toast, sheet); the legacy styles.css has its own copy until P6 deletes it */
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --bnav-h: 68px;
     --h1-size: 32px;
     --h1-line: 40px;
     --h2-size: 24px;

@@ -75,9 +75,6 @@
   --fs-sm:14px;
   --fs-caption:13px;
   --fs-over:12px;
-  --safe-t:env(safe-area-inset-top,0px);
-  --safe-b:env(safe-area-inset-bottom,0px);
-  --bnav-h:68px;
 }
 @media (max-width: 900px) {
   :root {
@@ -6732,11 +6729,6 @@ mark.lg-todo {
   padding: 0 4px;
 }
 
-.notice.ok {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
 .lp-intro {
   --lp-head:68px;
   position: relative;
@@ -7952,12 +7944,6 @@ mark.lg-todo {
 }
 .ft-tag {
   margin-bottom: 0;
-}
-.ph-under {
-  margin: 2px 0 0;
-  font: 400 14px/20px var(--font);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .bk-warn,
 .bk-warn svg {
