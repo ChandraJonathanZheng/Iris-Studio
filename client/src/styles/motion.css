@@ -1,0 +1,42 @@
+/* Save Motion V2 (儲存 → dots → Saved → ✓ drawn): the parts that cannot be utilities (child choreography,
+   keyframes). The button itself is `components/ui/save-button.tsx`; ordering is its `data-phase`. */
+@keyframes sv-press { 0% { transform: scale(1); } 55% { transform: scale(.92); } 100% { transform: scale(1); } }
+@keyframes sv-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+@keyframes sv-dot-out { to { transform: translateY(7px); opacity: 0; } }
+@keyframes sv-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes sv-draw { to { stroke-dashoffset: 0; } }
+
+@layer components {
+  .sv-btn > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; }
+  .sv-label { transition: opacity 140ms var(--ease-button); }
+  .sv-btn:not([data-phase=idle]) .sv-label { opacity: 0; }
+  .sv-btn[data-phase=loading] { animation: sv-press 260ms var(--ease-button); }
+
+  .sv-dots { gap: 6px; opacity: 0; }
+  .sv-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-gold); }
+  .sv-btn[data-phase=loading] .sv-dots, .sv-btn[data-phase=completing] .sv-dots { opacity: 1; }
+  .sv-btn[data-phase=loading] .sv-dots i { animation: sv-dot 650ms var(--ease-button) infinite; }
+  .sv-btn[data-phase=loading] .sv-dots i:nth-child(2) { animation-delay: 110ms; }
+  .sv-btn[data-phase=loading] .sv-dots i:nth-child(3) { animation-delay: 220ms; }
+  .sv-btn[data-phase=completing] .sv-dots i { animation: sv-dot-out 200ms var(--ease-button) both; }
+  .sv-btn[data-phase=completing] .sv-dots i:nth-child(2) { animation-delay: 75ms; }
+  .sv-btn[data-phase=completing] .sv-dots i:nth-child(3) { animation-delay: 150ms; }
+
+  .sv-done { gap: 6px; visibility: hidden; }
+  .sv-btn[data-phase=revealing] .sv-done, .sv-btn[data-phase=checked] .sv-done { visibility: visible; }
+  .sv-word { display: inline-flex; letter-spacing: .02em; }
+  .sv-word b { font-weight: 700; opacity: 0; transform: translateY(4px); }
+  /* reverse spatial reveal: D, E, V, A, S each drop into its own fixed slot; the word still reads "Saved" */
+  .sv-btn[data-phase=revealing] .sv-word b { animation: sv-letter 220ms var(--ease-button) calc(var(--i) * 70ms) both; }
+  .sv-btn[data-phase=checked] .sv-word b { opacity: 1; transform: none; }
+  /* check: space reserved from the start; stroke draws left tip → bend → right tip only after the whole word is visible */
+  .sv-done svg { flex: none; overflow: visible; }
+  .sv-done path { fill: none; stroke: var(--color-gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .sv-btn[data-phase=checked] .sv-done path { animation: sv-draw 360ms cubic-bezier(.65, 0, .35, 1) forwards; }
+
+  /* reduced motion: the state still swaps visibly, nothing moves */
+  @media (prefers-reduced-motion: reduce) {
+    .sv-btn[data-phase=checked] .sv-done path { stroke-dashoffset: 0; }
+    .sv-btn[data-phase=revealing] .sv-word b { opacity: 1; transform: none; }
+  }
+}

@@ -4,7 +4,7 @@
 // the server until she saves the new one: closing the dialog halfway never loses her note.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
-import { SaveButton } from './motion';
+import { SaveButton } from '@/components/ui/save-button';
 import { useToast } from './Toast';
 import { fmtMD } from '../lib/date';
 import { cleanNoteHtml, noteHtmlText } from '../lib/noteHtml';

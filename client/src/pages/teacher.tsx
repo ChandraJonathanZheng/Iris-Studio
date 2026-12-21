@@ -10,7 +10,7 @@ import {
   useTeacherAvatar, useTeacherCancel, useTeacherProfile,
 } from '../lib/queries';
 import type { Lesson, PrivacyRequestType, TeacherProfile, TeacherStatus } from '../lib/types';
-import { SaveButton } from '../components/motion';
+import { SaveButton } from '@/components/ui/save-button';
 import { NoteButton, RecentPayments, TodayTimeline } from '../components/HomeBlocks';
 import { LessonNoteDialog } from '../components/LessonNoteDialog';
 import { Icon } from '../components/Icon';
@@ -510,7 +510,7 @@ function ProfileForm({ p }: { p: TeacherProfile }) {
             {STATUS_IDEAS[f.status].map((m) => <button key={m} type="button" className="tp-idea" onClick={() => set('statusMessage', m)}>{m}</button>)}
           </div>
         </section>
-        <SaveButton className="block" status={save.status} disabled={!dirty || labelMissing} />
+        <SaveButton className="w-full" status={save.status} disabled={!dirty || labelMissing} />
       </form>
       <SignInMethods p={p} />
     </>

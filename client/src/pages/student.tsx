@@ -14,7 +14,8 @@ import {
 } from '../lib/queries';
 import type { ConsentKind, Lesson, Me } from '../lib/types';
 import { FixedSchedule } from './student-fixed';
-import { MovingPill, SaveButton } from '../components/motion';
+import { MovingPill } from '../components/motion';
+import { SaveButton } from '@/components/ui/save-button';
 import { Icon, type IconName } from '../components/Icon';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
 import { useCurrentUser } from '../components/Shell';
@@ -950,7 +951,7 @@ export function Profile() {
           </select>
         </div>
         <div className="field"><label htmlFor="p-goal">學習目標</label><textarea id="p-goal" placeholder="例如：想把高音唱穩、準備婚禮獻唱" className="input" value={f.goal} onChange={set('goal')} maxLength={300} /></div>
-        <SaveButton className="block" status={save.status} />
+        <SaveButton className="w-full" status={save.status} />
       </form>
       <ConsentSettings />
       <button className="btn ghost block mobile-only" onClick={() => { navigate('/'); logout.mutate(); }}><Icon name="logout" size={18} />登出</button>

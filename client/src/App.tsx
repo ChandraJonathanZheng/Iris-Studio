@@ -55,5 +55,8 @@ export const routes: RouteObject[] = [
       { path: 'availability', lazy: lazy(availability, 'AvailabilityPage'), children: [{ path: 'range/:weekday/:idx', lazy: lazy(availability, 'RangeSheet') }, { path: 'date/:date', lazy: lazy(availability, 'OverrideSheet') }] },
     ],
   },
+  // component gallery: dev and mock builds only (the constant folds at build time, so netlify/proto never ship it)
+  ...(import.meta.env.DEV || import.meta.env.MODE === 'mock'
+    ? [{ path: '/__ui', lazy: async () => ({ Component: (await import('./pages/UiGallery')).UiGallery }) }] : []),
   { path: '*', Component: Landing },
 ];

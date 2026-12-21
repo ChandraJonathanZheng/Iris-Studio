@@ -374,6 +374,50 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
   await p.context().close();
 }
 
+/* ---------- /__ui gallery: Taman Pagi button family ---------- */
+{
+  const look = (p, sel) => p.locator(sel).first().evaluate((el) => {
+    const c = getComputedStyle(el);
+    return [c.backgroundColor, c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.borderRadius, c.color, el.getBoundingClientRect().height].join('|');
+  });
+  await check('ui gallery: buttons', async () => {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      const p = await newPage(viewport);
+      try {
+        await p.goto(BASE + '/__ui');
+        await p.locator('[data-gallery=button]').first().waitFor();
+        await axe(p, `ui gallery ${viewport.width}`);
+        const heights = await p.locator('[data-gallery=button][data-size=md]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+        assert(heights.length > 0 && heights.every((h) => h >= 44), `${viewport.width}: md buttons must be >= 44px tall, got ${heights}`);
+        const primary = '[data-gallery=button][data-variant=primary][data-size=md]:not([disabled])';
+        const secondary = '[data-gallery=button][data-variant=secondary][data-size=md]:not([disabled])';
+        assert(await p.locator(`[data-ctx=free] ${primary}`).first().evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(36, 69, 47)', 'primary background');
+        assert(await p.locator('[data-ctx=free] [data-gallery=button][disabled]').first().evaluate((e) => getComputedStyle(e).borderTopStyle) === 'dashed', 'disabled border must be dashed');
+        await p.evaluate(() => document.activeElement?.blur());
+        await p.keyboard.press('Tab');
+        const focus = await p.evaluate(() => { const e = document.activeElement; const c = getComputedStyle(e); return { g: e.hasAttribute('data-gallery'), w: parseFloat(c.outlineWidth), c: c.outlineColor }; });
+        assert(focus.g && focus.w >= 2 && focus.c === 'rgb(36, 69, 47)', 'keyboard focus ring: ' + JSON.stringify(focus));
+        for (const [name, sel] of [['primary', primary], ['secondary', secondary]]) {
+          const free = await look(p, `[data-ctx=free] ${sel}`);
+          for (const ctx of ['card', 'sheet', 'au-form']) {
+            assert(await look(p, `[data-ctx=${ctx}] ${sel}`) === free, `${viewport.width}: ${name} inside .${ctx} differs from free-standing`);
+          }
+        }
+      } finally { await p.context().close(); }
+    }
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    try {
+      const p = await ctx.newPage();
+      p.setDefaultTimeout(8000);
+      await p.goto(BASE + '/__ui');
+      const quick = p.locator('[data-gallery=button][data-variant=quick]').first();
+      await quick.hover();
+      await p.waitForTimeout(400);
+      assert(await quick.evaluate((e) => getComputedStyle(e).transform) === 'none', 'quick button must not transform under reduced motion');
+    } finally { await ctx.close(); }
+  });
+}
+
 await check('no uncaught page errors', async () => assert(errors.length === 0, errors.join(' | ')));
 await browser.close();
 for (const [s, n, m] of results) console.log(`${s === 'PASS' ? '✓' : '✗'} ${n}${m ? `  — ${m}` : ''}`);

@@ -212,49 +212,9 @@ h3, h4, .h3 { font-weight: 700; line-height: 1.45; }
 @keyframes tp-page-out { to { opacity: 0; filter: blur(6px); } }
 @keyframes tp-page-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
 
-/* ---------- Save Motion V2: 儲存 → dots → Saved → ✓ drawn ---------- */
-.btn.save { display: inline-grid; place-items: center; overflow: hidden; }
-.btn.save > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; }
-.btn.save[disabled]:not([data-phase=idle]) {
-  background: var(--color-primary) !important; color: var(--color-base) !important;
-  border: 1px solid var(--color-primary) !important; cursor: progress;
-}
-.btn.save .sv-label { transition: opacity 140ms var(--ease-button); }
-.btn.save:not([data-phase=idle]) .sv-label { opacity: 0; }
-.btn.save[data-phase=loading] { animation: tp-save-press 260ms var(--ease-button); }
-@keyframes tp-save-press { 0% { transform: scale(1); } 55% { transform: scale(.92); } 100% { transform: scale(1); } }
-.sv-dots { gap: 6px; opacity: 0; }
-.sv-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-accent); }
-.btn.save[data-phase=loading] .sv-dots, .btn.save[data-phase=completing] .sv-dots { opacity: 1; }
-.btn.save[data-phase=loading] .sv-dots i { animation: tp-dot 650ms var(--ease-button) infinite; }
-.btn.save[data-phase=loading] .sv-dots i:nth-child(2) { animation-delay: 110ms; }
-.btn.save[data-phase=loading] .sv-dots i:nth-child(3) { animation-delay: 220ms; }
-@keyframes tp-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
-.btn.save[data-phase=completing] .sv-dots i { animation: tp-dot-out 200ms var(--ease-button) both; }
-.btn.save[data-phase=completing] .sv-dots i:nth-child(2) { animation-delay: 75ms; }
-.btn.save[data-phase=completing] .sv-dots i:nth-child(3) { animation-delay: 150ms; }
-@keyframes tp-dot-out { to { transform: translateY(7px); opacity: 0; } }
-.sv-done { gap: 6px; visibility: hidden; }
-.btn.save[data-phase=revealing] .sv-done, .btn.save[data-phase=checked] .sv-done { visibility: visible; }
-.sv-word { display: inline-flex; letter-spacing: .02em; }
-.sv-word b { font-weight: 700; opacity: 0; transform: translateY(4px); }
-/* reverse spatial reveal: D, E, V, A, S each drop into its own fixed slot; the word still reads "Saved" */
-.btn.save[data-phase=revealing] .sv-word b { animation: tp-letter 220ms var(--ease-button) calc(var(--i) * 70ms) both; }
-.btn.save[data-phase=checked] .sv-word b { opacity: 1; transform: none; }
-@keyframes tp-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-/* check: space reserved from the start; stroke draws left tip → bend → right tip only after the whole word is visible */
-.sv-done svg { flex: none; overflow: visible; }
-.sv-done path { fill: none; stroke: var(--color-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.btn.save[data-phase=checked] .sv-done path { animation: tp-draw 360ms cubic-bezier(.65, 0, .35, 1) forwards; }
-@keyframes tp-draw { to { stroke-dashoffset: 0; } }
-.save-err { margin: 0; color: var(--color-danger); font-weight: 700; font-size: 14px; line-height: 1.5; }
-.save-err:before { content: "✕ "; }
-
 /* ---------- reduced motion: no stretch, bounce, blur or transforms; state still swaps visibly ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .btn:active, .btn:hover, .btn .ic, .icon-btn svg, .iconbtn svg, .btn.quick:hover { transform: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; filter: none; }
-  .btn.save[data-phase=checked] .sv-done path { stroke-dashoffset: 0; }
-  .btn.save[data-phase=revealing] .sv-word b { opacity: 1; transform: none; }
 }

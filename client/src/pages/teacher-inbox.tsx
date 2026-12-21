@@ -8,7 +8,8 @@ import {
   useRequests, useResendConsultConfirmation, useScheduleConsult, useStudio,
 } from '../lib/queries';
 import type { ChangeRequest, Consult, Payment, PaymentStatus, Proposal } from '../lib/types';
-import { MovingPill, SaveButton } from '../components/motion';
+import { MovingPill } from '../components/motion';
+import { SaveButton } from '@/components/ui/save-button';
 import { Icon, type IconName } from '../components/Icon';
 import { RescheduleCard, SlotCompare, StatusRow, type RescheduleStatus } from '../components/RescheduleCard';
 import { RouteSheet, useSheetClose } from '../components/Sheet';
@@ -568,7 +569,7 @@ function ScheduleConsultForm({ c, close }: { c: Consult; close: () => void }) {
       </p>
       <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
         <button type="button" className="btn ghost sm" onClick={close}>取消</button>
-        <SaveButton className="sm" status={schedule.status} disabled={!ok} />
+        <SaveButton size="sm" status={schedule.status} disabled={!ok} />
       </div>
     </form>
   );
