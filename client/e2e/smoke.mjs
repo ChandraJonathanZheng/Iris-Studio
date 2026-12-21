@@ -378,7 +378,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
 {
   const look = (p, sel) => p.locator(sel).first().evaluate((el) => {
     const c = getComputedStyle(el);
-    return [c.backgroundColor, c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.borderRadius, c.color, el.getBoundingClientRect().height].join('|');
+    return [c.backgroundColor, c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.borderRadius, c.color, c.padding, c.fontSize, c.lineHeight, c.boxShadow, el.getBoundingClientRect().height].join('|');
   });
   await check('ui gallery: buttons', async () => {
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
@@ -405,16 +405,24 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
         }
       } finally { await p.context().close(); }
     }
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-    try {
-      const p = await ctx.newPage();
-      p.setDefaultTimeout(8000);
-      await p.goto(BASE + '/__ui');
-      const quick = p.locator('[data-gallery=button][data-variant=quick]').first();
-      await quick.hover();
-      await p.waitForTimeout(400);
-      assert(await quick.evaluate((e) => getComputedStyle(e).transform) === 'none', 'quick button must not transform under reduced motion');
-    } finally { await ctx.close(); }
+    const moved = (el) => el.evaluate((e) => { const c = getComputedStyle(e); return { transform: c.transform, scale: c.scale, translate: c.translate, rotate: c.rotate }; });
+    const still = (o) => o.transform === 'none' && ['none', '1', '1 1', ''].includes(o.scale) && ['none', '0px', '0px 0px', ''].includes(o.translate) && ['none', '0deg', ''].includes(o.rotate);
+    for (const reduce of [true, false]) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+      try {
+        const p = await ctx.newPage();
+        p.setDefaultTimeout(8000);
+        await p.goto(BASE + '/__ui');
+        const quick = p.locator('[data-gallery=button][data-variant=quick]').first();
+        const arrow = p.locator('[data-gallery=button][data-variant=primary][data-size=md]:not([disabled]) .ic-arrow').first();
+        await quick.hover(); await p.waitForTimeout(400);
+        const q = await moved(quick);
+        await arrow.hover(); await p.waitForTimeout(400);
+        const a = await moved(arrow);
+        if (reduce) assert(still(q) && still(a), 'reduced motion: quick and .ic-arrow must not move, got ' + JSON.stringify({ q, a }));
+        else assert(!still(q) && !still(a), 'normal motion: hover must move quick and .ic-arrow, got ' + JSON.stringify({ q, a }));
+      } finally { await ctx.close(); }
+    }
   });
 }
 

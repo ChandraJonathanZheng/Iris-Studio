@@ -15,7 +15,6 @@ const base = [
   // disabled: dashed outline so the state is not hue alone, and nothing moves
   'disabled:bg-wash disabled:text-forest/50 disabled:border disabled:border-dashed disabled:border-forest/35',
   'disabled:shadow-none disabled:cursor-not-allowed disabled:translate-0 disabled:scale-100 disabled:bg-none',
-  'motion-reduce:transform-none',
 ].join(' ');
 
 export const buttonVariants = cva(base, {
