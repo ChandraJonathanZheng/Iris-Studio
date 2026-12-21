@@ -43,7 +43,7 @@ const switchUser = async (p, signIn) => {
   await p.waitForURL('**/login');
   await signIn();
 };
-const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原' });
+const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '復原' });
 
 /* ---------- public ---------- */
 {
@@ -186,6 +186,16 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await d.getByRole('button', { name: /^取消 .+ 的課$/ }).click();
     await toastUndo(p).waitFor();
   });
+  await check('more menu: Escape closes and returns focus', async () => {
+    await p.goto(BASE + '/app');
+    await p.waitForURL('**/app');
+    const more = p.locator('nav').getByRole('button', { name: '更多' });
+    await more.click();
+    await p.getByRole('menu').waitFor();
+    await p.keyboard.press('Escape');
+    await p.getByRole('menu').waitFor({ state: 'detached' });
+    assert(await more.evaluate((e) => e === document.activeElement), 'focus should return to the 更多 button');
+  });
   await check('回報: dialog states +1 堂 and 取消費 first; 返回 sends nothing; 確定 → 待審核; 撤回', async () => {
     await p.goto(BASE + '/app/calendar');
     await p.getByRole('tab', { name: '列表' }).click();
@@ -245,12 +255,21 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await d.getByText('請輸入筆記內容。').waitFor();
     await d.getByRole('textbox', { name: '筆記內容' }).fill('今天練了換聲區');
     await d.getByRole('button', { name: '儲存筆記' }).click();
-    await p.locator('.toast', { hasText: '的課堂筆記' }).waitFor();
+    await p.locator('[data-toast]', { hasText: '的課堂筆記' }).waitFor();
     await d.waitFor({ state: 'detached' });
     await p.getByRole('button', { name: /的課堂筆記（已有筆記）$/ }).first().waitFor();
   });
   await check('teacher: sidebar visible, bottom bar hidden at 1280px', async () => {
     assert(await p.locator('.side').isVisible() && !(await p.locator('.bnav').isVisible()), 'nav mode');
+  });
+  await check('⌘K: type 行事曆 + Enter navigates', async () => {
+    await p.goto(BASE + '/teacher');
+    await p.locator('.side').waitFor();
+    await p.waitForTimeout(500);
+    await p.keyboard.press('Control+k');
+    await p.getByPlaceholder('搜尋畫面、學生或動作…').fill('行事曆');
+    await p.keyboard.press('Enter');
+    await p.waitForURL('**/teacher/calendar');
   });
   await check('Ctrl+K opens the command menu and navigates', async () => {
     await p.keyboard.press('Control+k');
@@ -278,7 +297,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     const d = p.locator('dialog.rcpt[open]'); await d.waitFor();
     await d.getByRole('checkbox').check();
     await d.getByRole('button', { name: /^確認，加/ }).click();
-    await p.locator('.toast', { hasText: '已確認收據' }).waitFor();
+    await p.locator('[data-toast]', { hasText: '已確認收據' }).waitFor();
     await d.waitFor({ state: 'detached' });
   });
   await check('requests: 改時間 — before→after cards, 時段衝突 only in the pill tooltip, approved card stays', async () => {
@@ -338,7 +357,7 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await d.getByRole('radio', { name: '補課' }).click();
     assert(await d.getByRole('button', { name: '儲存調整' }).isEnabled(), 'should enable after a reason');
     await d.getByRole('button', { name: '儲存調整' }).click();
-    const toast = p.locator('.toast', { hasText: '已記錄並通知' }); await toast.waitFor();
+    const toast = p.locator('[data-toast]', { hasText: '已記錄並通知' }); await toast.waitFor();
     assert(await toast.getByRole('button', { name: '復原' }).count() === 0, 'no 復原 on a credit adjustment');
   });
   await check('availability: toggle a weekday shows a toast with 復原', async () => {
@@ -355,12 +374,12 @@ const toastUndo = (p) => p.locator('.toast').getByRole('button', { name: '復原
     await p.getByRole('button', { name: '新增', exact: true }).click();
     await p.getByText(/這不是 Instagram Reels 連結/).waitFor();
     await p.getByRole('button', { name: '取消' }).click();
-    await p.waitForURL(/\/teacher\/reels$/); await p.locator('.sheet').waitFor({ state: 'detached' });
+    await p.waitForURL(/\/teacher\/reels$/); await p.getByRole('dialog').waitFor({ state: 'detached' });
     const first = await p.locator('.rla-t').first().textContent();
     await p.locator('.rla-handle').first().focus(); await p.keyboard.press('ArrowDown');
     await p.waitForFunction((t) => document.querySelectorAll('.rla-t')[1]?.textContent === t, first);
     await p.locator('.rla-ib.danger').first().click();
-    const toast = p.locator('.toast').filter({ hasText: /已刪除/ });
+    const toast = p.locator('[data-toast]').filter({ hasText: /已刪除/ });
     await toast.waitFor();
     assert(await toast.getByRole('button', { name: '復原' }).count() === 0, 'no 復原 on a deleted Reel');
     await p.waitForFunction(() => document.querySelectorAll('.rla-row').length === 2);
@@ -484,6 +503,21 @@ await check('ui gallery: quota states', async () => {
       looks[k] = await p.locator(`[data-gallery=quota] [data-q=${k}]`).first().evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopWidth, c.borderTopColor].join('|'); });
     }
     assert(new Set(Object.values(looks)).size === 5, 'quota states must look pairwise different, got ' + JSON.stringify(looks));
+  } finally { await p.context().close(); }
+});
+
+await check('ui gallery: dialog traps focus, Escape closes and returns focus', async () => {
+  const p = await newPage({ width: 1440, height: 900 });
+  try {
+    await p.goto(BASE + '/__ui');
+    const trigger = p.locator('[data-gallery=dialog-trigger]');
+    await trigger.waitFor();
+    await trigger.click();
+    const d = p.getByRole('dialog', { name: '範例對話框' }); await d.waitFor();
+    for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); assert(await p.evaluate(() => !!document.activeElement.closest('[role=dialog]')), 'focus escaped the dialog'); }
+    await p.keyboard.press('Escape');
+    await d.waitFor({ state: 'detached' });
+    assert(await trigger.evaluate((e) => e === document.activeElement), 'focus should return to the trigger');
   } finally { await p.context().close(); }
 });
 

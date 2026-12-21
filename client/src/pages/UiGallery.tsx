@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { ListSkeleton, PageSkeleton } from '@/components/ui/skeleton';
 import { H1, H2 } from '@/components/ui/heading';
 import { DateBox, Empty, ErrorCard, Quota } from '@/components/ui';
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { studioToday } from '@/lib/date';
 
 const VARIANTS = ['primary', 'secondary', 'ghost', 'warn', 'danger', 'dangerSolid', 'quick', 'link'] as const;
@@ -158,10 +159,22 @@ export function UiGallery() {
         </div>
       </Section>
 
+      <Section title="Dialog">
+        <Dialog>
+          <DialogTrigger asChild><Button data-gallery="dialog-trigger" variant="secondary">開啟對話框</Button></DialogTrigger>
+          <DialogContent title="範例對話框" description="Escape 關閉，焦點會回到按鈕。">
+            <div className="flex justify-end gap-3">
+              <DialogClose asChild><Button variant="secondary">取消</Button></DialogClose>
+              <DialogClose asChild><Button>確定</Button></DialogClose>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </Section>
+
       <Section title="Inside legacy containers">
         <Row ctx="free"><span className="text-caption text-muted">free-standing</span><Pair /></Row>
         <div className="card" data-ctx="card"><Pair /></div>
-        <div className="sheet static mt-3" data-ctx="sheet"><Pair /></div>
+        <div className="mt-3 flex flex-col gap-4 rounded-card bg-paper p-5 shadow-raised" data-ctx="sheet"><Pair /></div>
       </Section>
     </main>
   );

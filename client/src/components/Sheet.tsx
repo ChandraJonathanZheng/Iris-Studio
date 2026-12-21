@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Drawer } from 'vaul';
+import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
+import { IconButton } from '@/components/ui/button';
 import { Icon } from './Icon';
 
 /** Close a route-sheet: step back in history (so Back doesn't reopen it); on a deep link go to the parent page. */
@@ -22,19 +23,15 @@ export function RouteSheet({ title, parent = '..', children, dismissible = true,
   const [open, setOpen] = useState(true);
   const close = () => { setOpen(false); window.setTimeout(onClose ?? goBack, 180); };
   return (
-    <Drawer.Root open={open} dismissible={dismissible} onOpenChange={(o) => { if (!o) close(); }}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="sheet-overlay" />
-        <Drawer.Content className="sheet" aria-describedby={undefined}>
-          <div className="grab" aria-hidden="true" />
-          <div className="row between">
-            <Drawer.Title className="h2">{title}</Drawer.Title>
-            <button className="icon-btn" aria-label="關閉" disabled={!dismissible} onClick={close}><Icon name="x" /></button>
-          </div>
-          {children}
-          {footer}
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+    <Drawer open={open} dismissible={dismissible} onOpenChange={(o) => { if (!o) close(); }}>
+      <DrawerContent>
+        <div className="flex items-center justify-between gap-3">
+          <DrawerTitle>{title}</DrawerTitle>
+          <IconButton label="關閉" variant="flat" disabled={!dismissible} onClick={close}><Icon name="x" /></IconButton>
+        </div>
+        {children}
+        {footer}
+      </DrawerContent>
+    </Drawer>
   );
 }

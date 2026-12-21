@@ -40,3 +40,28 @@
     .sv-btn[data-phase=revealing] .sv-word b { opacity: 1; transform: none; }
   }
 }
+
+/* Overlays (drawer, dialog, menu, toast). Opacity always; the scale / lift only without reduced motion.
+   `ov-*` names are new. The vaul rules use !important because vaul injects its own unlayered keyframes. */
+@keyframes ov-in { from { opacity: 0; } }
+@keyframes ov-out { to { opacity: 0; } }
+@keyframes ov-pop-in { from { opacity: 0; scale: .96; } }
+@keyframes ov-pop-out { to { opacity: 0; scale: .96; } }
+@keyframes ov-lift-in { from { opacity: 0; translate: 0 8px; } }
+
+@layer components {
+  .ov-fade[data-state=open] { animation: ov-in 160ms var(--ease-button); }
+  .ov-fade[data-state=closed] { animation: ov-out 120ms var(--ease-button) forwards; }
+  .ov-pop[data-state=open] { animation: ov-pop-in 180ms var(--ease-button); }
+  .ov-pop[data-state=closed] { animation: ov-pop-out 120ms var(--ease-button) forwards; }
+  .ov-lift { animation: ov-lift-in 200ms var(--ease-button); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ov-pop[data-state=open] { animation-name: ov-in; }
+    .ov-pop[data-state=closed] { animation-name: ov-out; }
+    .ov-lift { animation-name: ov-in; }
+    [data-vaul-drawer] { transition: none !important; }
+    [data-vaul-drawer][data-state=open] { animation-name: ov-in !important; animation-duration: 160ms !important; }
+    [data-vaul-drawer][data-state=closed] { animation-name: ov-out !important; animation-duration: 120ms !important; }
+  }
+}

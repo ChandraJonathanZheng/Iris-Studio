@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, type LinkProps } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { session, useLogout, useMe, useOverview } from '../lib/queries';
@@ -10,6 +10,8 @@ import { Icon, type IconName } from './Icon';
 import { IrisLogo } from './IrisLogo';
 import { PageSkeleton } from './ui';
 import { MovingPill } from './motion';
+import { cn } from '@/lib/cn';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface Item {
   to: string; label: string; short: string; icon: IconName; end?: boolean;
@@ -139,45 +141,39 @@ function Frame({ role, name, unread, children }: { role: Role; name: string; unr
           </NavItem>
         ))}
         {role === 'Student' && <StudentMore onLogout={signOut} />}
-        <MovingPill selector='a[aria-current="page"], .bn-more-btn.active' elastic radius={16} />
+        <MovingPill selector='a[aria-current="page"], [data-more][data-active]' elastic radius={16} />
       </nav>
       <CommandMenu role={role} open={searchOpen} setOpen={setSearchOpen} />
     </div>
   );
 }
 
-/** Phone tab 更多: 個人資料 · 設定 · 登出 in a small pop-up menu. */
+/** Phone tab 更多: 個人資料 · 設定 · 登出 in a small pop-up menu (Radix DropdownMenu: arrows, Escape back to the button). */
 function StudentMore({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname, location.hash]);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      ref.current?.querySelector<HTMLButtonElement>('.bn-more-btn')?.focus();
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
-  }, [open]);
   const onProfile = location.pathname.startsWith('/app/profile');
   return (
-    <div className="bn-more" ref={ref}>
-      <button type="button" className={`bn-more-btn${onProfile ? ' active' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-controls="bn-more-menu" onClick={() => setOpen((o) => !o)}>
-        <Icon name="more" size={22} weight={open || onProfile ? 'bold' : 'regular'} />
-        <span>更多</span>
-      </button>
-      {open && (
-        <div className="bn-pop" id="bn-more-menu" role="menu" aria-label="更多">
-          <Link role="menuitem" to="/app/profile" viewTransition><Icon name="user" size={18} />個人資料</Link>
-          <Link role="menuitem" to="/app/profile#settings" viewTransition><Icon name="gear" size={18} />設定</Link>
-          <button role="menuitem" type="button" className="danger" onClick={onLogout}><Icon name="logout" size={18} />登出</button>
-        </div>
-      )}
-    </div>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button type="button" data-more data-active={onProfile ? '' : undefined}
+          className={cn(
+            'relative z-1 flex min-h-13 min-w-15 flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-icon border-0 bg-transparent text-[12px]/4 font-medium text-muted',
+            'data-active:font-bold data-active:text-forest data-[state=open]:bg-tint data-[state=open]:text-forest',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest',
+          )}>
+          <Icon name="more" size={22} weight={open || onProfile ? 'bold' : 'regular'} />
+          <span>更多</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="end" aria-label="更多">
+        <DropdownMenuItem asChild><Link to="/app/profile" viewTransition><Icon name="user" size={18} />個人資料</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/app/profile#settings" viewTransition><Icon name="gear" size={18} />設定</Link></DropdownMenuItem>
+        <DropdownMenuItem onSelect={onLogout} className="mt-0.5 rounded-t-none border-t border-line text-forest">
+          <Icon name="logout" size={18} />登出
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Command } from 'cmdk';
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { qk } from '../lib/queries';
 import type { Role, StudentSummary } from '../lib/types';
 
@@ -48,40 +48,40 @@ export function CommandMenu({ role, open, setOpen }: { role: Role; open: boolean
   const go = (to: string) => { setOpen(false); navigate(to, { viewTransition: true }); };
 
   return (
-    <Command.Dialog open={open} onOpenChange={setOpen} label="快速搜尋" overlayClassName="cmdk-overlay" contentClassName="cmdk">
-      <Command.Input value={search} onValueChange={setSearch} placeholder="搜尋畫面、學生或動作…" />
-      <Command.List>
-        <Command.Empty>找不到結果</Command.Empty>
-        <Command.Group heading="畫面">
-          {SCREENS[role].map((s) => <Command.Item key={s.to} value={s.label} keywords={s.keywords} onSelect={() => go(s.to)}>{s.label}</Command.Item>)}
-        </Command.Group>
-        <Command.Group heading="動作">
+    <CommandDialog open={open} onOpenChange={setOpen} label="快速搜尋">
+      <CommandInput value={search} onValueChange={setSearch} placeholder="搜尋畫面、學生或動作…" />
+      <CommandList>
+        <CommandEmpty>找不到結果</CommandEmpty>
+        <CommandGroup heading="畫面">
+          {SCREENS[role].map((s) => <CommandItem key={s.to} value={s.label} keywords={s.keywords} onSelect={() => go(s.to)}>{s.label}</CommandItem>)}
+        </CommandGroup>
+        <CommandGroup heading="動作">
           {role === 'Student' ? (
-            <Command.Item value="預約課程 book a class" onSelect={() => go('/app/book')}>預約一堂課<span className="caption">B</span></Command.Item>
+            <CommandItem value="預約課程 book a class" onSelect={() => go('/app/book')}>預約一堂課<span className="text-caption text-muted">B</span></CommandItem>
           ) : (
             <>
-              <Command.Item value="確認收據 confirm receipts" onSelect={() => go('/teacher/payments')}>確認收據</Command.Item>
-              <Command.Item value="處理改時間 approve requests" onSelect={() => go('/teacher/requests')}>處理改時間申請</Command.Item>
-              <Command.Item value="審核回報 reports" onSelect={() => go('/teacher/requests?tab=reports')}>審核回報</Command.Item>
+              <CommandItem value="確認收據 confirm receipts" onSelect={() => go('/teacher/payments')}>確認收據</CommandItem>
+              <CommandItem value="處理改時間 approve requests" onSelect={() => go('/teacher/requests')}>處理改時間申請</CommandItem>
+              <CommandItem value="審核回報 reports" onSelect={() => go('/teacher/requests?tab=reports')}>審核回報</CommandItem>
             </>
           )}
-        </Command.Group>
+        </CommandGroup>
         {students.length > 0 && (
-          <Command.Group heading="學生">
+          <CommandGroup heading="學生">
             {students.map((s) => (
-              <Command.Item key={s.id} value={`${s.name} ${s.lineId ?? ''}`} onSelect={() => go(`/teacher/students/${s.id}`)}>
-                {s.name}<span className="caption">剩 {s.credits} 堂</span>
-              </Command.Item>
+              <CommandItem key={s.id} value={`${s.name} ${s.lineId ?? ''}`} onSelect={() => go(`/teacher/students/${s.id}`)}>
+                {s.name}<span className="text-caption text-muted">剩 {s.credits} 堂</span>
+              </CommandItem>
             ))}
-          </Command.Group>
+          </CommandGroup>
         )}
-      </Command.List>
-      <div className="cmdk-foot" aria-hidden="true">
+      </CommandList>
+      <div className="flex gap-4 border-t border-line px-4 py-3 text-[12px] text-muted" aria-hidden="true">
         <span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span>
         <span><kbd>Enter</kbd> 開啟</span>
         <span><kbd>Esc</kbd> 關閉</span>
         <span><kbd>{SHORTCUT_KEY}</kbd><kbd>K</kbd> 開關</span>
       </div>
-    </Command.Dialog>
+    </CommandDialog>
   );
 }

@@ -110,7 +110,6 @@ h3, h4, .h3 { font-weight: 700; line-height: 1.45; }
 .btn.danger:hover:not(:disabled) .ic-trash, .btn.danger:hover:not(:disabled) .ic-x { transform: translateX(2px); }
 .btn.danger:active:not(:disabled) { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
 .btn.danger.solid { background: var(--color-danger); color: var(--color-base); }
-.bn-pop .danger { color: var(--color-danger); }
 
 /* 06 Quick Action (+ 新增) — Pill Expand (hover, transform only) + Plus Rotate (pressed) */
 .btn.quick {
@@ -193,8 +192,8 @@ h3, h4, .h3 { font-weight: 700; line-height: 1.45; }
 /* ---------- main navigation: Elastic Pull capsule (Sunlight Gold, forest text) ---------- */
 .side nav { position: relative; isolation: isolate; }
 .bnav { isolation: isolate; } /* stays position: fixed — already the pill's containing block */
-.side nav a, .bnav a, .bn-more { position: relative; z-index: 1; }
-.side nav a[aria-current=page], .bnav a[aria-current=page], .bn-more-btn.active { background: transparent !important; color: var(--color-primary) !important; font-weight: 700; }
+.side nav a, .bnav a { position: relative; z-index: 1; }
+.side nav a[aria-current=page], .bnav a[aria-current=page] { background: transparent !important; color: var(--color-primary) !important; font-weight: 700; }
 .side nav a:hover:not([aria-current=page]) { background: color-mix(in srgb, var(--color-primary) 6%, transparent); }
 .mpill.elastic { background: var(--color-accent); }
 .bnav { background: var(--color-base); box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgba(36, 69, 47, .28); }
