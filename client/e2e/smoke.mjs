@@ -16,20 +16,30 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
 const errors = [];
-async function newPage(viewport = { width: 390, height: 844 }) {
-  const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 900 });
+const newCtx = async (opts, fonts = false) => {
+  const ctx = await browser.newContext(opts);
+  if (!fonts) await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.abort());
+  return ctx;
+};
+/** Web fonts are aborted by default (a slow CDN made goto time out); only the gallery check that asserts the serif face keeps them. */
+async function newPage(viewport = { width: 390, height: 844 }, { fonts = false } = {}) {
+  const ctx = await newCtx({ viewport, hasTouch: viewport.width < 900 }, fonts);
   const p = await ctx.newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => errors.push(e.message));
   return p;
 }
+/** The one navigation helper: waits for DOMContentLoaded only (never the load event, which web fonts and images can stall). */
+const go = (p, path) => p.goto(BASE + path, { waitUntil: 'domcontentloaded' });
 const me = (p) => p.evaluate(() => fetch('/api/me').then((r) => r.json()));
 /** demo accounts on the login page: 學生 王小明 · 新學生（等待確認） · 老師 Iris */
-const login = async (p, name, url) => { await p.goto(BASE + '/login'); await p.getByRole('button', { name, exact: true }).click(); await p.waitForURL(url); };
+const login = async (p, name, url) => { await go(p, '/login'); await p.getByRole('button', { name, exact: true }).click(); await p.waitForURL(url); };
 /** client-side navigation: keeps the in-memory mock data */
 const spaGo = (p, path) => p.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); }, path);
 const signInAs = (p, as) => p.evaluate((who) => fetch('/api/auth/line/mock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ as: who }) }).then((r) => r.status), as);
 const axe = async (p, label, selector = null) => {
+  // axe measures colours at the instant it runs: wait for page-swap / entrance animations to finish (a mid-fade background gave color-contrast 4.43 on /teacher in ~2 of 10 runs)
+  await p.waitForFunction(() => document.getAnimations().every((x) => x.effect?.getComputedTiming().iterations === Infinity || x.playState !== 'running'));
   await p.addScriptTag({ content: axeSource });
   const r = await p.evaluate((selector) => window.axe.run(selector ?? document, { runOnly: ['wcag2a', 'wcag2aa'] }), selector);
   const v = r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical');
@@ -49,7 +59,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
 {
   const p = await newPage();
   await check('landing: hero headline, 登入 + 免費諮詢 in the header, no horizontal scroll', async () => {
-    await p.goto(BASE + '/');
+    await go(p, '/');
     await p.getByRole('heading', { name: /找到屬於\s*你的聲音/ }).waitFor();
     assert(await p.locator('.lp-bar').getByRole('link', { name: '登入' }).isVisible(), '登入 missing');
     assert(await p.locator('.lp-bar').getByRole('link', { name: /免費諮詢/ }).isVisible(), 'CTA missing');
@@ -57,7 +67,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
   });
   await check('landing: axe', async () => axe(p, 'landing'));
   await check('consult: button explains what is missing, then thank-you repeats channel + time', async () => {
-    await p.goto(BASE + '/consult');
+    await go(p, '/consult');
     assert(await p.getByRole('button', { name: '先填寫資訊喔！' }).isDisabled(), 'submit must wait for the form');
     await p.getByLabel(/^名字/).fill('測試');
     await p.locator('#cc').fill('test_line');
@@ -68,7 +78,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(t.includes('週末') && t.includes('LINE'), 'thank-you content');
   });
   await check('login: empty submit shows errors under the boxes; wrong password one generic error', async () => {
-    await p.goto(BASE + '/login');
+    await go(p, '/login');
     await p.getByRole('button', { name: '登入', exact: true }).click();
     await p.getByText('請輸入 Email').waitFor();
     await p.getByText('請輸入密碼').waitFor();
@@ -78,7 +88,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByRole('alert').filter({ hasText: /不正確/ }).waitFor();
   });
   await check('register: required fields, live password checklist', async () => {
-    await p.goto(BASE + '/register');
+    await go(p, '/register');
     await p.getByRole('button', { name: '建立帳號', exact: true }).click();
     await p.getByText('Email 不能空白。').waitFor();
     await p.getByText('姓名不能空白。').waitFor();
@@ -91,7 +101,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     const q = await newPage({ width: 320, height: 640 });
     try {
       for (const path of ['/login', '/register']) {
-        await q.goto(BASE + path);
+        await go(q, path);
         await q.locator('main').first().waitFor();
         const w = await q.evaluate(() => document.documentElement.scrollWidth);
         assert(w <= 320, `${path} scrollWidth ${w} > 320`);
@@ -99,7 +109,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     } finally { await q.context().close(); }
   });
   await check('auth: focus ring', async () => {
-    await p.goto(BASE + '/login');
+    await go(p, '/login');
     await p.locator('#em').waitFor();
     await p.evaluate(() => document.activeElement?.blur());
     let hit = null;
@@ -110,7 +120,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(hit && hit.s !== 'none' && hit.w >= 2 && hit.c === 'rgb(36, 69, 47)', '登入 button focus ring: ' + JSON.stringify(hit));
   });
   await check('忘記密碼 → link → 設定新密碼 → back to login with 密碼已更新', async () => {
-    await p.goto(BASE + '/forgot-password');
+    await go(p, '/forgot-password');
     await p.getByLabel(/^Email/).fill('xiaoming@demo.local');
     await p.getByRole('button', { name: '寄送重設連結' }).click();
     await p.getByRole('heading', { name: '請到信箱收信' }).waitFor();
@@ -127,19 +137,19 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByText('密碼已更新，請用新密碼登入。').waitFor();
   });
   await check('reset link that is not valid shows 連結已失效', async () => {
-    await p.goto(BASE + '/reset-password?token=nope');
+    await go(p, '/reset-password?token=nope');
     await p.getByRole('heading', { name: '連結已失效' }).waitFor();
   });
   await check('old verify link falls back to the landing page', async () => {
-    await p.goto(BASE + '/verify-email?token=x');
+    await go(p, '/verify-email?token=x');
     await p.locator('.lp-bar').getByRole('link', { name: '登入' }).waitFor({ state: 'visible' });
   });
   await check('old unsubscribe link falls back to the landing page', async () => {
-    await p.goto(BASE + '/unsubscribe?t=x');
+    await go(p, '/unsubscribe?t=x');
     await p.locator('.lp-bar').getByRole('link', { name: '登入' }).waitFor({ state: 'visible' });
   });
   await check('login: unauthenticated /app goes to /login', async () => {
-    const q = await newPage(); await q.goto(BASE + '/app'); await q.waitForURL('**/login'); await q.context().close();
+    const q = await newPage(); await go(q, '/app'); await q.waitForURL('**/login'); await q.context().close();
   });
   await p.context().close();
 }
@@ -160,7 +170,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
   await check('student home: axe', async () => axe(p, 'student home'));
   await check('book: pick slot, confirm sheet, success, credit used', async () => {
     const before = (await me(p)).credits;
-    await p.goto(BASE + '/app/book');
+    await go(p, '/app/book');
     assert(await p.getByRole('button', { name: '請選擇時段' }).isDisabled(), 'CTA must be disabled before a pick');
     await p.locator('.chips .chip:not([disabled])').first().click();
     await p.locator('.sticky-cta').getByRole('button', { name: '確認預約' }).click();
@@ -170,7 +180,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert((await me(p)).credits === before - 1, 'credit not deducted');
   });
   await check('back gesture closes a sheet instead of leaving the page', async () => {
-    await p.goto(BASE + '/app/book');
+    await go(p, '/app/book');
     await p.locator('.chips .chip:not([disabled])').first().click();
     await p.locator('.sticky-cta').getByRole('button', { name: '確認預約' }).click();
     await p.getByRole('dialog').waitFor();
@@ -179,7 +189,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(p.url().includes('/app/book') && !p.url().includes('confirm'), p.url());
   });
   await check('sheet: keyboard open puts focus inside, traps Tab, Escape and 關閉 return focus to the opener', async () => {
-    await p.goto(BASE + '/app');
+    await go(p, '/app');
     const opener = p.getByRole('link', { name: /^取消預約：/ }).first();
     await opener.waitFor();
     const isOpener = () => opener.evaluate((e) => e === document.activeElement);
@@ -202,7 +212,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(await isOpener(), '關閉 should return focus to the opener');
   });
   await check('sheet: short content does not scroll into blank space, text is selectable', async () => {
-    await p.goto(BASE + '/app');
+    await go(p, '/app');
     await p.getByRole('link', { name: /^取消預約：/ }).first().click();
     const d = p.getByRole('dialog'); await d.waitFor(); await p.waitForTimeout(700);
     const m = await d.evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight, us: getComputedStyle(e).userSelect }));
@@ -211,7 +221,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.keyboard.press('Escape'); await d.waitFor({ state: 'detached' });
   });
   await check('cancel: sheet states refund rule, cancels, offers 復原', async () => {
-    await p.goto(BASE + '/app');
+    await go(p, '/app');
     await p.getByRole('link', { name: /^取消預約：/ }).click();
     const d = p.getByRole('dialog'); await d.waitFor();
     assert(/堂數會退回|堂數不會退回/.test(await d.innerText()), 'refund policy missing');
@@ -219,7 +229,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await toastUndo(p).waitFor();
   });
   await check('more menu: Escape closes and returns focus', async () => {
-    await p.goto(BASE + '/app');
+    await go(p, '/app');
     await p.waitForURL('**/app');
     const more = p.locator('nav').getByRole('button', { name: '更多' });
     await more.click();
@@ -229,7 +239,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(await more.evaluate((e) => e === document.activeElement), 'focus should return to the 更多 button');
   });
   await check('more menu: one tap on 首頁 navigates and closes the menu', async () => {
-    await p.goto(BASE + '/app/calendar');
+    await go(p, '/app/calendar');
     await p.waitForURL('**/app/calendar');
     await p.locator('nav').getByRole('button', { name: '更多' }).click();
     await p.getByRole('menu').waitFor();
@@ -238,7 +248,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByRole('menu').waitFor({ state: 'detached' });
   });
   await check('回報: dialog states +1 堂 and 取消費 first; 返回 sends nothing; 確定 → 待審核; 撤回', async () => {
-    await p.goto(BASE + '/app/calendar');
+    await go(p, '/app/calendar');
     await p.getByRole('tab', { name: '列表' }).click();
     await p.getByRole('button', { name: '過去' }).click();
     const sent = [];
@@ -258,16 +268,16 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await p.getByText('已撤回回報').waitFor();
   });
   await check('quota: no 單堂課 package', async () => {
-    await p.goto(BASE + '/app/quota');
+    await go(p, '/app/quota');
     await p.getByText('匯款帳號').waitFor();
     await p.getByRole('radio', { name: /^4 堂/ }).waitFor();
     assert(await p.getByRole('radio', { name: /單堂課/ }).count() === 0, '單堂課 must not be offered');
   });
   await check('calendar, alerts, profile: axe is clean', async () => {
-    for (const path of ['/app/calendar', '/app/alerts', '/app/profile']) { await p.goto(BASE + path); await p.waitForTimeout(400); await axe(p, path); }
+    for (const path of ['/app/calendar', '/app/alerts', '/app/profile']) { await go(p, path); await p.waitForTimeout(400); await axe(p, path); }
   });
   await check('profile: no Email 通知 section', async () => {
-    await p.goto(BASE + '/app/profile');
+    await go(p, '/app/profile');
     await p.getByRole('heading', { name: '個人資料' }).first().waitFor();
     assert(await p.getByText('Email 通知').count() === 0, 'Email 通知 card must be gone');
   });
@@ -304,7 +314,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(await p.locator('[data-shell=side]').isVisible() && !(await p.locator('[data-shell=bottom]').isVisible()), 'nav mode');
   });
   await check('⌘K: type 行事曆 + Enter navigates', async () => {
-    await p.goto(BASE + '/teacher');
+    await go(p, '/teacher');
     await p.locator('[data-shell=side]').waitFor();
     await p.waitForTimeout(500);
     await p.keyboard.press('Control+k');
@@ -329,7 +339,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(await sheet.getByRole('button', { name: '退回並通知學生' }).isDisabled(), 'must require reason');
   });
   await check('payments: 收據審核 card (two panels, Taipei stamp); confirm waits for the server, then toast with 復原', async () => {
-    await p.goto(BASE + '/teacher/payments');
+    await go(p, '/teacher/payments');
     const card = p.locator('article.pc.is-pending').first(); await card.waitFor();
     const t = await card.innerText();
     assert(t.includes('購買課堂') && t.includes('付款金額') && /\d{4}-\d{2}-\d{2} \d{2}:\d{2} 上傳/.test(t), t);
@@ -342,7 +352,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     await d.waitFor({ state: 'detached' });
   });
   await check('requests: 改時間 — before→after cards, 時段衝突 only in the pill tooltip, approved card stays', async () => {
-    await p.goto(BASE + '/teacher/requests');
+    await go(p, '/teacher/requests');
     const conflict = p.locator('article.rs.is-conflict').first(); await conflict.waitFor();
     assert(await conflict.getByRole('button', { name: /同意改期/ }).count() === 0, 'no 同意改期 on a conflict');
     assert(!(await conflict.innerText()).includes('新時段已有其他預約'), 'explanation only in the tooltip');
@@ -357,7 +367,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(await done.locator('.rs-foot').count() === 0, 'decided card has no buttons');
   });
   await check('requests: 回報 tab — approve (+1 堂, 取消費) with 復原; 婉拒 needs a reason', async () => {
-    await p.goto(BASE + '/teacher/requests?tab=reports');
+    await go(p, '/teacher/requests?tab=reports');
     const card = p.locator('.rq', { hasText: '林佳穎' }); await card.waitFor();
     assert((await card.innerText()).includes('NT$ 500'), 'effect line with fee');
     await card.getByRole('link', { name: '婉拒' }).click();
@@ -386,13 +396,13 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     }
   });
   await check('students: search filters; detail offers 通知學生繳學費', async () => {
-    await p.goto(BASE + '/teacher/students');
+    await go(p, '/teacher/students');
     await p.getByLabel('搜尋學生').fill('小明');
     await p.getByRole('link', { name: /王小明/ }).click();
     await p.getByRole('link', { name: '通知學生繳學費' }).waitFor();
   });
   await check('adjust credits: reason required before saving; the toast has no 復原', async () => {
-    await p.goto(BASE + '/teacher/students/s1/adjust');
+    await go(p, '/teacher/students/s1/adjust');
     const d = p.getByRole('dialog', { name: '調整堂數' }); await d.waitFor();
     assert(await d.getByRole('button', { name: '儲存調整' }).isDisabled(), 'reason required');
     await d.getByRole('radio', { name: '補課' }).click();
@@ -402,12 +412,12 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     assert(await toast.getByRole('button', { name: '復原' }).count() === 0, 'no 復原 on a credit adjustment');
   });
   await check('availability: toggle a weekday shows a toast with 復原', async () => {
-    await p.goto(BASE + '/teacher/availability');
+    await go(p, '/teacher/availability');
     await p.getByRole('switch', { name: '星期一' }).click();
     await toastUndo(p).waitFor();
   });
   await check('精彩片段: bad link is caught, ↑↓ reorders, delete removes the row', async () => {
-    await p.goto(BASE + '/teacher/reels');
+    await go(p, '/teacher/reels');
     await p.locator('.rla-row').first().waitFor();
     assert((await p.locator('.rla-row').count()) === 3, 'demo reels');
     await p.getByRole('link', { name: '新增' }).first().click();
@@ -428,7 +438,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
   });
   await check('teacher pages: axe is clean', async () => {
     for (const path of ['/teacher', '/teacher/calendar', '/teacher/students', '/teacher/requests', '/teacher/requests?tab=reports', '/teacher/payments', '/teacher/consults', '/teacher/availability', '/teacher/reels', '/teacher/more']) {
-      await p.goto(BASE + path); await p.waitForTimeout(500); await axe(p, path);
+      await go(p, path); await p.waitForTimeout(500); await axe(p, path);
     }
   });
   await p.context().close();
@@ -439,7 +449,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
   const p = await newPage({ width: 1280, height: 900 });
   await check('single lesson is gone', async () => {
     await login(p, '老師 Iris', '**/teacher');
-    await p.goto(BASE + '/teacher/students/s1/edit');
+    await go(p, '/teacher/students/s1/edit');
     const dialog = p.getByRole('dialog', { name: '編輯 王小明' });
     await dialog.getByRole('radio', { name: '一對一' }).waitFor();
     await dialog.getByRole('radio', { name: '團體課' }).waitFor();
@@ -466,7 +476,7 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       const p = await newPage(viewport);
       try {
-        await p.goto(BASE + '/__ui');
+        await go(p, '/__ui');
         await p.locator('[data-gallery=button]').first().waitFor();
         await axe(p, `ui gallery ${viewport.width}`);
         const heights = await p.locator('[data-gallery=button][data-size=md]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
@@ -490,11 +500,11 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
     const moved = (el) => el.evaluate((e) => { const c = getComputedStyle(e); return { transform: c.transform, scale: c.scale, translate: c.translate, rotate: c.rotate }; });
     const still = (o) => o.transform === 'none' && ['none', '1', '1 1', ''].includes(o.scale) && ['none', '0px', '0px 0px', ''].includes(o.translate) && ['none', '0deg', ''].includes(o.rotate);
     for (const reduce of [true, false]) {
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+      const ctx = await newCtx({ viewport: { width: 1440, height: 900 }, reducedMotion: reduce ? 'reduce' : 'no-preference' });
       try {
         const p = await ctx.newPage();
         p.setDefaultTimeout(8000);
-        await p.goto(BASE + '/__ui');
+        await go(p, '/__ui');
         const quick = p.locator('[data-gallery=button][data-variant=quick]').first();
         const arrow = p.locator('[data-gallery=button][data-variant=primary][data-size=md]:not([disabled]) .ic-arrow').first();
         await quick.hover(); await p.waitForTimeout(400);
@@ -510,9 +520,9 @@ const toastUndo = (p) => p.locator('[data-toast]').getByRole('button', { name: '
 
 /* ---------- /__ui gallery: fields, tags, notices ---------- */
 await check('ui gallery: fields and tags', async () => {
-  const p = await newPage({ width: 1440, height: 900 });
+  const p = await newPage({ width: 1440, height: 900 }, { fonts: true });
   try {
-    await p.goto(BASE + '/__ui');
+    await go(p, '/__ui');
     await p.locator('[data-gallery=switch]').first().waitFor();
     await p.evaluate(() => document.fonts.ready);
     const h1 = await p.locator('main h1').first().evaluate((e) => getComputedStyle(e).fontFamily);
@@ -537,7 +547,7 @@ await check('ui gallery: fields and tags', async () => {
 await check('ui gallery: quota states', async () => {
   const p = await newPage({ width: 1440, height: 900 });
   try {
-    await p.goto(BASE + '/__ui');
+    await go(p, '/__ui');
     await p.locator('[data-gallery=quota]').first().waitFor();
     const looks = {};
     for (const k of ['a', 'x', 'r', 'b', 'f']) {
@@ -550,7 +560,7 @@ await check('ui gallery: quota states', async () => {
 await check('ui gallery: dialog traps focus, Escape closes and returns focus', async () => {
   const p = await newPage({ width: 1440, height: 900 });
   try {
-    await p.goto(BASE + '/__ui');
+    await go(p, '/__ui');
     const trigger = p.locator('[data-gallery=dialog-trigger]');
     await trigger.waitFor();
     await trigger.click();
@@ -597,7 +607,7 @@ await check('shell: page head back link goes to the parent', async () => {
   } finally { await p.context().close(); }
 });
 await check('shell: reduced motion leaves no blur', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   try {
     await login(p, '學生 王小明', '**/app');
@@ -661,7 +671,7 @@ await check('/app/book is a top-level page: no back link', async () => {
   } finally { await p.context().close(); }
 });
 await check('sheet: reduced motion leaves no transform on the dialog', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   try {
     await login(p, '學生 王小明', '**/app');
