@@ -42,8 +42,8 @@ const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visi
 function Botanical({ bottom }: { bottom: 'image' | 'hills' }) {
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-14 w-[min(440px,65%)] overflow-hidden opacity-30 [mask-image:linear-gradient(to_bottom,#000_35%,transparent)] min-[768px]:h-[72px]">
-        <img src={botanical} alt="" className="absolute top-0 right-0 w-[340px] max-w-none min-[768px]:w-[440px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-14 w-[min(440px,65%)] overflow-hidden opacity-30 [mask-image:linear-gradient(to_bottom,#000_35%,transparent)] nav:h-[72px]">
+        <img src={botanical} alt="" className="absolute top-0 right-0 w-[340px] max-w-none nav:w-[440px]" />
       </div>
       {bottom === 'image' ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[clamp(32px,8vw,80px)] overflow-hidden opacity-[.32] [mask-image:linear-gradient(to_bottom,transparent,#000_60%)]">
@@ -64,24 +64,24 @@ export function AuthCard({ children, labelledBy, bare, wide, centered, hills, af
   children: ReactNode; labelledBy?: string; bare?: boolean; wide?: boolean; centered?: boolean; hills?: boolean; after?: ReactNode;
 }) {
   const home = (
-    <Button asChild variant="ghost" size="sm" className={cn('self-start text-muted', bare ? '-ml-2 min-[768px]:fixed min-[768px]:top-4 min-[768px]:left-6 min-[768px]:ml-0' : 'absolute top-3 left-3')}>
+    <Button asChild variant="ghost" size="sm" className={cn('self-start text-muted', bare ? '-ml-2 nav:fixed nav:top-4 nav:left-6 nav:ml-0' : 'absolute top-3 left-3')}>
       <Link to="/" viewTransition><Icon name="back" size={16} />首頁</Link>
     </Button>
   );
   const brand = (
     <Link to="/" aria-label="回到 Iris 聲樂工作室 首頁" viewTransition className={cn('flex flex-col items-center gap-2 self-center text-forest no-underline', FOCUS)}>
-      <IrisLogo variant="full" className={bare ? 'h-[68px] text-forest min-[768px]:h-20' : 'h-20 text-forest'} />
+      <IrisLogo variant="full" className={bare ? 'h-[68px] text-forest nav:h-20' : 'h-20 text-forest'} />
       <span className="text-over font-medium tracking-[.24em] text-muted">聲樂工作室</span>
     </Link>
   );
   if (bare) {
     return (
       <main aria-labelledby={labelledBy} className={cn(
-        'relative isolate grid min-h-svh content-start justify-items-center gap-5 bg-cream px-6 pt-4 pb-8 max-[359px]:px-5 min-[768px]:gap-6 min-[768px]:pt-8 min-[768px]:pb-10',
-        centered && 'min-[768px]:content-center',
+        'relative isolate grid min-h-svh content-start justify-items-center gap-5 bg-cream px-6 pt-4 pb-8 max-[359px]:px-5 nav:gap-6 nav:pt-8 nav:pb-10',
+        centered && 'nav:content-center',
       )}>
         <Botanical bottom={hills ? 'hills' : 'image'} />
-        <div className={cn('flex w-full min-w-0 flex-col gap-4 min-[768px]:gap-5', wide ? 'max-w-[480px]' : 'max-w-[440px]')}>
+        <div className={cn('flex w-full min-w-0 flex-col gap-4 nav:gap-5', wide ? 'max-w-[480px]' : 'max-w-[440px]')}>
           {home}
           {brand}
           {children}
@@ -251,8 +251,8 @@ export function Login() {
       </Head>
       {lineFailed && <Notice tone="error">LINE 登入沒有完成，請再試一次。</Notice>}
       {lineError && <Notice tone="error">{lineError}</Notice>}
-      {state?.reset && <div role="status"><Notice tone="info">密碼已更新，請用新密碼登入。</Notice></div>}
-      <form className="flex flex-col gap-3 min-[768px]:gap-4" onSubmit={submit} aria-busy={busy} noValidate>
+      {state?.reset && <Notice tone="success">密碼已更新，請用新密碼登入。</Notice>}
+      <form className="flex flex-col gap-3 nav:gap-4" onSubmit={submit} aria-busy={busy} noValidate>
         <Field id="em" label="Email" error={emailError || undefined}>
           <IconInput icon="mail" placeholder="name@example.com" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={busy} enterKeyHint="next"
             value={email} onChange={(e) => { setEmail(e.target.value); setEmailSettled(false); }} onBlur={() => email && setEmailSettled(true)} />
@@ -273,7 +273,7 @@ export function Login() {
         <span className="sr-only" role="status">{busy ? (activeMethod === 'line' ? '正在連接 LINE，請稍候。' : '正在登入，請稍候。') : ''}</span>
       </form>
       <div className="flex items-center gap-4 text-caption text-muted before:h-px before:flex-1 before:bg-line before:content-[''] after:h-px after:flex-1 after:bg-line after:content-['']"><span>其他登入方式</span></div>
-      <div className="grid grid-cols-2 gap-2.5 min-[768px]:gap-3">
+      <div className="grid grid-cols-2 gap-2.5 nav:gap-3">
         <Button type="button" variant="secondary" size="lg" className="min-w-0 gap-2 px-2" disabled={busy} onClick={() => void lineLogin()}>
           <span className="grid size-6 shrink-0 place-items-center rounded-inner bg-line-green text-cream" aria-hidden="true"><Icon name="msg" size={16} weight="fill" /></span>{busy && activeMethod === 'line' ? '連接中…' : 'LINE 登入'}
         </Button>
@@ -370,7 +370,7 @@ export function Register() {
     finally { setBusy(false); }
   };
 
-  const consentBox = 'rounded-icon bg-paper p-4 ring-1 ring-line max-[767px]:p-3';
+  const consentBox = 'rounded-icon bg-paper p-4 ring-1 ring-line max-nav:p-3';
   return (
     <AuthCard bare wide hills labelledBy="register-heading">
       <Journey step={0} />
@@ -391,7 +391,7 @@ export function Register() {
         <div>
           <PasswordBox id="rw" label="密碼" value={form.password} onChange={set('password')} onBlur={blur('password')} error={shown('password')}
             placeholder="例如：Sing2026" autoComplete="new-password" describedBy="pw-rules" decorated disabled={busy} enterKeyHint="next" />
-          <div className="mt-2.5 rounded-icon bg-wash p-4 max-[767px]:p-3">
+          <div className="mt-2.5 rounded-icon bg-wash p-4 max-nav:p-3">
             <p className="m-0 mb-2.5 text-sm font-bold">密碼須符合：</p>
             <PasswordChecklist id="pw-rules" value={form.password} live />
           </div>

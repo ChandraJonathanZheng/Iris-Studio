@@ -56,6 +56,22 @@
 
   --ease-button: cubic-bezier(.2, 0, .2, 1);
   --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* Save V2 and the page swap; motion.css keeps the rules that use them */
+  --animate-sv-press: sv-press 260ms var(--ease-button);
+  --animate-sv-dot: sv-dot 650ms var(--ease-button) infinite;
+  --animate-sv-dot-out: sv-dot-out 200ms var(--ease-button) both;
+  --animate-sv-letter: sv-letter 220ms var(--ease-button) both;
+  --animate-sv-draw: sv-draw 360ms cubic-bezier(.65, 0, .35, 1) forwards;
+  --animate-pg-out: pg-out 200ms var(--ease-button) both;
+  --animate-pg-in: pg-in 400ms var(--ease-button) 60ms both;
+  @keyframes sv-press { 0% { transform: scale(1); } 55% { transform: scale(.92); } 100% { transform: scale(1); } }
+  @keyframes sv-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+  @keyframes sv-dot-out { to { transform: translateY(7px); opacity: 0; } }
+  @keyframes sv-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes sv-draw { to { stroke-dashoffset: 0; } }
+  @keyframes pg-out { to { opacity: 0; filter: blur(6px); } }
+  @keyframes pg-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
 }
 
 /* h1 / h2 read per-breakpoint vars that base.css sets */

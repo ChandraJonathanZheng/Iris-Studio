@@ -69,7 +69,7 @@ const SIDE_LINK = cn(
   'hover:bg-forest/6 aria-[current=page]:bg-transparent aria-[current=page]:font-bold aria-[current=page]:hover:bg-transparent',
 );
 const BOTTOM_LINK = cn(
-  'relative z-1 flex min-h-13 min-w-0 flex-[0_1_60px] flex-col items-center justify-center gap-0.5 rounded-icon text-[12px]/4 font-medium whitespace-nowrap text-forest no-underline',
+  'relative z-1 flex min-h-13 min-w-0 flex-[0_1_60px] flex-col items-center justify-center gap-0.5 rounded-icon text-over tracking-normal font-medium whitespace-nowrap text-forest no-underline',
   'aria-[current=page]:font-bold',
 );
 
@@ -126,7 +126,7 @@ function Frame({ role, name, unread, children }: { role: Role; name: string; unr
                   {it.label}
                   {!!it.badge && (it.dot
                     ? <><span className="ml-auto size-2 rounded-full bg-forest" aria-hidden="true" /><span className="sr-only">，有未讀</span></>
-                    : <span className="ml-auto rounded-inner bg-forest px-2 py-0.5 text-[12px]/4 font-semibold text-cream">{it.badge}</span>)}
+                    : <span className="ml-auto rounded-inner bg-forest px-2 py-0.5 text-over tracking-normal font-semibold text-cream">{it.badge}</span>)}
                 </>
               )}
             </NavItem>
@@ -155,7 +155,7 @@ function Frame({ role, name, unread, children }: { role: Role; name: string; unr
                 <span data-label>{it.short}</span>
                 {!!it.badge && (it.dot
                   ? <span className="absolute top-1.5 right-3.5 size-2 rounded-full bg-forest" aria-hidden="true" />
-                  : <span className="absolute top-1 right-[calc(50%-26px)] h-[18px] min-w-[18px] rounded-full bg-forest px-[5px] text-center text-[11px]/[18px] font-semibold text-cream tabular-nums ring-2 ring-cream" aria-hidden="true">{it.badge > 99 ? '99+' : it.badge}</span>)}
+                  : <span className="absolute top-1 right-[calc(50%-26px)] h-[18px] min-w-[18px] rounded-full bg-forest px-[5px] text-center text-over/[18px] tracking-normal font-semibold text-cream tabular-nums ring-2 ring-cream" aria-hidden="true">{it.badge > 99 ? '99+' : it.badge}</span>)}
                 {!!it.badge && <span className="sr-only">，{it.badge} 則待處理</span>}
               </>
             )}
@@ -180,7 +180,7 @@ function StudentMore({ onLogout }: { onLogout: () => void }) {
       <DropdownMenuTrigger asChild>
         <button type="button" data-more data-active={onProfile ? '' : undefined}
           className={cn(
-            'relative z-1 flex min-h-13 min-w-0 flex-[0_1_60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-icon border-0 bg-transparent text-[12px]/4 font-medium whitespace-nowrap text-forest',
+            'relative z-1 flex min-h-13 min-w-0 flex-[0_1_60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-icon border-0 bg-transparent text-over tracking-normal font-medium whitespace-nowrap text-forest',
             'data-active:font-bold data-active:text-forest data-[state=open]:bg-tint data-[state=open]:text-forest',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest',
           )}>

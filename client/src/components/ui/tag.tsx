@@ -1,5 +1,5 @@
 // Status = colour + shape + word, never colour alone. The glyph is its own element (`data-glyph`).
-import type { ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
 export type Tone = 'ok' | 'accent' | 'grey' | 'warn' | 'bad';
@@ -22,11 +22,13 @@ const GLYPH_CLASS: Record<Tone, string> = {
   grey: 'size-2 rounded-full ring-2 ring-inset ring-muted',
 };
 
-export function Tag({ tone, children }: { tone: Tone; children: ReactNode }) {
+export type TagProps = HTMLAttributes<HTMLSpanElement> & { tone: Tone };
+
+export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag({ tone, className, children, ...rest }, ref) {
   return (
-    <span data-tone={tone} className={cn('inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-bold whitespace-nowrap', PILL[tone])}>
+    <span ref={ref} data-tone={tone} className={cn('inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-bold whitespace-nowrap', PILL[tone], className)} {...rest}>
       <span data-glyph={GLYPH[tone]} aria-hidden="true" className={cn('shrink-0', GLYPH_CLASS[tone])}>{tone === 'bad' ? '✕' : null}</span>
       {children}
     </span>
   );
-}
+});

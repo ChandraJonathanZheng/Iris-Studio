@@ -24,8 +24,8 @@ export function DateBox({ date, className }: { date: string; className?: string 
         className,
       )}
     >
-      <span className={cn('bg-forest text-center text-[11px] font-semibold leading-5 tracking-[.08em] text-cream', when === 'past' && 'bg-line text-forest')}>{monthNum(date)}月</span>
-      <b className={cn('grid flex-1 place-items-center text-[22px] font-semibold leading-7 text-forest', when === 'past' && 'text-muted')}>{dayNum(date)}</b>
+      <span className={cn('bg-forest text-center text-over font-semibold leading-5 tracking-[.08em] text-cream', when === 'past' && 'bg-line text-forest')}>{monthNum(date)}月</span>
+      <b className={cn('grid flex-1 place-items-center text-h2 font-semibold leading-7 text-forest', when === 'past' && 'text-muted')}>{dayNum(date)}</b>
     </div>
   );
 }

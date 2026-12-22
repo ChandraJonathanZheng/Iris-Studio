@@ -42,6 +42,8 @@ export function fmtDate(iso: string): string {
 export function fmtFullDate(iso: string): string {
   return `${iso.slice(0, 10)}(${wd(iso)})`;
 }
+/** 2026-11-03(二) — an instant (ISO, UTC) as a full date in studio time. */
+export function fmtInstantDate(at: string): string { return fmtFullDate(studioToday(new Date(at))); }
 /** 11-03(二) 19:00 — a space keeps the time from gluing onto the ")" */
 export function fmtSlot(iso: string, time: string): string { return `${fmtDate(iso)} ${time}`; }
 

@@ -1,17 +1,20 @@
 // Form controls. Field wires label, hint and error onto its single child by cloning it.
 import { cloneElement, forwardRef, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
+import { FOCUS_RING } from './focus';
 
 type ControlProps = { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean | 'true' | 'false' };
 
-export function Field({ id, label, hint, error, required, children }: {
-  id: string; label: ReactNode; hint?: ReactNode; error?: ReactNode; required?: boolean; children: ReactElement<ControlProps>;
-}) {
+type FieldProps = {
+  id: string; label: ReactNode; hint?: ReactNode; error?: ReactNode; required?: boolean; className?: string; children: ReactElement<ControlProps>;
+};
+
+export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field({ id, label, hint, error, required, className, children }, ref) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [children.props['aria-describedby'], hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div ref={ref} className={cn('flex flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-sm font-bold text-forest">
         {label}{required && <span aria-hidden="true" className="ms-1 text-danger">*</span>}
       </label>
@@ -20,11 +23,12 @@ export function Field({ id, label, hint, error, required, children }: {
       {error && <p id={errorId} role="alert" className="m-0 text-danger text-sm font-bold">✕ {error}</p>}
     </div>
   );
-}
+});
 
 const control = [
   'w-full rounded-icon bg-paper px-3 text-base text-forest ring-1 ring-control border-0',
-  'placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest focus-visible:ring-2 focus-visible:ring-forest',
+  'placeholder:text-muted focus-visible:ring-2 focus-visible:ring-forest',
+  FOCUS_RING,
   'aria-invalid:ring-2 aria-invalid:ring-danger disabled:bg-wash disabled:text-muted disabled:cursor-not-allowed',
 ].join(' ');
 
@@ -48,7 +52,7 @@ type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label
 function choice(type: 'checkbox' | 'radio') {
   const C = forwardRef<HTMLInputElement, ChoiceProps>(({ label, className, ...p }, ref) => (
     <label className={cn('inline-flex min-h-11 cursor-pointer items-center gap-3 text-base text-forest', className)}>
-      <input ref={ref} type={type} className="size-5 shrink-0 accent-forest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest" {...p} />
+      <input ref={ref} type={type} className={cn('size-5 shrink-0 accent-forest', FOCUS_RING)} {...p} />
       <span>{label}</span>
     </label>
   ));
@@ -72,7 +76,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(({ checked, onC
       'relative flex h-6 w-11 shrink-0 cursor-pointer items-center justify-start rounded-full border-0 bg-control p-0.5',
       'before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[""]',
       'aria-checked:justify-end aria-checked:bg-forest',
-      'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:opacity-50',
+      FOCUS_RING, 'disabled:cursor-not-allowed disabled:opacity-50',
       className,
     )}
     {...p}

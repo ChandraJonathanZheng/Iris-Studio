@@ -1,24 +1,18 @@
-/* Save Motion V2 (儲存 → dots → Saved → ✓ drawn): the parts that cannot be utilities (child choreography,
-   keyframes). The button itself is `components/ui/save-button.tsx`; ordering is its `data-phase`. */
-@keyframes sv-press { 0% { transform: scale(1); } 55% { transform: scale(.92); } 100% { transform: scale(1); } }
-@keyframes sv-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
-@keyframes sv-dot-out { to { transform: translateY(7px); opacity: 0; } }
-@keyframes sv-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes sv-draw { to { stroke-dashoffset: 0; } }
-
+/* Save Motion V2 (儲存 → dots → Saved → ✓ drawn): the parts that cannot be utilities (child choreography;
+   the keyframes live in theme.css as `--animate-*`). The button itself is `components/ui/save-button.tsx`; ordering is its `data-phase`. */
 @layer components {
   .sv-btn > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; }
   .sv-label { transition: opacity 140ms var(--ease-button); }
   .sv-btn:not([data-phase=idle]) .sv-label { opacity: 0; }
-  .sv-btn[data-phase=loading] { animation: sv-press 260ms var(--ease-button); }
+  .sv-btn[data-phase=loading] { animation: var(--animate-sv-press); }
 
   .sv-dots { gap: 6px; opacity: 0; }
   .sv-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-gold); }
   .sv-btn[data-phase=loading] .sv-dots, .sv-btn[data-phase=completing] .sv-dots { opacity: 1; }
-  .sv-btn[data-phase=loading] .sv-dots i { animation: sv-dot 650ms var(--ease-button) infinite; }
+  .sv-btn[data-phase=loading] .sv-dots i { animation: var(--animate-sv-dot); }
   .sv-btn[data-phase=loading] .sv-dots i:nth-child(2) { animation-delay: 110ms; }
   .sv-btn[data-phase=loading] .sv-dots i:nth-child(3) { animation-delay: 220ms; }
-  .sv-btn[data-phase=completing] .sv-dots i { animation: sv-dot-out 200ms var(--ease-button) both; }
+  .sv-btn[data-phase=completing] .sv-dots i { animation: var(--animate-sv-dot-out); }
   .sv-btn[data-phase=completing] .sv-dots i:nth-child(2) { animation-delay: 75ms; }
   .sv-btn[data-phase=completing] .sv-dots i:nth-child(3) { animation-delay: 150ms; }
 
@@ -27,12 +21,12 @@
   .sv-word { display: inline-flex; letter-spacing: .02em; }
   .sv-word b { font-weight: 700; opacity: 0; transform: translateY(4px); }
   /* reverse spatial reveal: D, E, V, A, S each drop into its own fixed slot; the word still reads "Saved" */
-  .sv-btn[data-phase=revealing] .sv-word b { animation: sv-letter 220ms var(--ease-button) calc(var(--i) * 70ms) both; }
+  .sv-btn[data-phase=revealing] .sv-word b { animation: var(--animate-sv-letter); animation-delay: calc(var(--i) * 70ms); }
   .sv-btn[data-phase=checked] .sv-word b { opacity: 1; transform: none; }
   /* check: space reserved from the start; stroke draws left tip → bend → right tip only after the whole word is visible */
   .sv-done svg { flex: none; overflow: visible; }
   .sv-done path { fill: none; stroke: var(--color-gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .sv-btn[data-phase=checked] .sv-done path { animation: sv-draw 360ms cubic-bezier(.65, 0, .35, 1) forwards; }
+  .sv-btn[data-phase=checked] .sv-done path { animation: var(--animate-sv-draw); }
 
   /* reduced motion: the state still swaps visibly, nothing moves */
   @media (prefers-reduced-motion: reduce) {
@@ -75,12 +69,9 @@
 /* Page swap: only the content region blurs and fades; the shell layers (named side / bottom) are live and stay sharp.
    React Router's `viewTransition` drives it, so routing and data are never delayed by the animation.
    Reduced motion needs no rule here: the base layer's kill switch makes the swap instant, with no blur. */
-@keyframes pg-out { to { opacity: 0; filter: blur(6px); } }
-@keyframes pg-in { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
-
 @layer components {
   ::view-transition-old(side), ::view-transition-old(bottom) { display: none; }
   ::view-transition-new(side), ::view-transition-new(bottom), ::view-transition-group(side), ::view-transition-group(bottom) { animation: none; }
-  ::view-transition-old(root) { animation: pg-out 200ms var(--ease-button) both; }
-  ::view-transition-new(root) { animation: pg-in 400ms var(--ease-button) 60ms both; }
+  ::view-transition-old(root) { animation: var(--animate-pg-out); }
+  ::view-transition-new(root) { animation: var(--animate-pg-in); }
 }

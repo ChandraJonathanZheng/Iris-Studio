@@ -1,6 +1,6 @@
 // /__ui: component gallery for the Taman Pagi primitives. Dev and mock builds only (see App.tsx);
 // public on purpose, so it works without signing in. Grows with each phase.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { Button, IconButton, type ButtonProps } from '@/components/ui/button';
 import { SaveButton } from '@/components/ui/save-button';
@@ -8,6 +8,7 @@ import { Checkbox, Field, Input, Radio, Select, Switch, Textarea } from '@/compo
 import { Tag, type Tone } from '@/components/ui/tag';
 import { Notice } from '@/components/ui/notice';
 import { Card } from '@/components/ui/card';
+import { PageHead } from '@/components/ui/page-head';
 import { ListSkeleton, PageSkeleton } from '@/components/ui/skeleton';
 import { H1, H2 } from '@/components/ui/heading';
 import { DateBox, Empty, ErrorCard, Quota } from '@/components/ui';
@@ -83,6 +84,28 @@ function Fields() {
   );
 }
 
+/** Every display primitive takes className, spreads its native props and forwards a ref (smoke reads data-gallery-api and the ref count). */
+function ApiForwarding() {
+  const tag = useRef<HTMLSpanElement>(null);
+  const notice = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const [refs, setRefs] = useState(0);
+  useEffect(() => { setRefs([tag, notice, card, h1, head].filter((r) => r.current).length); }, []);
+  const api = { 'data-gallery-api': '', className: 'mt-7' };
+  return (
+    <div className="flex flex-col items-start">
+      <Tag ref={tag} tone="ok" {...api}>Tag</Tag>
+      <Notice ref={notice} tone="success" {...api}>Notice</Notice>
+      <Card ref={card} {...api}>Card</Card>
+      <H1 ref={h1} {...api}>H1</H1>
+      <PageHead ref={head} title="PageHead" {...api} />
+      <p data-gallery="api-refs" className="mt-7">{refs}</p>
+    </div>
+  );
+}
+
 export function UiGallery() {
   return (
     <main className="mx-auto max-w-[960px] px-4 py-8 text-forest">
@@ -133,6 +156,7 @@ export function UiGallery() {
       <Section title="Notice">
         <div className="flex flex-col gap-3">
           <Notice tone="info">一般提醒，沒有圖示。</Notice>
+          <Notice tone="success">密碼已更新，請用新密碼登入。</Notice>
           <Notice tone="warn" action={<Button variant="warn" size="sm">查看</Button>}>名額即將額滿。</Notice>
           <Notice tone="error">儲存失敗，請稍後再試。</Notice>
         </div>
@@ -144,6 +168,8 @@ export function UiGallery() {
           <Card tight><div className="p-5">tight：內距由內容決定</div></Card>
         </div>
       </Section>
+
+      <Section title="Primitive API"><ApiForwarding /></Section>
 
       <Section title="Skeleton">
         <div className="grid gap-4 nav:grid-cols-2"><PageSkeleton blocks={[80]} /><ListSkeleton rows={3} /></div>

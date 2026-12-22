@@ -544,6 +544,21 @@ await check('ui gallery: fields and tags', async () => {
   } finally { await p.context().close(); }
 });
 
+await check('ui gallery: primitives forward className and ref', async () => {
+  const p = await newPage({ width: 1440, height: 900 });
+  try {
+    await go(p, '/__ui');
+    const api = p.locator('[data-gallery-api]');
+    await api.first().waitFor();
+    assert(await api.count() === 5, 'five primitives carry data-gallery-api, got ' + await api.count());
+    for (const mt of await api.evaluateAll((els) => els.map((e) => getComputedStyle(e).marginTop))) assert(mt === '28px', 'className mt-7 should give margin-top 28px, got ' + mt);
+    await p.waitForFunction(() => document.querySelector('[data-gallery=api-refs]')?.textContent === '5');
+    const ok = p.locator('[data-gallery-api][data-tone=success]');
+    assert(await ok.getAttribute('role') === 'status', 'success notice needs role=status');
+    assert((await ok.textContent()).includes('✓'), 'success notice needs a ✓ glyph');
+  } finally { await p.context().close(); }
+});
+
 await check('ui gallery: quota states', async () => {
   const p = await newPage({ width: 1440, height: 900 });
   try {

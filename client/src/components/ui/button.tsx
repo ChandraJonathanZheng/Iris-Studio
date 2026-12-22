@@ -5,13 +5,14 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
+import { FOCUS_RING } from './focus';
 
 const base = [
   'relative inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer select-none',
   'rounded-button font-bold no-underline',
   'transition-[translate,scale,rotate,background-color,color,border-color,box-shadow,background-size] duration-160 ease-button',
   '[&_.ic]:shrink-0 [&_.ic]:transition-transform [&_.ic]:duration-160 [&_.ic]:ease-button',
-  'focus-visible:outline-3 focus-visible:outline-forest focus-visible:outline-offset-3',
+  FOCUS_RING,
   // disabled: dashed outline so the state is not hue alone, and nothing moves
   'disabled:bg-wash disabled:text-forest/50 disabled:border disabled:border-dashed disabled:border-forest/35',
   'disabled:shadow-none disabled:cursor-not-allowed disabled:translate-0 disabled:scale-100 disabled:bg-none',
@@ -106,7 +107,7 @@ const iconButtonVariants = cva(
     '[&_svg]:transition-transform [&_svg]:duration-260 [&_svg]:ease-spring',
     'motion-safe:not-disabled:hover:[&_svg]:rotate-8',
     'motion-safe:not-disabled:active:[&_svg]:translate-y-0.5 motion-safe:not-disabled:active:[&_svg]:scale-85 not-disabled:active:[&_svg]:duration-90',
-    'focus-visible:outline-3 focus-visible:outline-forest focus-visible:outline-offset-3',
+    FOCUS_RING,
     'disabled:opacity-50 disabled:cursor-not-allowed',
   ].join(' '),
   {

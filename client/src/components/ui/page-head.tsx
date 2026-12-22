@@ -1,10 +1,11 @@
 // Every app page's heading block: optional ‹ parent link above, serif H1, over/under lines, actions at the right.
-import type { ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { cn } from '@/lib/cn';
 import { Button } from './button';
 import { H1 } from './heading';
 
-export interface PageHeadProps {
+export interface PageHeadProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   title: string;
   over?: ReactNode;
   under?: ReactNode;
@@ -13,9 +14,9 @@ export interface PageHeadProps {
   right?: ReactNode;
 }
 
-export function PageHead({ title, over, under, back, right }: PageHeadProps) {
+export const PageHead = forwardRef<HTMLDivElement, PageHeadProps>(function PageHead({ title, over, under, back, right, className, ...rest }, ref) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div ref={ref} className={cn('flex items-center justify-between gap-4', className)} {...rest}>
       <div className="flex min-w-0 grow flex-col gap-1">
         {back && (
           <Button asChild variant="link" size="md" className="self-start text-sm">
@@ -29,4 +30,4 @@ export function PageHead({ title, over, under, back, right }: PageHeadProps) {
       {right}
     </div>
   );
-}
+});

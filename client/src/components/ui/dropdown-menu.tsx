@@ -25,7 +25,7 @@ export function DropdownMenuItem({ className, ...rest }: ComponentProps<typeof M
   return (
     <M.Item
       className={cn(
-        'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-inner px-3 text-left text-[15px] leading-5 font-medium text-forest no-underline outline-none',
+        'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-inner px-3 text-left text-sm leading-5 font-medium text-forest no-underline outline-none',
         'data-highlighted:bg-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest',
         className,
       )}

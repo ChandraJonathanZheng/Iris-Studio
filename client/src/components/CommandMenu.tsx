@@ -91,7 +91,7 @@ export function CommandMenu({ role, open, setOpen }: { role: Role; open: boolean
           </CommandGroup>
         )}
       </CommandList>
-      <div className="flex gap-4 border-t border-line px-4 py-3 text-[12px] text-muted" aria-hidden="true">
+      <div className="flex gap-4 border-t border-line px-4 py-3 text-over tracking-normal text-muted" aria-hidden="true">
         <span><Kbd>↑</Kbd><Kbd>↓</Kbd> 選擇</span>
         <span><Kbd>Enter</Kbd> 開啟</span>
         <span><Kbd>Esc</Kbd> 關閉</span>

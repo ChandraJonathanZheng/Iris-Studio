@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError, newIdempotencyKey } from '../lib/api';
 import {
-  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtFullDate, fmtSlot, fmtStamp,
+  addDays, compareSlot, dayNum, endTime, fmtDate, fmtDuration, fmtFixedSlot, fmtMoney, fmtRelative, fmtFullDate, fmtInstantDate, fmtSlot, fmtStamp,
   initialOf, LESSON_TYPE_LABEL, monthGrid, studioToday,
 } from '../lib/date';
 import { CONSENT_TEXT, CONSENT_VERSION } from '../lib/legal';
@@ -986,7 +986,7 @@ function ConsentSettings() {
         <p className="t" id={`cn-${kind}`}>{title}</p>
         <p className="caption" id={`cn-${kind}-d`}>{text}</p>
         <p className={`cn-state ${c[kind].granted ? 'on' : ''}`}>
-          {c[kind].granted ? '● 已同意' : '○ 未同意'}{c[kind].at ? ` · ${fmtFullDate(studioToday(new Date(c[kind].at!)))}` : ''}
+          {c[kind].granted ? '● 已同意' : '○ 未同意'}{c[kind].at ? ` · ${fmtInstantDate(c[kind].at!)}` : ''}
         </p>
       </div>
       <button className="switch" role="switch" aria-checked={c[kind].granted} aria-labelledby={`cn-${kind}`} aria-describedby={`cn-${kind}-d`}
