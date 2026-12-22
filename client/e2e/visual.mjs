@@ -66,6 +66,8 @@ if (ONLY) { const known = new Set(ROUTES.flatMap((r) => r[2].map((x) => x[0])));
 async function settle(page, label) {
   const idle = () => page.waitForLoadState('networkidle').catch(() => { throw new Error(`${label}: network never went idle`); });
   await idle();
+  // a query can still be loading when the network goes idle (a skeleton was once baselined): never shoot an aria-busy region
+  await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 15000 }).catch(() => { throw new Error(`still loading on ${label}`); });
   // trigger lazy images, then wait until every image has finished
   const stuck = await page.evaluate(async () => {
     const h = document.documentElement.scrollHeight;
