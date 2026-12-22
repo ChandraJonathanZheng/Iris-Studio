@@ -51,6 +51,7 @@ const ROUTES = [
 const VIEWPORTS = [[390, 844], [1440, 900], [320, 640]];
 const SMALL_ONLY = new Set(['login', 'register', 'student-home']); // the 320 shots
 
+const GOTO = { waitUntil: 'domcontentloaded' }; // settle() waits for idle network, images and fonts; the load event can stall on web fonts
 const STYLE = `*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}`;
 const origin = new URL(BASE).origin;
 
@@ -97,22 +98,22 @@ for (const [w, h] of VIEWPORTS) {
     await ctx.route('**/*', (r) => (r.request().url().startsWith('data:') || r.request().url().startsWith('blob:') || new URL(r.request().url()).origin === origin || /^https:\/\/fonts\.(googleapis|gstatic)\.com$/.test(new URL(r.request().url()).origin) ? r.continue() : r.abort()));
     await ctx.addInitScript((css) => { addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); }); }, STYLE);
     const page = await ctx.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     let pageErrs = [];
     page.on('pageerror', (e) => pageErrs.push(`pageerror: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') pageErrs.push(`console.error: ${m.text()}`); });
     if (demo) {
-      await page.goto(BASE + '/login');
+      await page.goto(BASE + '/login', GOTO);
       await page.getByRole('button', { name: demo, exact: true }).click();
       await page.waitForURL((u) => !u.pathname.startsWith('/login'));
     }
     for (const [name, path] of list) {
       pageErrs = [];
-      await page.goto(BASE + path);
+      await page.goto(BASE + path, GOTO);
       if (demo && new URL(page.url()).pathname.startsWith('/login')) { // session did not survive a full load: sign in again
         await page.getByRole('button', { name: demo, exact: true }).click();
         await page.waitForURL((u) => !u.pathname.startsWith('/login'));
-        await page.goto(BASE + path);
+        await page.goto(BASE + path, GOTO);
       }
       const here = new URL(page.url()).pathname, want = new URL(path, BASE).pathname;
       if (here !== want) throw new Error(`${name}@${w}: expected ${want} but the page is at ${here}`);
